@@ -71,6 +71,10 @@ link() {
 link "$here/kitty/akari-look.conf" "$conf/kitty/akari-look.conf"
 grep -q '^include akari-look.conf' "$conf/kitty/kitty.conf" || printf 'include akari-look.conf\n' >> "$conf/kitty/kitty.conf"
 
+# --- fastfetch --- (left alone if you have your own config)
+mkdir -p "$conf/fastfetch"
+[ -e "$conf/fastfetch/config.jsonc" ] || link "$here/fastfetch/config.jsonc" "$conf/fastfetch/config.jsonc"
+
 # --- fish --- (only if you use it)
 if command -v fish >/dev/null; then
   mkdir -p "$conf/fish"

@@ -81,6 +81,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `/var/lib/akari/` | Colours and wallpaper for the login screen |
 | `~/.config/gtk-3.0/akari.css`, `gtk-4.0/akari.css`, `kitty/akari.conf` | App colours |
 | `~/.config/fish/akari.fish`, `kitty/akari-look.conf` | Links to the prompt and the Kitty look in this repo. Loaded from `config.fish` and `kitty.conf` |
+| `~/.config/fastfetch/config.jsonc` | Link to the fastfetch logo setting in this repo, unless you have your own |
 | `~/.local/share/color-schemes/Akari.colors` | Colours for Dolphin and other KDE apps. Selected in `~/.config/kdeglobals` unless you already chose a scheme |
 
 Put your own Hyprland lines at the bottom of `~/.config/hypr/hyprland.lua`. They win over the settings app.
