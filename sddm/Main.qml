@@ -55,8 +55,8 @@ Rectangle {
     function onInformationMessage(message) { root.message = message }
   }
 
-  component T: Text { color: config.fg; font.family: root.family; font.pixelSize: 15; textFormat: Text.PlainText; elide: Text.ElideRight }
-  component I: Text { property int size: 22; color: config.fg; font.family: icons.name; font.pixelSize: size; font.variableAxes: ({ FILL: 1, wght: 400, opsz: 24, GRAD: 0 }); textFormat: Text.PlainText }
+  component T: Text { property int weight: Font.Normal; readonly property bool axis: root.family === text0.name; color: config.fg; font.family: root.family; font.weight: axis ? Font.Normal : weight; font.variableAxes: axis ? ({ wght: weight }) : ({}); renderType: Text.NativeRendering; font.pixelSize: 15; textFormat: Text.PlainText; elide: Text.ElideRight }
+  component I: Text { property int size: 22; color: config.fg; font.family: icons.name; font.pixelSize: size; font.variableAxes: ({ FILL: 1, wght: 400, opsz: 24, GRAD: 0 }); renderType: Text.NativeRendering; textFormat: Text.PlainText }
   component Pill: Rectangle {
     id: pill
     property string icon
@@ -78,7 +78,7 @@ Rectangle {
       id: row
       anchors.centerIn: parent; spacing: 8
       I { visible: pill.icon; text: pill.icon; color: pill.tone; anchors.verticalCenter: parent.verticalCenter }
-      T { visible: pill.label; text: pill.label; color: pill.tone; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+      T { visible: pill.label; text: pill.label; color: pill.tone; weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
     }
     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
     TapHandler { id: tap; onTapped: pill.clicked() }
@@ -108,8 +108,8 @@ Rectangle {
     Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const d = new Date(); time.text = Qt.formatTime(d, config.clock); date.text = Qt.formatDate(d, "dddd d MMMM") } }
     Column {
       anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * 0.16 }
-      T { id: time; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 132; font.weight: Font.Bold; font.features: ({ tnum: 1 }) }
-      T { id: date; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 22; font.weight: Font.Medium }
+      T { id: time; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 132; weight: Font.Bold; font.features: ({ tnum: 1 }) }
+      T { id: date; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 22; weight: Font.Medium }
     }
 
     // The island: who you are, and your password.
@@ -134,10 +134,10 @@ Rectangle {
         Row {
           visible: !root.typed
           spacing: 14
-          Rectangle { width: 48; height: 48; radius: 24; color: config.accent; T { anchors.centerIn: parent; text: (root.user?.real || root.user?.name || "?").charAt(0).toUpperCase(); font.pixelSize: 22; font.weight: Font.Bold; color: config.ink } }
+          Rectangle { width: 48; height: 48; radius: 24; color: config.accent; T { anchors.centerIn: parent; text: (root.user?.real || root.user?.name || "?").charAt(0).toUpperCase(); font.pixelSize: 22; weight: Font.Bold; color: config.ink } }
           Column {
             anchors.verticalCenter: parent.verticalCenter
-            T { width: 180; text: root.user?.real || root.user?.name || ""; font.pixelSize: 18; font.weight: Font.Bold }
+            T { width: 180; text: root.user?.real || root.user?.name || ""; font.pixelSize: 18; weight: Font.Bold }
             T { width: 180; visible: text; text: config.greeting || ""; font.pixelSize: 13; color: config.dimText }
           }
           Pill { visible: root.users.length > 1; anchors.verticalCenter: parent.verticalCenter; label: "Switch"; icon: "group"; onClicked: { root.userIndex = (root.userIndex + 1) % root.users.length; pass.text = ""; pass.forceActiveFocus() } }

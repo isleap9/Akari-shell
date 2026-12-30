@@ -57,7 +57,7 @@ Scope {
               Row {
                 x: 16; spacing: 14; anchors.verticalCenter: parent.verticalCenter
                 Icon { name: nav.modelData.icon; on: nav.here || nm.containsMouse; color: nav.here ? Theme.ink : Theme.fg }
-                Txt { anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.n; font.weight: nav.here ? Font.Bold : Font.Medium; color: nav.here ? Theme.ink : Theme.fg }
+                Txt { anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.n; weight: nav.here ? Font.Bold : Font.Medium; color: nav.here ? Theme.ink : Theme.fg }
               }
               MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nav.go() }
             }
@@ -78,7 +78,7 @@ Scope {
               x: Math.max(32, (flick.width - width) / 2); y: 32
               width: Math.min(flick.width - 64, 820)
               spacing: 22
-              Txt { text: win.q ? "Results" : col.p.n; font.pixelSize: Theme.size + 13; font.weight: Font.Bold }
+              Txt { text: win.q ? "Results" : col.p.n; font.pixelSize: Theme.size + 13; weight: Font.Bold }
               Txt { visible: win.q && !win.hits.length; text: "No settings match"; color: Theme.dim }
               Loader { Layout.fillWidth: true; visible: active; active: !win.q && !!col.p.hero; sourceComponent: active ? heroes.parts[col.p.hero] : null }
               Repeater {
@@ -88,7 +88,7 @@ Scope {
                   required property var modelData
                   Layout.fillWidth: true
                   spacing: 10
-                  Txt { visible: text; text: grp.modelData.n; step: -1; font.weight: Font.Bold; color: Theme.accent }
+                  Txt { visible: text; text: grp.modelData.n; step: -1; weight: Font.Bold; color: Theme.accent }
                   Card {
                     Repeater {
                       model: grp.modelData.rows

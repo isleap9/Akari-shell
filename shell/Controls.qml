@@ -45,7 +45,7 @@ Item {
             Icon { name: tile.d.icon; on: tile.d.on; color: tile.ink }
             ColumnLayout {
               spacing: 0; Layout.fillWidth: true
-              Txt { Layout.fillWidth: true; text: tile.d.n; step: -1; font.weight: Font.Bold; color: tile.ink }
+              Txt { Layout.fillWidth: true; text: tile.d.n; step: -1; weight: Font.Bold; color: tile.ink }
               Txt { Layout.fillWidth: true; text: tile.d.s; step: -3; color: tile.d.on ? tile.ink : Theme.dim }
             }
           }
@@ -64,7 +64,7 @@ Item {
     }
     RowLayout {
       Layout.topMargin: 4
-      Txt { Layout.fillWidth: true; text: Notifs.count ? "Notifications" : "No notifications"; font.weight: Font.Bold; color: Notifs.count ? Theme.fg : Theme.dim }
+      Txt { Layout.fillWidth: true; text: Notifs.count ? "Notifications" : "No notifications"; weight: Font.Bold; color: Notifs.count ? Theme.fg : Theme.dim }
       Btn { h: 32; visible: Notifs.count > 0; text: "Clear"; onClicked: Notifs.clear() }
     }
     ListView {

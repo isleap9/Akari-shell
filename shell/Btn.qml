@@ -37,7 +37,7 @@ Rectangle {
     anchors.centerIn: parent
     spacing: 8
     Icon { visible: root.icon; name: root.icon; size: root.iconSize; color: root.ink; on: root.on || m.containsMouse; anchors.verticalCenter: parent.verticalCenter }
-    Txt { visible: root.text; text: root.text; color: root.ink; step: -1; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+    Txt { visible: root.text; text: root.text; color: root.ink; step: -1; weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
     Icon { visible: root.tail; name: root.tail; size: 20; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
   }
   MouseArea {

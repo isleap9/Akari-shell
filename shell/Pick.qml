@@ -38,7 +38,7 @@ Btn {
           readonly property bool chosen: modelData[0] === root.value
           width: list.width; height: 40; radius: 16
           color: chosen ? Theme.tint(Theme.accent, 0.18) : om.containsMouse ? Theme.card : "transparent"
-          Txt { anchors { fill: parent; leftMargin: 14; rightMargin: 36 } text: opt.modelData[1]; step: -1; font.family: root.fontPreview ? opt.modelData[0] : Theme.font; font.weight: opt.chosen ? Font.Bold : Font.Normal }
+          Txt { anchors { fill: parent; leftMargin: 14; rightMargin: 36 } text: opt.modelData[1]; step: -1; family: root.fontPreview ? opt.modelData[0] : Theme.font; weight: opt.chosen ? Font.Bold : Font.Normal }
           Icon { visible: opt.chosen; name: "check"; size: 18; color: Theme.accent; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } }
           MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; onClicked: { pop.close(); root.picked(opt.modelData[0]) } }
         }

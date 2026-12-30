@@ -18,7 +18,7 @@ Rectangle {
     ColumnLayout {
       Layout.fillWidth: true
       spacing: 2
-      Txt { Layout.fillWidth: true; text: root.title; font.weight: Font.Medium }
+      Txt { Layout.fillWidth: true; text: root.title; weight: Font.Medium }
       Txt { Layout.fillWidth: true; visible: text; text: root.hint; step: -2; color: Theme.dim; wrapMode: Text.Wrap }
     }
     RowLayout { id: slot; spacing: 10 }

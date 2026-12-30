@@ -32,6 +32,6 @@ PanelWindow {
     Behavior on y { Move { base: 340 } }
     Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
     Slide { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 226; h: 40; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume }
-    Txt { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: Math.round(Sys.volume * 100) + "%"; font.weight: Font.Bold; step: -1 }
+    Txt { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: Math.round(Sys.volume * 100) + "%"; weight: Font.Bold; step: -1 }
   }
 }

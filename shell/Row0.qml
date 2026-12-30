@@ -25,7 +25,7 @@ Line {
       RowLayout {
         spacing: 12
         Slide { implicitWidth: 230; from: root.r.min; to: root.r.max; step: root.r.step; value: root.v; onMoved: (v) => Cfg.set(root.r.k, v) }
-        Txt { Layout.preferredWidth: 78; horizontalAlignment: Text.AlignRight; step: -1; font.weight: Font.Medium; text: (root.r.step < 1 ? root.v.toFixed(root.r.step < 0.1 ? 2 : 1) : root.v) + root.r.u; elide: Text.ElideNone }
+        Txt { Layout.preferredWidth: 78; horizontalAlignment: Text.AlignRight; step: -1; weight: Font.Medium; text: (root.r.step < 1 ? root.v.toFixed(root.r.step < 0.1 ? 2 : 1) : root.v) + root.r.u; elide: Text.ElideNone }
       }
     }
     Component { id: pk; Pick { options: typeof root.r.o === "string" ? Sys.options(root.r.o) : root.r.o; fontPreview: root.r.o === "fonts"; value: root.v; onPicked: (v) => Cfg.set(root.r.k, v) } }

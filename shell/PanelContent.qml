@@ -47,11 +47,11 @@ Item {
         anchors { left: parent.left; right: parent.right; margins: 24; verticalCenter: parent.verticalCenter }
         spacing: 14
         RowLayout {
-          Txt { text: Qt.formatDateTime(now.date, Cfg.o.bar.clock.replace(":ss", "")); font.pixelSize: Theme.size * 3; font.weight: Font.Bold; Layout.fillWidth: true }
+          Txt { text: Qt.formatDateTime(now.date, Cfg.o.bar.clock.replace(":ss", "")); font.pixelSize: Theme.size * 3; weight: Font.Bold; Layout.fillWidth: true }
           Txt { text: Qt.formatDate(now.date, "dddd d MMMM"); color: Theme.dim }
         }
         RowLayout {
-          Txt { text: Qt.formatDate(cal.month, "MMMM yyyy"); font.weight: Font.Bold; Layout.fillWidth: true }
+          Txt { text: Qt.formatDate(cal.month, "MMMM yyyy"); weight: Font.Bold; Layout.fillWidth: true }
           Btn { h: 34; flat: true; icon: "today"; visible: cal.off !== 0; onClicked: cal.off = 0 }
           Btn { h: 34; flat: true; icon: "chevron_left"; onClicked: cal.off-- }
           Btn { h: 34; flat: true; icon: "chevron_right"; onClicked: cal.off++ }
@@ -73,7 +73,7 @@ Item {
                 text: head ? Qt.formatDate(new Date(2023, 0, 1 + cal.first + index), "ddd").slice(0, 2) : d.getDate()
                 color: today ? Theme.ink : head || d.getMonth() !== cal.month.getMonth() ? Theme.dim : Theme.fg
                 opacity: !head && d.getMonth() !== cal.month.getMonth() ? 0.55 : 1
-                font.weight: today || head ? Font.Bold : Font.Normal
+                weight: today || head ? Font.Bold : Font.Normal
               }
             }
           }
@@ -100,7 +100,7 @@ Item {
         ColumnLayout {
           Layout.fillWidth: true
           spacing: 4
-          Txt { Layout.fillWidth: true; text: md.p?.trackTitle || "Nothing playing"; step: 3; font.weight: Font.Bold }
+          Txt { Layout.fillWidth: true; text: md.p?.trackTitle || "Nothing playing"; step: 3; weight: Font.Bold }
           Txt { Layout.fillWidth: true; text: md.p?.trackArtist || "Start something in any player"; color: Theme.dim }
           Item { Layout.fillHeight: true }
           Slide { Layout.fillWidth: true; h: 16; visible: md.p?.lengthSupported ?? false; enabled: md.p?.canSeek ?? false; to: Math.max(1, md.p?.length ?? 1); value: md.p?.position ?? 0; onMoved: (v) => md.p.position = v }
@@ -144,7 +144,7 @@ Item {
           Column {
             anchors.centerIn: parent; spacing: 8
             Icon { anchors.horizontalCenter: parent.horizontalCenter; name: modelData[0]; size: 28; on: sel; color: sel ? Theme.ink : Theme.fg }
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; step: -3; font.weight: Font.Medium; color: sel ? Theme.ink : Theme.fg }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; step: -3; weight: Font.Medium; color: sel ? Theme.ink : Theme.fg }
           }
           MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: row.cur = index; onClicked: row.go(index) }
         }
@@ -198,7 +198,7 @@ Item {
             width: 260; height: 150; radius: Theme.inner; clip: true
             color: sm.containsMouse ? Theme.ctl : Theme.card
             border.width: here ? 2 : 0; border.color: Theme.accent
-            Txt { anchors.centerIn: parent; text: sp.modelData; font.pixelSize: 40; font.weight: Font.Bold; color: Theme.dim; opacity: 0.35 }
+            Txt { anchors.centerIn: parent; text: sp.modelData; font.pixelSize: 40; weight: Font.Bold; color: Theme.dim; opacity: 0.35 }
             MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.bar.close(); root.bar.dispatch("hl.dsp.focus({ workspace = \"" + sp.modelData + "\" })", "workspace " + sp.modelData) } }
             Repeater {
               model: sp.ws?.toplevels.values ?? []

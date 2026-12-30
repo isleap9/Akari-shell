@@ -104,7 +104,7 @@ Item {
           Behavior on implicitWidth { Move { base: 340 } }
           Behavior on implicitHeight { Move { base: 340 } }
           Behavior on color { ColorAnimation { duration: Theme.ms(200) } }
-          Txt { visible: ws.kind === "numbers"; anchors.centerIn: parent; text: one.modelData; step: -2; font.weight: Font.Bold; color: one.here ? Theme.ink : Theme.fg }
+          Txt { visible: ws.kind === "numbers"; anchors.centerIn: parent; text: one.modelData; step: -2; weight: Font.Bold; color: one.here ? Theme.ink : Theme.fg }
           Repeater {
             model: one.map && one.real ? one.real.toplevels.values : []
             Rectangle {
@@ -134,7 +134,7 @@ Item {
       readonly property var win: ToplevelManager.activeToplevel
       shown: !root.vertical && !!win?.title
       onClicked: (e) => { if (e.button === Qt.MiddleButton) win?.close() }
-      Txt { text: win?.title ?? ""; width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -1; font.weight: Font.Medium }
+      Txt { text: win?.title ?? ""; width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -1; weight: Font.Medium }
     }
   }
 
@@ -144,11 +144,11 @@ Item {
       id: ck
       panel: "calendar"; pad: 14; spacing: root.vertical ? 0 : 10
       SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
-      Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; font.weight: Font.Bold; font.features: ({ tnum: 1 }) }
+      Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; weight: Font.Bold; font.features: ({ tnum: 1 }) }
       Txt { visible: !root.vertical && text; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: ck.active ? ck.ink : Theme.dim }
       Repeater {
         model: root.vertical ? Qt.formatDateTime(time.date, Cfg.o.bar.clock).split(/[: ]/) : []
-        Txt { required property string modelData; required property int index; text: modelData; font.pixelSize: Math.round(root.cell * 0.56); lineHeight: 0.9; font.weight: Font.Bold; color: ck.active ? ck.ink : index === 1 ? Theme.accent : Theme.fg }
+        Txt { required property string modelData; required property int index; text: modelData; font.pixelSize: Math.round(root.cell * 0.56); lineHeight: 0.9; weight: Font.Bold; color: ck.active ? ck.ink : index === 1 ? Theme.accent : Theme.fg }
       }
     }
   }
@@ -166,7 +166,7 @@ Item {
         Icon { anchors.centerIn: parent; visible: !md.p?.trackArtUrl; name: "music_note"; size: 18 }
         RotationAnimation on rotation { running: (md.p?.isPlaying ?? false) && Cfg.o.motion.speed > 0; from: 0; to: 360; duration: 9000; loops: Animation.Infinite }
       }
-      Txt { visible: !root.vertical; text: md.p?.trackTitle ?? ""; width: Math.min(implicitWidth, 180); step: -1; font.weight: Font.Medium; color: md.ink }
+      Txt { visible: !root.vertical; text: md.p?.trackTitle ?? ""; width: Math.min(implicitWidth, 180); step: -1; weight: Font.Medium; color: md.ink }
     }
   }
 
@@ -181,7 +181,7 @@ Item {
           columns: root.vertical ? 1 : 2; spacing: 4; horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
           readonly property color c: modelData[1] > 0.9 ? Theme.bad : modelData[1] > 0.75 ? Theme.warn : Theme.fg
           Icon { name: modelData[0]; size: root.ic - 2; color: parent.c }
-          Txt { text: Math.round(modelData[1] * 100) + "%"; step: -2; font.weight: Font.Bold; color: parent.c }
+          Txt { text: Math.round(modelData[1] * 100) + "%"; step: -2; weight: Font.Bold; color: parent.c }
         }
       }
     }
@@ -222,7 +222,7 @@ Item {
       Icon { name: Net.icon; size: root.ic - 2; color: st.ink }
       Icon { visible: (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink }
       Icon { name: Sys.volumeIcon; size: root.ic - 2; color: st.ink }
-      Txt { visible: st.bat?.isLaptopBattery ?? false; text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; font.weight: Font.Bold; color: st.ink }
+      Txt { visible: st.bat?.isLaptopBattery ?? false; text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; weight: Font.Bold; color: st.ink }
       Icon {
         name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; size: root.ic - 2; color: st.ink; on: Notifs.count > 0
         Rectangle { visible: Notifs.count > 0 && !Cfg.o.notif.dnd; width: 7; height: 7; radius: 4; color: st.active ? Theme.ink : Theme.accent; anchors { right: parent.right; top: parent.top } }

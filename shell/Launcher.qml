@@ -88,7 +88,7 @@ Item {
           Icon { visible: !!row.modelData.icon; name: row.modelData.icon ?? ""; size: 26; Layout.preferredWidth: 34; color: Theme.accent }
           ColumnLayout {
             spacing: 0; Layout.fillWidth: true
-            Txt { Layout.fillWidth: true; text: row.modelData.name; font.weight: Font.Medium }
+            Txt { Layout.fillWidth: true; text: row.modelData.name; weight: Font.Medium }
             Txt { Layout.fillWidth: true; visible: text; text: row.modelData.sub ?? ""; step: -3; color: Theme.dim }
           }
         }

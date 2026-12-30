@@ -12,7 +12,7 @@ import "Schema.js" as Schema
 Item {
   id: root
   readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keyboard, fonts, themes, wallpaper, login, bar, dock, power, about })
-  component Head: Txt { Layout.topMargin: 10; step: -1; font.weight: Font.Bold; color: Theme.accent }
+  component Head: Txt { Layout.topMargin: 10; step: -1; weight: Font.Bold; color: Theme.accent }
 
   Component {
     id: network
@@ -150,7 +150,7 @@ Item {
             Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
             Column {
               anchors.centerIn: parent
-              Txt { anchors.horizontalCenter: parent.horizontalCenter; text: scr.modelData; step: 2; font.weight: Font.Bold; color: scr.here ? Theme.ink : Theme.fg }
+              Txt { anchors.horizontalCenter: parent.horizontalCenter; text: scr.modelData; step: 2; weight: Font.Bold; color: scr.here ? Theme.ink : Theme.fg }
               Txt { anchors.horizontalCenter: parent.horizontalCenter; text: scr.e.mode.split("@")[0].replace("x", " × "); step: -2; color: scr.here ? Theme.ink : Theme.fg }
             }
             MouseArea {
@@ -190,7 +190,7 @@ Item {
       RowLayout {
         visible: dp.dirty || dp.secs > 0
         spacing: 8
-        Txt { Layout.fillWidth: true; text: dp.secs ? "Keep these settings? Going back in " + dp.secs : "Not applied yet"; font.weight: Font.Medium }
+        Txt { Layout.fillWidth: true; text: dp.secs ? "Keep these settings? Going back in " + dp.secs : "Not applied yet"; weight: Font.Medium }
         Btn { text: dp.secs ? "Go back" : "Discard"; onClicked: dp.secs ? dp.revert() : dp.sync() }
         Btn { on: true; text: dp.secs ? "Keep" : "Apply"; onClicked: dp.secs ? dp.keep() : dp.apply() }
       }
@@ -265,7 +265,7 @@ Item {
             width: (pt.width - 24) / 4; height: 112; radius: Theme.inner
             color: Theme.bg; border.width: here ? 2 : 0; border.color: Theme.accent
             Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 40 - size / 2; name: "arrow_selector_tool"; on: true; size: Math.max(18, Math.min(60, Cfg.o.pointer.size * 1.2)); color: cu.here ? Theme.accent : Theme.fg }
-            Txt { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } horizontalAlignment: Text.AlignHCenter; text: cu.modelData[1]; step: -2; font.weight: Font.Medium }
+            Txt { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } horizontalAlignment: Text.AlignHCenter; text: cu.modelData[1]; step: -2; weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Cfg.set("pointer.theme", cu.modelData[0]) }
           }
         }
@@ -317,7 +317,7 @@ Item {
         id: tc
         anchors { left: parent.left; right: parent.right; margins: 24; verticalCenter: parent.verticalCenter }
         spacing: 8
-        Txt { Layout.fillWidth: true; text: "The quick brown fox"; font.pixelSize: Theme.size * 2.4; font.weight: Font.Bold }
+        Txt { Layout.fillWidth: true; text: "The quick brown fox"; font.pixelSize: Theme.size * 2.4; weight: Font.Bold }
         Txt { Layout.fillWidth: true; text: "Documents look like this, 0123456789"; font.family: Cfg.o.fonts.doc; color: Theme.dim }
         Txt { Layout.fillWidth: true; text: "const mono = { il: 1, O0: 0 } // -> != =>"; font.family: Cfg.o.fonts.mono; color: Theme.dim }
       }
@@ -337,7 +337,7 @@ Item {
           readonly property var p: Schema.THEMES[modelData[0]]?.slice(2) ?? (here ? Theme.p : Theme.generate(modelData[0] === "accent" ? Theme.toLch(Qt.color(Cfg.o.theme.accent)) : { l: 0.7, c: 0.06, h: -1.7 }, Cfg.o.theme.mode !== "light", Cfg.o.theme.tone))
           Layout.fillWidth: true; implicitHeight: 92; radius: Theme.inner
           color: p[0]; border.width: here ? 3 : 0; border.color: Theme.accent
-          Txt { x: 18; y: 14; text: th.modelData[1]; font.weight: Font.Bold; color: th.p[4] }
+          Txt { x: 18; y: 14; text: th.modelData[1]; weight: Font.Bold; color: th.p[4] }
           Icon { visible: th.here; name: "check_circle"; on: true; color: Theme.accent; anchors { right: parent.right; top: parent.top; margins: 14 } }
           Row { x: 18; y: 52; spacing: 6; Repeater { model: [6, 2, 5, 7, 8]; Rectangle { required property int modelData; width: modelData === 6 ? 44 : 22; height: 22; radius: 11; color: th.p[modelData] } } }
           MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Cfg.set("theme.source", th.modelData[0]) }
@@ -421,7 +421,7 @@ Item {
                 }
               }
             }
-            Txt { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 } text: sh.modelData[1]; step: -1; font.weight: Font.Bold }
+            Txt { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 } text: sh.modelData[1]; step: -1; weight: Font.Bold }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Cfg.set("bar.style", sh.modelData[0]) }
           }
         }
@@ -468,7 +468,7 @@ Item {
               implicitHeight: 62 + Math.max(...["start", "center", "end"].map((l) => Cfg.o.bar[l].length)) * 44 + 20
               radius: Theme.inner; color: board.over === key ? Theme.ctl : Theme.bg
               Behavior on color { ColorAnimation { duration: Theme.ms(140) } }
-              Txt { x: 16; y: 12; text: lane.modelData[1]; step: -2; font.weight: Font.Bold; color: Theme.dim }
+              Txt { x: 16; y: 12; text: lane.modelData[1]; step: -2; weight: Font.Bold; color: Theme.dim }
               Column {
                 x: 10; y: 38; width: parent.width - 20; spacing: 4
                 Repeater { model: Cfg.o.bar[lane.key]; Chip { required property string modelData; name: modelData; width: parent.width } }
@@ -491,7 +491,7 @@ Item {
           border.width: board.over ? 1 : 0; border.color: Theme.line
           parent: cm.moved ? board : chip
           Behavior on scale { Move { base: 200 } }
-          Row { id: chipRow; x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10; Icon { name: chip.info[2]; size: 20 } Txt { anchors.verticalCenter: parent.verticalCenter; text: chip.info[1]; step: -1; font.weight: Font.Medium } }
+          Row { id: chipRow; x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10; Icon { name: chip.info[2]; size: 20 } Txt { anchors.verticalCenter: parent.verticalCenter; text: chip.info[1]; step: -1; weight: Font.Medium } }
           MouseArea {
             id: cm
             anchors.fill: parent; hoverEnabled: true; preventStealing: true; cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor

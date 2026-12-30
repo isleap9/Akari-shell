@@ -28,7 +28,7 @@ Rectangle {
     ColumnLayout {
       Layout.fillWidth: true
       spacing: 3
-      Txt { Layout.fillWidth: true; text: root.n?.summary || root.n?.appName || ""; font.weight: Font.DemiBold }
+      Txt { Layout.fillWidth: true; text: root.n?.summary || root.n?.appName || ""; weight: Font.DemiBold }
       Txt { Layout.fillWidth: true; visible: text; text: (root.n?.body || "").replace(/<[^>]+>/g, ""); step: -1; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4 }
       Flow {
         Layout.fillWidth: true; Layout.topMargin: 6; spacing: 6
