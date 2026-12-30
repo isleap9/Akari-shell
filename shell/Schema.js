@@ -137,6 +137,7 @@ var PAGES = [
     { n: "Notifications", rows: [
       sw("notif.dnd", "Do not disturb", false, "Critical ones still appear"),
       pk("notif.pos", "Appear at", "top-right", [["top-right", "Top right"], ["top-left", "Top left"], ["bottom-right", "Bottom right"], ["bottom-left", "Bottom left"]]),
+      pk("notif.screen", "Show on", "focused", [["focused", "Screen in use"], ["main", "Main display"]]),
       rg("notif.time", "Stay for", 6, 2, 30, " s"),
       rg("notif.width", "Width", 380, 280, 600, " px", "", { step: 10 }),
       rg("notif.max", "At most", 4, 1, 10, " at once"),

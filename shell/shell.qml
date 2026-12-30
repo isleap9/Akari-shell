@@ -2,12 +2,19 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "Schema.js" as Schema
 
 ShellRoot {
   id: root
   property var bars: []
-  function bar() { return bars.find((b) => b.hyprMonitor?.focused) ?? bars[0] }
+  // The bar on the screen you're using. Panels left open on other screens close.
+  function bar() {
+    const now = bars.find((b) => b.screen?.name === Hyprland.focusedMonitor?.name) ?? bars[0]
+    for (const b of bars) if (b !== now && b.panel) b.close()
+    return now
+  }
+  function screenFor(name) { return Quickshell.screens.find((s) => s.name === name) ?? Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
 
   Variants { model: Quickshell.screens; Scope { required property var modelData; Wall { screen: modelData } } }
   Variants {
@@ -27,7 +34,7 @@ ShellRoot {
     model: Cfg.ready && Cfg.o.dock.on ? Quickshell.screens.filter((s) => Sys.shows(Cfg.o.dock.screens, s)) : []
     Scope { required property var modelData; Dock { screen: modelData } }
   }
-  Toasts { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
+  Toasts { screen: root.screenFor(Cfg.o.notif.screen === "focused" ? Notifs.on : "") }
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
 

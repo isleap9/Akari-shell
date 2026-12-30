@@ -209,7 +209,7 @@ Item {
         } }
         Line { title: "Scale"; Pick { options: [[1, "100%"], [1.25, "125%"], [1.5, "150%"], [1.6, "160%"], [2, "200%"]]; value: dp.d?.scale; onPicked: (v) => dp.edit("scale", v) } }
         Line { title: "Rotation"; Pick { options: [[0, "Landscape"], [1, "Portrait left"], [3, "Portrait right"], [2, "Upside down"]]; value: dp.d?.transform; onPicked: (v) => dp.edit("transform", v) } }
-        Line { title: "Main display"; hint: "Shows the dock and notifications"; Toggle { on: Sys.mainScreen === dp.sel; onToggled: Cfg.set("displays.main", dp.sel) } }
+        Line { title: "Main display"; hint: "Shows the dock and volume level"; Toggle { on: Sys.mainScreen === dp.sel; onToggled: Cfg.set("displays.main", dp.sel) } }
         Line { visible: dp.mons.length > 1; title: "Use this screen"; Toggle { on: !(dp.d?.off ?? false); onToggled: if (dp.d.off || map.on.length > 1) dp.edit("off", !dp.d.off) } }
       }
       Flow {
