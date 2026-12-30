@@ -226,6 +226,24 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     // Picks the scheme for KDE apps such as Dolphin, unless you already chose one. They read it when they start.
     root.sh("command -v kwriteconfig6 >/dev/null || exit 0; k='--file kdeglobals --group UiSettings --key ColorScheme'; [ -n \"$(kreadconfig6 $k)\" ] || kwriteconfig6 $k Akari")
   } }
+  FileView { id: cava; printErrors: false; onSaved: {
+    // Selects the theme once, unless you set your own. USR2 makes an open cava read its colours again.
+    root.sh(`command -v cava >/dev/null || exit 0; f=${root.q(Cfg.conf + "/cava/config")}; if [ ! -s "$f" ]; then printf "[color]\\ntheme = 'akari'\\n" > "$f"; elif ! grep -Eq "^[[:space:]]*(theme|foreground|gradient)[[:space:]]*=" "$f"; then if grep -q '^\\[color\\]' "$f"; then sed -i "/^\\[color\\]/a theme = 'akari'" "$f"; else printf "\\n[color]\\ntheme = 'akari'\\n" >> "$f"; fi; fi; pkill -USR2 -x cava`)
+  } }
+  FileView { id: btop; printErrors: false; onSaved: {
+    root.sh(`command -v btop >/dev/null || exit 0; f=${root.q(Cfg.conf + "/btop/btop.conf")}; if [ ! -s "$f" ]; then echo 'color_theme = "akari"' > "$f"; else sed -i 's/^color_theme = "Default"/color_theme = "akari"/' "$f"; fi; pkill -USR2 -x btop`)
+  } }
+  function writeMonitors(p, on, seed) {
+    const deep = Theme.lch(Theme.dark ? 0.55 : 0.68, 0.09, seed.h), peak = Theme.lch(Theme.dark ? 0.9 : 0.38, 0.07, seed.h)
+    cava.path = Cfg.conf + "/cava/themes/akari"
+    cava.setText("[color]\nbackground = default\nforeground = '" + p[6] + "'\ngradient = 1\n" + [deep, p[6], peak].map((c, i) => "gradient_color_" + (i + 1) + " = '" + c + "'").join("\n") + "\n")
+    const t = { main_bg: p[0], main_fg: p[4], title: p[4], hi_fg: p[6], selected_bg: p[6], selected_fg: on, inactive_fg: p[3], graph_text: p[5], meter_bg: p[2], proc_misc: p[6], cpu_box: p[3], mem_box: p[3], net_box: p[3], proc_box: p[3], div_line: p[2] }
+    const ramp = (names, c) => names.forEach((n) => ["start", "mid", "end"].forEach((s, i) => t[n + "_" + s] = c[i]))
+    ramp(["temp", "cpu"], [p[6], p[7], p[8]])       // these two turn to the warning colours as they climb
+    ramp(["free", "cached", "available", "used", "download", "upload", "process"], [deep, p[6], peak])
+    btop.path = Cfg.conf + "/btop/themes/akari.theme"
+    btop.setText(Object.keys(t).map((k) => "theme[" + k + "]=\"" + t[k] + "\"").join("\n") + "\n")
+  }
   function writeKde(p, on, good) {
     const set = (name, bg, alt, fg, dim, accent) => "\n[Colors:" + name + "]\n" + [["BackgroundNormal", bg], ["BackgroundAlternate", alt], ["ForegroundNormal", fg], ["ForegroundInactive", dim],
       ["ForegroundActive", accent], ["ForegroundLink", accent], ["ForegroundVisited", dim], ["ForegroundNegative", name === "Selection" ? fg : p[8]], ["ForegroundNeutral", name === "Selection" ? fg : p[7]], ["ForegroundPositive", name === "Selection" ? fg : good],
@@ -248,6 +266,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     kitty.path = Cfg.conf + "/kitty/akari.conf"
     kitty.setText("background " + p[0] + "\nforeground " + p[4] + "\ncursor " + p[6] + "\nselection_background " + p[6] + "\nselection_foreground " + on + "\n" + ansi.map((c, i) => "color" + i + " " + c + "\ncolor" + (i + 8) + " " + (i === 0 ? p[3] : c)).join("\n") + "\nfont_family " + o.fonts.mono + "\n")
     writeKde(p, on, hue(2.5))
+    writeMonitors(p, on, seed)
     // Universal variables reach every open fish at once. The accent goes last, because it triggers the repaint.
     sh("command -v fish >/dev/null && fish -c " + q([["ink", on], ["ctl", p[2]], ["fg", p[4]], ["bad", p[8]], ["accent", p[6]]].map((x) => "set -U akari_" + x[0] + " " + hex(x[1])).join("; ")))
   }
