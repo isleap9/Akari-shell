@@ -31,13 +31,9 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Bar:** full, floating, split or island, on any edge, and it animates between them. Drag widgets between the start, middle and end in Settings.
 - **Panels:** launcher (apps, sums, commands), quick settings with notifications, calendar, media, workspace overview, capture, clipboard history, emoji and power. On an island they grow out of the bar. On the left or right edge, the bar widens into them.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, bar, dock, notifications, windows, power, default apps, date and time.
-<<<<<<< HEAD
 - **Colours:** from your wallpaper, from one accent, or a ready-made theme. GTK apps, Dolphin, Kitty, fish, Hyprland and the lock screen follow. Reopen Dolphin to see new colours.
-- **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
-=======
-- **Colours:** from your wallpaper, from one accent, or a ready-made theme. GTK apps, Dolphin, Kitty, Hyprland and the lock screen follow. Reopen Dolphin to see new colours.
 - **Look:** Material 3 Expressive: tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Appearance.
->>>>>>> 3696856ed32e06405a31c8dc03fbb5fe21ea523c
+- **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
 
 ## Shortcuts
