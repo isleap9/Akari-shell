@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
+import Quickshell.Services.SystemTray
 import Quickshell.Hyprland
 import "Schema.js" as Schema
 
@@ -14,7 +15,7 @@ Item {
   required property var bar
   property string name
   property real rise: 0
-  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture })
+  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, tray })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -33,6 +34,28 @@ Item {
 
   Component { id: launcher; Launcher { bar: root.bar } }
   Component { id: controls; Controls { bar: root.bar } }
+
+  Component {
+    id: tray
+    Item {
+      id: tm
+      readonly property var item: root.bar.trayItem
+      readonly property bool alive: SystemTray.items.values.includes(item)
+      onAliveChanged: if (!alive) root.bar.close()
+      implicitWidth: 320; implicitHeight: body.implicitHeight + 24
+      Column {
+        id: body
+        x: 12; y: 12; width: parent.width - 24
+        spacing: 6
+        Row {
+          x: 14; height: 40; spacing: 12
+          AppIcon { size: 24; source: tm.item?.icon ?? ""; anchors.verticalCenter: parent.verticalCenter }
+          Txt { width: Math.min(implicitWidth, 230); text: tm.item?.tooltipTitle || tm.item?.title || tm.item?.id || ""; weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+        }
+        TrayMenu { width: parent.width; menu: tm.alive ? tm.item.menu : null; onDone: root.bar.close() }
+      }
+    }
+  }
 
   Component {
     id: calendar

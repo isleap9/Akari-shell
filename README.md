@@ -94,7 +94,7 @@ Everything is in `shell/`, and saving a file reloads the shell.
 - **A bar widget:** write a component in `Mod.qml`, add it to `parts`, and list it in `MODULES` in `Schema.js`.
 - **A panel:** write a component in `PanelContent.qml` and add it to `parts`.
 - **A theme:** add a line to `THEMES` in `Schema.js`.
-- **From a script:** `qs -c akari ipc call shell panel launcher`, or `qs -c akari ipc call shell set bar.style island`.
+- **From a script:** `qs -c akari ipc call shell panel launcher`, `qs -c akari ipc call shell tray cachy-update`, or `qs -c akari ipc call shell set bar.style island`.
 
 ## Something's wrong
 

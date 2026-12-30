@@ -31,6 +31,8 @@ PanelWindow {
   property string mode: ""             // what the launcher starts in: clipboard, emoji or nothing
   function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; content.name = "" } if (same) { box.shut(); return } mode = m; open("launcher", null) }
   function toggle(name, item) { panel === name ? close() : open(name, item) }
+  property var trayItem: null          // whose menu the "tray" panel shows
+  function trayMenu(i, item) { if (panel === "tray" && trayItem === i) { close(); return } trayItem = i; open("tray", item) }
   function open(name, item) {
     let i = item ?? homes[name] ?? null
     if (i && !i.visible) i = null

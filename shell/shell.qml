@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Services.SystemTray
 import "Schema.js" as Schema
 
 ShellRoot {
@@ -42,6 +43,7 @@ ShellRoot {
   IpcHandler {
     target: "shell"
     function panel(name: string): void { root.bar()?.toggle(name, null) }
+    function tray(id: string): void { const i = SystemTray.items.values.find((x) => x.id.toLowerCase() === id.toLowerCase()); if (i) root.bar()?.trayMenu(i, null) }
     function launch(mode: string): void { root.bar()?.launch(mode) }
     function settings(): void { prefs.toggle() }
     function page(id: string): void { prefs.show(); prefs.go(id) }

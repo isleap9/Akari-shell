@@ -201,16 +201,16 @@ Item {
       shown: SystemTray.items.values.length > 0
       Repeater {
         model: SystemTray.items
-        IconImage {
+        AppIcon {
           id: it
           required property var modelData
-          implicitSize: root.ic; source: modelData.icon
+          size: root.ic; source: modelData.icon
           MouseArea {
             anchors.fill: parent; anchors.margins: -4; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
             onClicked: (e) => {
               const i = it.modelData
-              if (e.button === Qt.MiddleButton) i.secondaryActivate()
-              else if (e.button === Qt.RightButton || i.onlyMenu) { if (i.hasMenu) { const p = it.mapToItem(null, 0, it.height + 8); i.display(root.bar, p.x, p.y) } }
+              // Many tray apps ignore a plain click, so any click opens the menu and the middle button goes to the app.
+              if (e.button !== Qt.MiddleButton && i.hasMenu) root.bar.trayMenu(i, it)
               else i.activate()
             }
           }
