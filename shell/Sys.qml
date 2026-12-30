@@ -204,6 +204,19 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     // Adds one import line to gtk.css, once. Remove it and turn off "Colour apps too" to undo.
     root.sh(`for v in 3 4; do d=${root.q(Cfg.conf)}/gtk-$v.0; mkdir -p "$d"; cp ${root.q(Cfg.dir + "/gtk.css")} "$d/akari.css"; touch "$d/gtk.css"; grep -q akari.css "$d/gtk.css" || sed -i '1{h;s/.*/@import url("akari.css");/;G}' "$d/gtk.css"; [ -s "$d/gtk.css" ] || echo '@import url("akari.css");' > "$d/gtk.css"; done`)
   } }
+  FileView { id: kde; printErrors: false; onSaved: {
+    // Picks the scheme for KDE apps such as Dolphin, unless you already chose one. They read it when they start.
+    root.sh("command -v kwriteconfig6 >/dev/null || exit 0; k='--file kdeglobals --group UiSettings --key ColorScheme'; [ -n \"$(kreadconfig6 $k)\" ] || kwriteconfig6 $k Akari")
+  } }
+  function writeKde(p, on, good) {
+    const set = (name, bg, alt, fg, dim, accent) => "\n[Colors:" + name + "]\n" + [["BackgroundNormal", bg], ["BackgroundAlternate", alt], ["ForegroundNormal", fg], ["ForegroundInactive", dim],
+      ["ForegroundActive", accent], ["ForegroundLink", accent], ["ForegroundVisited", dim], ["ForegroundNegative", name === "Selection" ? fg : p[8]], ["ForegroundNeutral", name === "Selection" ? fg : p[7]], ["ForegroundPositive", name === "Selection" ? fg : good],
+      ["DecorationFocus", p[6]], ["DecorationHover", p[6]]].map((x) => x[0] + "=" + x[1]).join("\n") + "\n"
+    kde.path = (Quickshell.env("XDG_DATA_HOME") || Cfg.home + "/.local/share") + "/color-schemes/Akari.colors"
+    kde.setText("[General]\nName=Akari\nColorScheme=Akari\n\n[ColorEffects:Inactive]\nEnable=false\n"
+      + ["Window", "Header", "Complementary"].map((n) => set(n, p[0], p[1], p[4], p[5], p[6])).join("")
+      + set("View", p[1], p[0], p[4], p[5], p[6]) + set("Tooltip", p[1], p[0], p[4], p[5], p[6]) + set("Button", p[2], p[1], p[4], p[5], p[6]) + set("Selection", p[6], p[6], on, on, on))
+  }
   function writeApps() {
     gset("color-scheme", Theme.dark ? "prefer-dark" : "prefer-light")
     if (!o.theme.apps) return
@@ -215,6 +228,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     const ansi = [p[2], p[8], hue(2.5), hue(1.6), hue(4.4), hue(5.6), hue(3.5), p[4]]
     kitty.path = Cfg.conf + "/kitty/akari.conf"
     kitty.setText("background " + p[0] + "\nforeground " + p[4] + "\ncursor " + p[6] + "\nselection_background " + p[6] + "\nselection_foreground " + on + "\n" + ansi.map((c, i) => "color" + i + " " + c + "\ncolor" + (i + 8) + " " + (i === 0 ? p[3] : c)).join("\n") + "\nfont_family " + o.fonts.mono + "\n")
+    writeKde(p, on, hue(2.5))
   }
 
   // ---- what to redo when a setting changes ----

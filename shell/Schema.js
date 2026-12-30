@@ -76,7 +76,7 @@ var PAGES = [
       pk("theme.mode", "Mode", "dark", [["dark", "Dark"], ["light", "Light"], ["auto", "Light by day"]], "For the wallpaper and accent themes"),
       pk("theme.tone", "Strength", "tonal", [["neutral", "Muted"], ["tonal", "Balanced"], ["vivid", "Punchy"]]),
       cl("theme.accent", "Your accent", "#b3c7ec", "Used by the Accent theme"),
-      sw("theme.apps", "Colour apps too", true, "GTK and Kitty") ] },
+      sw("theme.apps", "Colour apps too", true, "GTK, Kitty and KDE apps such as Dolphin") ] },
     { n: "Surfaces", rows: [
       rg("look.radius", "Roundness", 28, 0, 40, " px"),
       rg("look.opacity", "Opacity", 100, 40, 100, "%"),

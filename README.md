@@ -31,7 +31,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Bar:** full, floating, split or island, on any edge, and it animates between them. Drag widgets between the start, middle and end in Settings.
 - **Panels:** launcher (apps, sums, commands), quick settings with notifications, calendar, media, workspace overview, capture, clipboard history, emoji and power. On an island they grow out of the bar. On the left or right edge, the bar widens into them.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard and shortcuts, fonts, appearance, wallpaper, login screen, bar, dock, notifications, windows, power, default apps, date and time.
-- **Colours:** from your wallpaper, from one accent, or a ready-made theme. GTK apps, Kitty, Hyprland and the lock screen follow.
+- **Colours:** from your wallpaper, from one accent, or a ready-made theme. GTK apps, Dolphin, Kitty, Hyprland and the lock screen follow. Reopen Dolphin to see new colours.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
 
 ## Shortcuts
@@ -78,6 +78,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
 | `/var/lib/akari/` | Colours and wallpaper for the login screen |
 | `~/.config/gtk-3.0/akari.css`, `gtk-4.0/akari.css`, `kitty/akari.conf` | App colours |
+| `~/.local/share/color-schemes/Akari.colors` | Colours for Dolphin and other KDE apps. Selected in `~/.config/kdeglobals` unless you already chose a scheme |
 
 Put your own Hyprland lines at the bottom of `~/.config/hypr/hyprland.lua`. They win over the settings app.
 
