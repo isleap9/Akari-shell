@@ -1,16 +1,27 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
+import Quickshell.Io
 import "Schema.js" as Schema
 
-// Apps, sums and commands. "=" isn't needed for sums; start with ">" to run a command.
+// Apps, sums and commands. Start with ">" to run a command, ";" for clipboard history, ":" for emoji.
 Item {
   id: root
   required property var bar
   implicitWidth: 440; implicitHeight: 540
   readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
-  property string q: ""
+  property string q: ({ clipboard: ";", emoji: ":" })[bar.mode] ?? ""
+  property var clips: []
+  property var emoji: []
+  readonly property string kind: q[0] === ";" ? "clipboard" : q[0] === ":" ? "emoji" : ""
+  onKindChanged: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji" && !emoji.length) emojiP.running = true }
+  Component.onCompleted: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji") emojiP.running = true }
+  Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: root.clips = text.split("\n").filter((l) => l) } }
+  Process {
+    id: emojiP
+    command: ["sed", "-n", "s/^.*; fully-qualified *# \\([^ ]*\\) E[0-9.]* \\(.*\\)$/\\1 \\2/p", "/usr/share/unicode/emoji/emoji-test.txt"]
+    stdout: StdioCollector { onStreamFinished: root.emoji = text.split("\n").filter((l) => l).map((l) => { const i = l.indexOf(" "); return { c: l.slice(0, i), n: l.slice(i + 1) } }) }
+  }
   function rank(name, t) {
     const n = name.toLowerCase(), i = n.indexOf(t)
     if (i === 0) return 0
@@ -26,6 +37,15 @@ Item {
   readonly property var results: {
     const t = q.trim().toLowerCase()
     if (t.startsWith(">")) return [{ name: "Run " + q.slice(1).trim(), icon: "terminal", run: () => Sys.sh(q.slice(1)) }]
+    if (kind) {
+      const f = t.slice(1).trim(), none = (m) => [{ name: m, icon: "info", run: () => {} }]
+      if (kind === "clipboard") {
+        const hits = clips.filter((l) => l.toLowerCase().includes(f)).slice(0, 200)
+        return hits.length ? hits.map((l) => { const i = l.indexOf("\t"), id = l.slice(0, i), pic = l.includes("[[ binary data"); return { name: pic ? "Picture" : l.slice(i + 1).trim(), sub: pic ? l.slice(i + 1).replace(/[\[\]]/g, "").trim() : "", icon: pic ? "image" : "content_paste", run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") } }) : none("Nothing copied yet")
+      }
+      const hits = emoji.filter((e) => f.split(" ").every((w) => e.n.toLowerCase().includes(w))).slice(0, 300)
+      return hits.length ? hits.map((e) => ({ name: e.n, emoji: e.c, run: () => Quickshell.clipboardText = e.c })) : none("No matches")
+    }
     const out = [], n = t && sum(t)
     if (n !== null && n !== "") out.push({ name: String(n), sub: "Copy the result", icon: "calculate", run: () => Quickshell.clipboardText = String(n) })
     const apps = t ? all.map((a) => ({ a: a, r: Math.min(rank(a.name, t), 3 + rank(a.genericName + " " + a.keywords.join(" "), t)) })).filter((x) => x.r < 6).sort((x, y) => x.r - y.r).map((x) => x.a) : all
@@ -40,9 +60,9 @@ Item {
     spacing: 12
     Field {
       Layout.fillWidth: true; implicitHeight: 52
-      icon: "search"; hint: "Apps, sums, or > a command"
+      icon: "search"; hint: "Apps, sums, > run, ; clipboard, : emoji"
       color: Theme.card; input.font.pixelSize: Theme.size + 1
-      Component.onCompleted: input.forceActiveFocus()
+      Component.onCompleted: { text = root.q; input.forceActiveFocus() }
       onEdited: (t) => { root.q = t; list.currentIndex = 0 }
       input.Keys.onDownPressed: list.incrementCurrentIndex()
       input.Keys.onUpPressed: list.decrementCurrentIndex()
@@ -63,7 +83,8 @@ Item {
         RowLayout {
           anchors { fill: parent; leftMargin: 12; rightMargin: 16 }
           spacing: 14
-          AppIcon { visible: !row.modelData.icon; size: 34; icon: row.modelData.app ?? "" }
+          Text { visible: !!row.modelData.emoji; text: row.modelData.emoji ?? ""; font.pixelSize: 26; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignHCenter }
+          AppIcon { visible: !row.modelData.icon && !row.modelData.emoji; size: 34; icon: row.modelData.app ?? "" }
           Icon { visible: !!row.modelData.icon; name: row.modelData.icon ?? ""; size: 26; Layout.preferredWidth: 34; color: Theme.accent }
           ColumnLayout {
             spacing: 0; Layout.fillWidth: true

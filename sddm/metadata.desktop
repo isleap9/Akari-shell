@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Akari
+Description=Login screen for isleap-shell
+Author=isleap9
+Type=sddm-theme
+Version=1.0
+Website=https://github.com/isleap9/isleap-shell
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=akari
+Theme-API=2.0
+QtVersion=6

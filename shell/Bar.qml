@@ -28,6 +28,8 @@ PanelWindow {
   signal settings()
 
   function dispatch(lua, plain) { Hyprland.dispatch(Hyprland.usingLua ? lua : plain) }
+  property string mode: ""             // what the launcher starts in: clipboard, emoji or nothing
+  function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; content.name = "" } if (same) { box.shut(); return } mode = m; open("launcher", null) }
   function toggle(name, item) { panel === name ? close() : open(name, item) }
   function open(name, item) {
     let i = item ?? homes[name] ?? null
@@ -48,7 +50,7 @@ PanelWindow {
     swap.restart()
     box.place()
   }
-  function close() { panel = ""; box.shut() }
+  function close() { panel = ""; mode = ""; box.shut() }
 
   WlrLayershell.namespace: "akari-bar"
   WlrLayershell.layer: WlrLayer.Top
@@ -213,7 +215,7 @@ PanelWindow {
   // Window maps need fresh positions after anything moves.
   Connections {
     target: Hyprland
-    enabled: win.c.spaces === "maps"
+    enabled: win.c.spaces === "maps" || win.panel === "overview"
     function onRawEvent(e) { if (/window|workspace|fullscreen/.test(e.name)) refresh.restart() }
   }
   Timer { id: refresh; interval: 120; onTriggered: Hyprland.refreshToplevels() }

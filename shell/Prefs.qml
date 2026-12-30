@@ -8,6 +8,7 @@ Scope {
   id: root
   property string page: "displays"
   function show() { ld.active = true }
+  function toggle() { ld.active = !ld.active }
   function go(id) { if (Schema.PAGES.some((p) => p.id === id)) page = id }
   LazyLoader {
     id: ld

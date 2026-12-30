@@ -11,6 +11,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. It is its own desi
 5. The user's shell is fish: no heredocs in commands meant for their terminal. Scripts start with `#!/usr/bin/env bash`.
 6. NVIDIA GPU: keep shader effects light and animation cheap.
 7. Commit after each working step with a clear message.
+8. The default binds in `Schema.js` are the user's own. Don't change, add or remove any unless they ask.
 
 ## Layout
 
@@ -20,6 +21,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. It is its own desi
 - `Theme.qml`: colours, type, motion. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua`.
 - `Bar.qml`: the bar's shapes and the panel that grows from it. `Mod.qml`: bar widgets. `PanelContent.qml`: panels.
 - `Prefs.qml`: the settings window. `Heroes.qml`: custom blocks on settings pages.
+- `sddm/`: the login screen theme, copied to `/usr/share/sddm/themes/akari`. `Sys.writeLogin()` feeds it through `/var/lib/akari`.
 - `hypr/hyprland.lua`: copied once to `~/.config/hypr` by `install.sh`.
 
 ## Conventions

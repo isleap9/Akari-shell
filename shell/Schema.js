@@ -97,6 +97,12 @@ var PAGES = [
       pk("wall.anim", "Transition", "circle", [["circle", "Circle"], ["fade", "Fade"], ["slide", "Slide"], ["none", "None"]]),
       sw("wall.show", "Change automatically", false),
       rg("wall.every", "Every", 30, 1, 240, " min", "", { when: "wall.show" }) ] } ] },
+  { id: "login", icon: "login", n: "Login screen", hero: "login", groups: [
+    { n: "Look", rows: [
+      sw("login.wall", "Use your wallpaper", true, "Off shows a plain colour"),
+      rg("login.blur", "Blur", 48, 0, 64, "", "", { when: "login.wall" }),
+      rg("login.dim", "Darken", 25, 0, 80, "%", "", { when: "login.wall" }),
+      tx("login.greeting", "Greeting", "", "Shown under your name") ] } ] },
   { id: "bar", icon: "toolbar", n: "Bar", hero: "bar", groups: [
     { n: "Shape", rows: [
       rg("bar.size", "Thickness", 48, 32, 96, " px"),
@@ -173,12 +179,21 @@ var EXTRA = {
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
   "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"],
+  // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/hyprland.lua.
   "keys": [
-    { k: "SUPER + SPACE", a: "launcher" }, { k: "SUPER + A", a: "controls" }, { k: "SUPER + I", a: "settings" },
-    { k: "SUPER + RETURN", a: "terminal" }, { k: "SUPER + E", a: "files" }, { k: "SUPER + B", a: "browser" },
-    { k: "SUPER + Q", a: "close" }, { k: "SUPER + F", a: "fullscreen" }, { k: "SUPER + V", a: "float" },
-    { k: "SUPER + L", a: "lock" }, { k: "SUPER + ESCAPE", a: "session" }, { k: "SUPER + W", a: "nextWall" },
-    { k: "SUPER + N", a: "barStyle" }, { k: "SUPER + SHIFT + S", a: "shotArea" }, { k: "PRINT", a: "shotAll" }
+    { k: "SUPER + T", a: "terminal" }, { k: "SUPER + Q", a: "close" },
+    { k: "SUPER + B", a: "custom", c: "google-chrome-stable" }, { k: "SUPER + C", a: "custom", c: "code" },
+    { k: "SUPER + P", a: "session" }, { k: "SUPER + ALT + E", a: "custom", c: "dolphin" }, { k: "SUPER + E", a: "files" },
+    { k: "SUPER + SPACE", a: "launcher" }, { k: "SUPER + A", a: "calendar" }, { k: "SUPER + X", a: "controls" },
+    { k: "SUPER + TAB", a: "overview" }, { k: "SUPER + R", a: "reload" },
+    { k: "SUPER + D", a: "custom", c: "discord" }, { k: "SUPER + M", a: "custom", c: "spotify" },
+    { k: "SUPER + W", a: "float" }, { k: "SUPER + F", a: "maximize" }, { k: "SUPER + SHIFT + F", a: "fullscreen" },
+    { k: "SUPER + J", a: "focusLeft" }, { k: "SUPER + L", a: "focusRight" }, { k: "SUPER + I", a: "focusUp" }, { k: "SUPER + K", a: "focusDown" },
+    { k: "SUPER + S", a: "scratch" }, { k: "SUPER + N", a: "controls" },
+    { k: "SUPER + SHIFT + C", a: "clipboard" }, { k: "SUPER + SHIFT + S", a: "shotArea" }, { k: "SUPER + SHIFT + V", a: "capture" },
+    { k: "SUPER + SHIFT + W", a: "wallpapers" }, { k: "SUPER + SHIFT + T", a: "themes" }, { k: "SUPER + ALT + SPACE", a: "controls" },
+    { k: "SUPER + SHIFT + L", a: "lock" }, { k: "SUPER + SHIFT + P", a: "colorPick" },
+    { k: "SUPER + PERIOD", a: "emoji" }, { k: "SUPER + COMMA", a: "settings" }
   ]
 }
 
@@ -190,16 +205,26 @@ var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces
 // Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.
 var ACTIONS = [
   { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
-  { a: "calendar", n: "Open calendar", ipc: "panel calendar" }, { a: "settings", n: "Open settings", ipc: "settings" },
+  { a: "calendar", n: "Open calendar", ipc: "panel calendar" }, { a: "media", n: "Open media", ipc: "panel media" },
+  { a: "overview", n: "Workspace overview", ipc: "panel overview" }, { a: "capture", n: "Capture menu", ipc: "panel capture" },
+  { a: "clipboard", n: "Clipboard history", ipc: "launch clipboard" }, { a: "emoji", n: "Emoji picker", ipc: "launch emoji" },
+  { a: "settings", n: "Open settings", ipc: "settings" }, { a: "wallpapers", n: "Choose wallpaper", ipc: "page wallpaper" }, { a: "themes", n: "Choose theme", ipc: "page appearance" },
   { a: "session", n: "Power menu", ipc: "panel session" }, { a: "lock", n: "Lock", ipc: "lock" },
   { a: "nextWall", n: "Next wallpaper", ipc: "nextWallpaper" }, { a: "barStyle", n: "Next bar shape", ipc: "nextBarStyle" },
+  { a: "reload", n: "Restart the shell", cmd: "qs -c akari kill; qs -c akari" },
   { a: "terminal", n: "Terminal", app: "terminal" }, { a: "files", n: "Files", app: "files" }, { a: "browser", n: "Browser", app: "browser" },
   { a: "close", n: "Close window", lua: "hl.dsp.window.close()" },
-  { a: "fullscreen", n: "Fullscreen", lua: "hl.dsp.window.fullscreen({ action = \"toggle\" })" },
+  { a: "maximize", n: "Maximise", lua: "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })" },
+  { a: "fullscreen", n: "Fullscreen", lua: "hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"toggle\" })" },
   { a: "float", n: "Float window", lua: "hl.dsp.window.float({ action = \"toggle\" })" },
   { a: "pin", n: "Pin window", lua: "hl.dsp.window.pin()" },
-  { a: "shotArea", n: "Screenshot an area", cmd: "grim -g \"$(slurp)\" - | wl-copy" },
-  { a: "shotAll", n: "Screenshot everything", cmd: "mkdir -p ~/Pictures/Screenshots && grim ~/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" },
+  { a: "focusLeft", n: "Focus left", lua: "hl.dsp.focus({ direction = \"left\" })" }, { a: "focusRight", n: "Focus right", lua: "hl.dsp.focus({ direction = \"right\" })" },
+  { a: "focusUp", n: "Focus up", lua: "hl.dsp.focus({ direction = \"up\" })" }, { a: "focusDown", n: "Focus down", lua: "hl.dsp.focus({ direction = \"down\" })" },
+  { a: "scratch", n: "Scratchpad", lua: "hl.dsp.workspace.toggle_special(\"magic\")" },
+  { a: "shotArea", n: "Screenshot an area", cmd: "hyprshot -m region --output-folder ~/Pictures/Screenshots" },
+  { a: "shotWindow", n: "Screenshot a window", cmd: "hyprshot -m window --output-folder ~/Pictures/Screenshots" },
+  { a: "shotScreen", n: "Screenshot a screen", cmd: "hyprshot -m output --output-folder ~/Pictures/Screenshots" },
+  { a: "colorPick", n: "Pick a colour", cmd: "hyprpicker -a" },
   { a: "custom", n: "Run a command" }
 ]
 var LAYOUTS = [["us", "English (US)"], ["gb", "English (UK)"], ["it", "Italian"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["pt", "Portuguese"], ["br", "Portuguese (Brazil)"], ["ch", "Swiss"], ["pl", "Polish"], ["cz", "Czech"], ["se", "Swedish"], ["no", "Norwegian"], ["dk", "Danish"], ["fi", "Finnish"], ["nl", "Dutch"], ["tr", "Turkish"], ["gr", "Greek"], ["ru", "Russian"], ["ua", "Ukrainian"], ["jp", "Japanese"], ["kr", "Korean"]]

@@ -35,7 +35,8 @@ ShellRoot {
   IpcHandler {
     target: "shell"
     function panel(name: string): void { root.bar()?.toggle(name, null) }
-    function settings(): void { prefs.show() }
+    function launch(mode: string): void { root.bar()?.launch(mode) }
+    function settings(): void { prefs.toggle() }
     function page(id: string): void { prefs.show(); prefs.go(id) }
     function lock(): void { Sys.lock() }
     function nextWallpaper(): void { Walls.next() }

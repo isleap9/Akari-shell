@@ -102,6 +102,22 @@ Singleton {
       + "input-field {\n  size = 320, 56\n  rounding = -1\n  outline_thickness = 2\n  outer_color = " + c(Theme.p[6]) + "\n  inner_color = " + c(Theme.p[0]) + "\n  font_color = " + c(Theme.p[4]) + "\n  placeholder_text = Password\n  position = 0, -40\n  halign = center\n  valign = center\n}\n")
   }
 
+  // ---- login screen (SDDM) ----
+  // SDDM can't read your home folder, so colours and wallpaper are copied to a folder install.sh made for it.
+  readonly property string loginDir: "/var/lib/akari"
+  property bool login: false
+  Process { running: true; command: ["test", "-w", root.loginDir]; onExited: (code) => { root.login = code === 0; if (root.login) loginT.restart() } }
+  Timer { id: loginT; interval: 800; onTriggered: root.writeLogin() }
+  FileView { id: loginFile; printErrors: false; onSaved: root.sh("chmod 644 " + root.loginDir + "/login.conf") }
+  function writeLogin() {
+    if (!login || !Cfg.ready) return
+    const p = Theme.p, l = o.login, pic = l.wall && o.wall.path, s = (v) => "\"" + String(v).replace(/[\\"\n]/g, "") + "\""
+    if (pic) sh("install -m644 " + q(o.wall.path) + " " + loginDir + "/wallpaper.new && mv " + loginDir + "/wallpaper.new " + loginDir + "/wallpaper")
+    loginFile.path = loginDir + "/login.conf"
+    loginFile.setText("[General]\n" + [["background", pic ? "file://" + loginDir + "/wallpaper" : ""], ["blur", l.blur], ["dim", l.dim], ["greeting", l.greeting], ["clock", o.bar.clock.replace(":ss", "")],
+      ["font", o.fonts.ui], ["radius", o.look.radius], ["bg", p[0]], ["card", p[1]], ["ctl", p[2]], ["fg", p[4]], ["dimText", p[5]], ["accent", p[6]], ["ink", Theme.preset && !Theme.dark ? "#ffffff" : p[0]], ["bad", p[8]]].map((x) => x[0] + "=" + s(x[1])).join("\n") + "\n")
+  }
+
   // ---- Hyprland ----
   function hex(c) { return String(Qt.color(c)).slice(-6) }
   function action(id, custom) {
@@ -204,7 +220,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   // ---- what to redo when a setting changes ----
   readonly property string colors: Theme.p.join()
   onColorsChanged: if (Cfg.ready) paint.restart()
-  Timer { id: paint; interval: 600; onTriggered: { root.writeApps(); root.writeLock(); hypr.restart() } }
+  Timer { id: paint; interval: 600; onTriggered: { root.writeApps(); root.writeLock(); root.writeLogin(); hypr.restart() } }
   Timer { id: fontsT; interval: 500; onTriggered: { root.writeFonts(); root.writeApps(); root.writeLock() } }
   Timer { id: pointT; interval: 300; onTriggered: root.writePointer() }
   Timer { id: idleT; interval: 500; onTriggered: root.writeIdle() }
@@ -220,6 +236,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       if (is("idle.")) idleT.restart()
       if (is("theme.")) paint.restart()
       if (is("wall.path")) root.writeLock()
+      if (["login.", "wall.path", "bar.clock", "look.radius", "fonts.ui"].some(is)) loginT.restart()
       if (key === "night.temp" && root.night) root.sh("hyprctl hyprsunset temperature " + root.o.night.temp)
       if (key === "icons.apps") root.gset("icon-theme", root.o.icons.apps)
       if (key === "apps.browser") root.sh("xdg-settings set default-web-browser " + root.q(root.o.apps.browser))

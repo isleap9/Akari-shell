@@ -11,7 +11,7 @@ import "Schema.js" as Schema
 // The custom block at the top of a settings page.
 Item {
   id: root
-  readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keyboard, fonts, themes, wallpaper, bar, dock, power, about })
+  readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keyboard, fonts, themes, wallpaper, login, bar, dock, power, about })
   component Head: Txt { Layout.topMargin: 10; step: -1; font.weight: Font.Bold; color: Theme.accent }
 
   Component {
@@ -305,7 +305,7 @@ Item {
           }
         }
       }
-      Txt { Layout.fillWidth: true; step: -2; color: Theme.dim; wrapMode: Text.Wrap; text: "Always on: Super with arrows moves focus, Super with 1 to 0 switches workspace, and adding Shift moves the window." }
+      Txt { Layout.fillWidth: true; step: -2; color: Theme.dim; wrapMode: Text.Wrap; text: "Always on: Super with 1 to 0 switches workspace, and adding Shift moves the window there." }
     }
   }
 
@@ -371,6 +371,16 @@ Item {
           }
           MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Cfg.set("wall.path", im.modelData) }
         }
+      }
+    }
+  }
+
+  Component {
+    id: login
+    Card {
+      Line {
+        title: "SDDM"; hint: Sys.login ? "Follows your colours and wallpaper" : "Not set up yet. Run install.sh from the repo"
+        Btn { h: 36; visible: Sys.login; text: "Preview"; onClicked: Sys.sh("sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/akari") }
       }
     }
   }

@@ -9,10 +9,10 @@ stamp="$(date +%F-%H%M%S)"
 keep() { mv "$1" "$1.bak-$stamp"; echo "Kept $1 as $1.bak-$stamp"; }
 
 # --- packages ---
-want=(hyprland quickshell qt6-svg qt6-imageformats qt6-wayland hyprlock hypridle hyprsunset hyprpolkitagent
+want=(hyprland quickshell sddm qt6-svg qt6-imageformats qt6-wayland hyprlock hypridle hyprsunset hyprpolkitagent
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse wireplumber networkmanager
   nm-connection-editor bluez upower power-profiles-daemon kitty grim slurp wl-clipboard papirus-icon-theme
-  noto-fonts ttf-jetbrains-mono-nerd pciutils curl gtk3 xdg-utils)
+  noto-fonts ttf-jetbrains-mono-nerd hyprshot hyprpicker cliphist unicode-emoji noto-fonts-emoji brightnessctl playerctl pciutils curl gtk3 xdg-utils)
 if command -v pacman >/dev/null; then
   need=(); skip=()
   for p in "${want[@]}"; do
@@ -69,6 +69,28 @@ if command -v systemctl >/dev/null; then
   if [[ "$yes" == [yY]* ]]; then for s in NetworkManager bluetooth power-profiles-daemon; do sudo systemctl enable --now "$s" || true; done; fi
 fi
 
+# --- login screen (SDDM, needs sudo) ---
+theme=/usr/share/sddm/themes/akari
+if command -v sddm >/dev/null; then
+  echo "Setting up the login screen. This needs your password."
+  sudo install -d "$theme/fonts"
+  sudo install -m644 "$here/sddm/Main.qml" "$here/sddm/metadata.desktop" "$here/sddm/theme.conf" "$theme/"
+  for f in GoogleSans MaterialSymbolsRounded; do if [ -s "$fonts/$f.ttf" ]; then sudo install -m644 "$fonts/$f.ttf" "$theme/fonts/"; fi; done
+  # The shell writes its colours and wallpaper here, because SDDM can't read your home folder.
+  sudo install -d -m755 -o "$(id -un)" -g "$(id -gn)" /var/lib/akari
+  sudo ln -sfn /var/lib/akari/login.conf "$theme/theme.conf.user"
+  sudo install -d /etc/sddm.conf.d
+  printf '[Theme]\nCurrent=akari\n' | sudo tee /etc/sddm.conf.d/zz-akari.conf >/dev/null
+  if grep -qsE '^Current=.' /etc/sddm.conf; then echo "Note: /etc/sddm.conf also sets a theme and wins. Remove its Current= line."; fi
+  now="$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)")"
+  if [ "$now" != sddm.service ]; then
+    sudo systemctl enable --force sddm.service
+    if [ -n "$now" ]; then echo "SDDM replaces $now from the next restart. To go back: sudo systemctl enable --force $now"; fi
+  fi
+else
+  echo "SDDM isn't installed, so the login screen was skipped. Install sddm and run this again."
+fi
+
 echo
-echo "Done. Put pictures in ~/Pictures/Wallpapers, then log in to Hyprland."
-echo "Super+Space: launcher   Super+I: settings   Super+N: change the bar's shape"
+echo "Done. Put pictures in ~/Pictures/Wallpapers, then restart and log in to Hyprland."
+echo "Super+Space: launcher   Super+Comma: settings   Super+X: quick settings"
