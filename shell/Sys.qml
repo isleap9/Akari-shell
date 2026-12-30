@@ -248,6 +248,8 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     kitty.path = Cfg.conf + "/kitty/akari.conf"
     kitty.setText("background " + p[0] + "\nforeground " + p[4] + "\ncursor " + p[6] + "\nselection_background " + p[6] + "\nselection_foreground " + on + "\n" + ansi.map((c, i) => "color" + i + " " + c + "\ncolor" + (i + 8) + " " + (i === 0 ? p[3] : c)).join("\n") + "\nfont_family " + o.fonts.mono + "\n")
     writeKde(p, on, hue(2.5))
+    // Universal variables reach every open fish at once. The accent goes last, because it triggers the repaint.
+    sh("command -v fish >/dev/null && fish -c " + q([["ink", on], ["ctl", p[2]], ["fg", p[4]], ["bad", p[8]], ["accent", p[6]]].map((x) => "set -U akari_" + x[0] + " " + hex(x[1])).join("; ")))
   }
 
   // ---- what to redo when a setting changes ----

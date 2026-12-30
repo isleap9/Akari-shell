@@ -63,6 +63,21 @@ fi
 # --- Kitty ---
 touch "$conf/kitty/kitty.conf"
 grep -q '^include akari.conf' "$conf/kitty/kitty.conf" || printf '\ninclude akari.conf\n' >> "$conf/kitty/kitty.conf"
+link() {
+  [ "$(readlink -f "$2" 2>/dev/null || true)" = "$1" ] && return
+  if [ -e "$2" ] || [ -L "$2" ]; then keep "$2"; fi
+  ln -s "$1" "$2"
+}
+link "$here/kitty/akari-look.conf" "$conf/kitty/akari-look.conf"
+grep -q '^include akari-look.conf' "$conf/kitty/kitty.conf" || printf 'include akari-look.conf\n' >> "$conf/kitty/kitty.conf"
+
+# --- fish --- (only if you use it)
+if command -v fish >/dev/null; then
+  mkdir -p "$conf/fish"
+  link "$here/fish/akari.fish" "$conf/fish/akari.fish"
+  touch "$conf/fish/config.fish"
+  grep -q 'akari.fish' "$conf/fish/config.fish" || printf '\n# The Akari prompt. Remove this line to go back.\nsource (status dirname)/akari.fish\n' >> "$conf/fish/config.fish"
+fi
 
 if command -v systemctl >/dev/null; then
   read -rp "Turn on NetworkManager, Bluetooth and power profiles? [y/N] " yes || yes=n
