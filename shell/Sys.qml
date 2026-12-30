@@ -29,6 +29,24 @@ Singleton {
     stdout: StdioCollector { onStreamFinished: { try { root.monitors = JSON.parse(text) } catch (e) { root.monitors = [] } } }
   }
 
+  // ---- keyboard layout ----
+  readonly property var layouts: [o.keyboard.layout, o.keyboard.layout2].filter((l, i, a) => l && a.indexOf(l) === i)
+  property int layoutNow: 0
+  property string typedOn: ""   // the keyboard that switched last; each one keeps its own layout
+  Connections {
+    target: Hyprland
+    function onRawEvent(e) { if (e.name === "activelayout") { root.typedOn = e.data.split(",")[0]; layoutT.restart() } }
+  }
+  Timer { id: layoutT; interval: 40; running: true; onTriggered: layoutProc.running = true }
+  Process {
+    id: layoutProc
+    command: ["hyprctl", "devices", "-j"]
+    stdout: StdioCollector { onStreamFinished: { try {
+      const all = JSON.parse(text).keyboards, k = all.find((x) => x.name === root.typedOn) ?? all.find((x) => x.main)
+      root.layoutNow = k?.active_layout_index ?? 0
+    } catch (e) {} } }
+  }
+
   // ---- sound ----
   readonly property var sink: Pipewire.defaultAudioSink
   readonly property var mic: Pipewire.defaultAudioSource
@@ -151,7 +169,7 @@ Singleton {
   },
   animations = { enabled = ${w.anim !== "off" && !g} },
   input = {
-    kb_layout = ${J(k.layout)}, kb_variant = ${J(k.variant)}, kb_options = ${J(k.options)},
+    kb_layout = ${J(layouts.join())}, kb_variant = ${J(k.variant + (k.variant && layouts[1] ? "," : ""))}, kb_options = ${J([layouts[1] ? k.toggle : "", k.options].filter((x) => x).join())},
     repeat_rate = ${k.rate}, repeat_delay = ${k.delay}, numlock_by_default = ${k.numlock},
     sensitivity = ${(m.speed / 100).toFixed(2)}, accel_profile = ${J(m.accel)}, natural_scroll = ${m.natural},
     scroll_factor = ${m.scroll.toFixed(1)}, left_handed = ${m.left}, follow_mouse = ${m.focus},
@@ -274,6 +292,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       case "icons": return icons
       case "zones": return zones
       case "layouts": return Schema.LAYOUTS
+      case "layouts2": return [["", "None"]].concat(Schema.LAYOUTS.filter((l) => l[0] !== o.keyboard.layout))
       case "browsers": return apps("WebBrowser")
       case "files": return apps("FileManager")
       case "editors": return apps("TextEditor")

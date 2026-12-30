@@ -219,6 +219,7 @@ Item {
       panel: "controls"
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
+      Txt { visible: Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink }
       Icon { name: Net.icon; size: root.ic - 2; color: st.ink }
       Icon { visible: (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink }
       Icon { name: Sys.volumeIcon; size: root.ic - 2; color: st.ink }

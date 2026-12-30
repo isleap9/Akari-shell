@@ -53,6 +53,8 @@ var PAGES = [
   { id: "keyboard", icon: "keyboard", n: "Keyboard", hero: "keyboard", groups: [
     { n: "Typing", rows: [
       pk("keyboard.layout", "Layout", "us", "layouts"),
+      pk("keyboard.layout2", "Second layout", "", "layouts2", "The bar shows which one is on"),
+      pk("keyboard.toggle", "Switch layout with", "grp:alt_shift_toggle", [["grp:alt_shift_toggle", "Alt + Shift"], ["grp:ctrl_shift_toggle", "Ctrl + Shift"], ["grp:shifts_toggle", "Both Shifts"], ["grp:caps_toggle", "Caps Lock"]], "", { when: "keyboard.layout2" }),
       tx("keyboard.variant", "Variant", "", "For example intl. Leave empty for the standard one"),
       tx("keyboard.options", "Options", "", "For example caps:escape"),
       rg("keyboard.rate", "Repeat rate", 30, 5, 100, "/s"),
