@@ -391,10 +391,14 @@ Item {
       id: br
       z: 1
       spacing: 10
+      Card { Line {
+        title: "Ready-made layout"; hint: "Changes the shape and widgets in one go"
+        Seg { options: Object.keys(Schema.PRESETS).map((k) => [k, Schema.PRESETS[k][0]]).concat(Object.keys(Cfg.o.saved).length ? [["before", "Before"]] : []); value: Cfg.o.look.preset; onPicked: (v) => { if (v !== Cfg.o.look.preset || v === "before") Cfg.preset(v) } }
+      } }
       // Miniatures of each shape on the chosen edge.
       GridLayout {
         Layout.fillWidth: true
-        columns: 4; columnSpacing: 8; uniformCellWidths: true
+        columns: 5; columnSpacing: 8; uniformCellWidths: true
         Repeater {
           model: Schema.BAR_STYLES
           Rectangle {
@@ -409,11 +413,16 @@ Item {
               id: mini
               x: 16; y: 16; width: parent.width - 32; height: 78; radius: 8; color: Theme.ctl; clip: true
               Repeater {
-                model: ({ full: [[0, 1]], floating: [[0.04, 0.92]], split: [[0.04, 0.22], [0.4, 0.2], [0.74, 0.22]], island: [[0.27, 0.46]] })[sh.modelData[0]]
+                model: sh.modelData[0] === "hug" ? 2 : 0
+                Corner { required property int index; size: 12; color: sh.here ? Theme.accent : Theme.dim; turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[sh.e][index]
+                  x: sh.v ? (sh.e === "left" ? 11 : mini.width - 23) : index ? mini.width - 12 : 0; y: sh.v ? (index ? mini.height - 12 : 0) : sh.e === "top" ? 11 : mini.height - 23 }
+              }
+              Repeater {
+                model: ({ hug: [[0, 1]], full: [[0, 1]], floating: [[0.04, 0.92]], split: [[0.04, 0.22], [0.4, 0.2], [0.74, 0.22]], island: [[0.27, 0.46]] })[sh.modelData[0]]
                 Rectangle {
                   required property var modelData
                   readonly property int t: 11
-                  readonly property int g: sh.modelData[0] === "full" ? 0 : 4
+                  readonly property int g: sh.modelData[0] === "full" || sh.modelData[0] === "hug" ? 0 : 4
                   color: sh.here ? Theme.accent : Theme.dim; radius: g ? t / 2 : 0
                   width: sh.v ? t : mini.width * modelData[1]; height: sh.v ? mini.height * modelData[1] : t
                   x: sh.v ? (sh.e === "left" ? g : mini.width - t - g) : mini.width * modelData[0]

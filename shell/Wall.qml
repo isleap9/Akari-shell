@@ -43,4 +43,15 @@ PanelWindow {
   }
   Pic { id: a }
   Pic { id: b }
+  Loader {
+    active: Cfg.ready && Cfg.o.desk.on && Sys.shows(Cfg.o.desk.screens, win.screen)
+    z: 2
+    readonly property string p: Cfg.o.desk.pos
+    readonly property int edge: 72
+    x: p.includes("left") ? edge : p.includes("right") ? win.width - width - edge : (win.width - width) / 2
+    y: p.startsWith("top") ? edge + 20 : p.startsWith("bottom") ? win.height - height - edge : (win.height - height) / 2
+    Behavior on x { Move { base: 500 } }
+    Behavior on y { Move { base: 500 } }
+    sourceComponent: DeskClock {}
+  }
 }

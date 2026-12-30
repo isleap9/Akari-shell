@@ -13,6 +13,7 @@ Grid {
   columns: vertical ? 1 : 99
   spacing: 6
   readonly property var list: {
+    DesktopEntries.applications.values.length      // update once the apps have loaded
     const out = Cfg.o.dock.pinned.map((id) => ({ id: id, pinned: true, wins: [] }))
     for (const w of ToplevelManager.toplevels.values) {
       const id = DesktopEntries.heuristicLookup(w.appId)?.id ?? w.appId

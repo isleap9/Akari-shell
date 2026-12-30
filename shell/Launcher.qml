@@ -8,7 +8,19 @@ import "Schema.js" as Schema
 Item {
   id: root
   required property var bar
-  implicitWidth: 440; implicitHeight: 540
+  readonly property bool wide: !bar.merges          // a search pill with the workspaces under it
+  readonly property int cell: Math.min(230, Math.round((bar.width - 160) / 5.3))
+  implicitWidth: wide ? Math.max(600, spaces.implicitWidth + 24) : 440
+  implicitHeight: wide ? 64 + 10 + (q ? Math.min(540, 24 + results.length * 62) : spaces.implicitHeight + 24) : 540
+  Rectangle { visible: root.wide; width: 480; height: 64; radius: 32; color: Theme.bg; anchors.horizontalCenter: parent.horizontalCenter; border.width: Cfg.o.look.border ? 1 : 0; border.color: Theme.faint }
+  Rectangle {
+    visible: root.wide; anchors.horizontalCenter: parent.horizontalCenter
+    y: 74; width: root.q ? 600 : spaces.implicitWidth + 24; height: parent.height - 74; radius: Theme.radius; color: Theme.bg
+    border.width: Cfg.o.look.border ? 1 : 0; border.color: Theme.faint
+    Behavior on width { Move { base: 320 } }
+    clip: true
+    Spaces { id: spaces; bar: root.bar; cell: root.cell; x: 12; y: 12; visible: root.wide && !root.q; opacity: visible ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
+  }
   readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
   property string q: ({ clipboard: ";", emoji: ":" })[bar.mode] ?? ""
   property var clips: []
@@ -56,10 +68,11 @@ Item {
   }
   function run(r) { if (r) { bar.close(); r.run() } }
   ColumnLayout {
-    anchors { fill: parent; margins: 16 }
-    spacing: 12
+    anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; margins: root.wide ? 6 : 16 }
+    width: root.wide ? 600 : parent.width - 32
+    spacing: root.wide ? 24 : 12
     Field {
-      Layout.fillWidth: true; implicitHeight: 56
+      Layout.fillWidth: !root.wide; Layout.alignment: Qt.AlignHCenter | Qt.AlignTop; Layout.preferredWidth: root.wide ? 468 : -1; implicitHeight: root.wide ? 52 : 56
       icon: "search"; hint: "Apps, sums, > run, ; clipboard, : emoji"
       color: Theme.high; input.font.pixelSize: Theme.size + 1
       Component.onCompleted: { text = root.q; input.forceActiveFocus() }
@@ -71,7 +84,8 @@ Item {
     }
     ListView {
       id: list
-      Layout.fillWidth: true; Layout.fillHeight: true
+      Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: root.wide ? 8 : 0; Layout.topMargin: 0
+      visible: !root.wide || root.q !== ""
       clip: true; model: root.results; spacing: 2
       highlightMoveDuration: Theme.ms(180); highlightResizeDuration: 0
       highlight: Rectangle { radius: 20; color: Theme.secondC }

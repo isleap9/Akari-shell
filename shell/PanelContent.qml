@@ -4,7 +4,6 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
-import Quickshell.Hyprland
 import "Schema.js" as Schema
 
 // What the bar can open. Add a panel: write a component, name it in `parts`,
@@ -32,17 +31,14 @@ Item {
   Timer { id: drop; interval: Theme.ms(500); onTriggered: root.name = "" }
 
   Component { id: launcher; Launcher { bar: root.bar } }
-  Component { id: controls; Controls { bar: root.bar } }
+  Component { id: controls; Loader { sourceComponent: Cfg.o.bar.controls === "sidebar" ? side : panel; Component { id: side; Sidebar { bar: root.bar } } Component { id: panel; Controls { bar: root.bar } } } }
 
   Component {
     id: calendar
     Item {
       id: cal
       implicitWidth: 380; implicitHeight: body.implicitHeight + 48
-      property int off: 0
       SystemClock { id: now; precision: SystemClock.Minutes }
-      readonly property date month: new Date(now.date.getFullYear(), now.date.getMonth() + off, 1)
-      readonly property int first: Cfg.o.date.first
       ColumnLayout {
         id: body
         anchors { left: parent.left; right: parent.right; margins: 24; verticalCenter: parent.verticalCenter }
@@ -56,35 +52,7 @@ Item {
             Txt { text: Qt.formatDate(now.date, "dddd d MMMM"); color: Theme.primaryInk }
           }
         }
-        RowLayout {
-          Txt { text: Qt.formatDate(cal.month, "MMMM yyyy"); weight: Font.Bold; Layout.fillWidth: true }
-          Btn { h: 34; flat: true; icon: "today"; visible: cal.off !== 0; onClicked: cal.off = 0 }
-          Btn { h: 34; flat: true; icon: "chevron_left"; onClicked: cal.off-- }
-          Btn { h: 34; flat: true; icon: "chevron_right"; onClicked: cal.off++ }
-        }
-        Grid {
-          Layout.fillWidth: true
-          columns: 7
-          Repeater {
-            model: 49
-            Rectangle {
-              required property int index
-              readonly property bool head: index < 7
-              readonly property date d: new Date(cal.month.getFullYear(), cal.month.getMonth(), 1 - (cal.month.getDay() - cal.first + 7) % 7 + index - 7)
-              readonly property bool today: !head && d.toDateString() === now.date.toDateString()
-              width: Math.floor((cal.width - 48) / 7); height: head ? 28 : 40; radius: height / 2
-              color: "transparent"
-              MShape { visible: today; anchors.centerIn: parent; size: 40; color: Theme.accent }
-              Txt {
-                anchors.centerIn: parent; step: -1
-                text: head ? Qt.formatDate(new Date(2023, 0, 1 + cal.first + index), "ddd").slice(0, 2) : d.getDate()
-                color: today ? Theme.ink : head || d.getMonth() !== cal.month.getMonth() ? Theme.dim : Theme.fg
-                opacity: !head && d.getMonth() !== cal.month.getMonth() ? 0.55 : 1
-                weight: today || head ? Font.Bold : Font.Normal
-              }
-            }
-          }
-        }
+        Cal { Layout.fillWidth: true }
       }
     }
   }
@@ -182,56 +150,12 @@ Item {
     }
   }
 
-  // Every workspace with its windows in place. Click a window to go to it, or a workspace to switch.
+  // Every workspace with its windows in place.
   Component {
     id: overview
     Item {
-      id: ov
-      readonly property var mon: root.bar.hyprMonitor
-      readonly property var spaces: {
-        const real = Hyprland.workspaces.values.filter((w) => w.id > 0), ids = real.map((w) => w.id)
-        for (let i = 1; ids.length < 6; i++) if (!ids.includes(i)) ids.push(i)
-        return ids.sort((a, b) => a - b).slice(0, 12)
-      }
-      readonly property int cols: 3
-      implicitWidth: cols * 268 + 28; implicitHeight: Math.ceil(spaces.length / cols) * 158 + 28
-      Component.onCompleted: Hyprland.refreshToplevels()
-      Grid {
-        anchors.centerIn: parent
-        columns: ov.cols; spacing: 8
-        Repeater {
-          model: ov.spaces
-          Rectangle {
-            id: sp
-            required property int modelData
-            readonly property var ws: Hyprland.workspaces.values.find((w) => w.id === modelData)
-            readonly property var m: ws?.monitor ?? ov.mon
-            readonly property real mw: (m?.width ?? 1920) / (m?.scale ?? 1)
-            readonly property real mh: (m?.height ?? 1080) / (m?.scale ?? 1)
-            readonly property bool here: (ov.mon?.activeWorkspace?.id ?? 1) === modelData
-            readonly property real k: Math.min((width - 8) / mw, (height - 8) / mh)
-            width: 260; height: 150; radius: Theme.inner; clip: true
-            color: here ? Theme.primaryC : sm.containsMouse ? Theme.high : Theme.card
-            Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
-            Txt { anchors.centerIn: parent; text: sp.modelData; font.pixelSize: 40; weight: Font.Bold; color: Theme.dim; opacity: 0.35 }
-            MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.bar.close(); root.bar.dispatch("hl.dsp.focus({ workspace = \"" + sp.modelData + "\" })", "workspace " + sp.modelData) } }
-            Repeater {
-              model: sp.ws?.toplevels.values ?? []
-              Rectangle {
-                id: tw
-                required property var modelData
-                readonly property var ipc: modelData.lastIpcObject
-                visible: ipc?.at !== undefined
-                x: visible ? 4 + (ipc.at[0] - (sp.m?.x ?? 0)) * sp.k : 0; y: visible ? 4 + (ipc.at[1] - (sp.m?.y ?? 0)) * sp.k : 0
-                width: visible ? Math.max(24, ipc.size[0] * sp.k - 2) : 0; height: visible ? Math.max(24, ipc.size[1] * sp.k - 2) : 0
-                radius: 12; color: wm.containsMouse ? Theme.accent : Theme.secondC
-                AppIcon { anchors.centerIn: parent; size: Math.min(36, parent.height - 8); icon: DesktopEntries.heuristicLookup(tw.ipc?.class ?? "")?.icon ?? "" }
-                MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.bar.close(); root.bar.dispatch("hl.dsp.focus({ window = \"address:0x" + tw.modelData.address + "\" })", "focuswindow address:0x" + tw.modelData.address) } }
-              }
-            }
-          }
-        }
-      }
+      implicitWidth: ws.implicitWidth + 32; implicitHeight: ws.implicitHeight + 32
+      Spaces { id: ws; bar: root.bar; columns: root.bar.vertical ? 2 : 5; cell: 190; anchors.centerIn: parent }
     }
   }
 }

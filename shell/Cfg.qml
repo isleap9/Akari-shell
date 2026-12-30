@@ -46,8 +46,20 @@ Singleton {
     }
     return a
   }
+  // Switches the bar to a ready-made layout and remembers the one you had.
+  function preset(id) {
+    const to = id === "before" ? o.saved : Schema.PRESETS[id][1], was = {}
+    for (const k in Schema.PRESETS.hug[1]) was[k] = get(k)
+    for (const k in to) set(k, to[k])
+    set("saved", was); set("look.preset", id)
+  }
   function load(text) {
-    try { o = merge(Schema.defaults(), JSON.parse(text)); changed("") }
+    try {
+      const mine = JSON.parse(text)
+      o = merge(Schema.defaults(), mine); changed("")
+      // Settings from before the hug layout existed: switch once, keeping the old bar under "Before".
+      if (mine.bar && !mine.look?.preset) preset("hug")
+    }
     catch (e) { console.warn("settings.json isn't valid JSON, keeping the last good settings:", e) }
   }
   function reset() { o = Schema.defaults(); save.restart(); changed("") }
