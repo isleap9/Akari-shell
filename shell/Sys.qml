@@ -1,0 +1,259 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+import "Schema.js" as Schema
+
+// Turns settings into real system changes. Nothing here overwrites your own files:
+// Hyprland reads ~/.config/hypr/akari.lua, everything else lives in ~/.config/akari.
+Singleton {
+  id: root
+  readonly property var o: Cfg.o
+  function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
+  function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
+  function gset(key, value) { sh("gsettings set org.gnome.desktop.interface " + key + " " + q(value)) }
+
+  // ---- screens ----
+  property var monitors: []
+  readonly property string mainScreen: {
+    const names = Quickshell.screens.map((s) => s.name)
+    return names.includes(o.displays.main) ? o.displays.main : names[0] || ""
+  }
+  function shows(where, screen) { return where === "all" || screen.name === mainScreen }
+  function refreshMonitors() { monProc.running = true }
+  Process {
+    id: monProc
+    command: ["hyprctl", "monitors", "all", "-j"]
+    stdout: StdioCollector { onStreamFinished: { try { root.monitors = JSON.parse(text) } catch (e) { root.monitors = [] } } }
+  }
+
+  // ---- sound ----
+  readonly property var sink: Pipewire.defaultAudioSink
+  readonly property var mic: Pipewire.defaultAudioSource
+  readonly property real volume: sink?.audio?.volume ?? 0
+  readonly property bool muted: sink?.audio?.muted ?? false
+  readonly property real maxVolume: o.sound.boost ? 1.5 : 1
+  readonly property string volumeIcon: muted || volume < 0.005 ? "volume_off" : volume < 0.5 ? "volume_down" : "volume_up"
+  readonly property var nodes: Pipewire.nodes.values
+  readonly property var sinks: nodes.filter((n) => n.audio && n.isSink && !n.isStream)
+  readonly property var sources: nodes.filter((n) => n.audio && !n.isSink && !n.isStream)
+  readonly property var streams: nodes.filter((n) => n.audio && n.isSink && n.isStream)
+  PwObjectTracker { objects: [root.sink, root.mic].concat(root.streams).filter((n) => n) }
+  function setVolume(v) { if (sink?.audio) { sink.audio.muted = false; sink.audio.volume = Math.min(maxVolume, Math.max(0, v)) } }
+  function mute() { if (sink?.audio) sink.audio.muted = !sink.audio.muted }
+  function useSink(n) { Pipewire.preferredDefaultAudioSink = n }
+  function useSource(n) { Pipewire.preferredDefaultAudioSource = n }
+  function nodeName(n) { return n ? n.description || n.nickname || n.name : "" }
+
+  // ---- load ----
+  property real cpu: 0
+  property real mem: 0
+  property var last: [0, 0]
+  Timer {
+    interval: 2000; repeat: true; triggeredOnStart: true
+    running: o.bar.start.concat(o.bar.center, o.bar.end).includes("stats")
+    onTriggered: { stat.reload(); info.reload() }
+  }
+  FileView { id: stat; path: "/proc/stat"; onLoaded: {
+    const v = text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number), idle = v[3] + v[4], all = v.slice(0, 8).reduce((a, b) => a + b, 0)
+    if (all > root.last[1]) root.cpu = 1 - (idle - root.last[0]) / (all - root.last[1])
+    root.last = [idle, all]
+  } }
+  FileView { id: info; path: "/proc/meminfo"; onLoaded: {
+    const g = (k) => Number((text().match(new RegExp(k + ":\\s+(\\d+)")) || [0, 1])[1])
+    root.mem = 1 - g("MemAvailable") / g("MemTotal")
+  } }
+
+  // ---- night light ----
+  SystemClock { id: clock; precision: SystemClock.Hours }
+  readonly property bool night: {
+    const n = o.night, h = clock.hours
+    return Cfg.ready && n.on && (!n.schedule || (n.from <= n.to ? h >= n.from && h < n.to : h >= n.from || h < n.to))
+  }
+  Process { id: sunset; running: root.night; command: ["hyprsunset", "-t", String(Cfg.o.night.temp)] }
+
+  // ---- game mode: no blur, gaps, shadows or window animation until turned off ----
+  property bool game: false
+  onGameChanged: hypr.restart()
+
+  // ---- idle and lock ----
+  property bool awake: false
+  Process { id: idle; running: Cfg.ready && !root.awake && idleFile.done; command: ["hypridle", "-c", Cfg.dir + "/hypridle.conf"] }
+  function lock() { sh("pidof hyprlock || hyprlock -c " + q(Cfg.dir + "/hyprlock.conf")) }
+  FileView { id: idleFile; property bool done: false; printErrors: false; onSaved: { idle.running = false; done = true; idle.running = Qt.binding(() => Cfg.ready && !root.awake) } }
+  FileView { id: lockFile; printErrors: false }
+  function writeIdle() {
+    const i = o.idle, L = "pidof hyprlock || hyprlock -c " + Cfg.dir + "/hyprlock.conf"
+    let t = "general {\n  lock_cmd = " + L + "\n  before_sleep_cmd = loginctl lock-session\n}\n"
+    const rule = (min, on, off) => { if (min) t += "listener {\n  timeout = " + min * 60 + "\n  on-timeout = " + on + "\n" + (off ? "  on-resume = " + off + "\n" : "") + "}\n" }
+    rule(i.lock, "loginctl lock-session")
+    rule(i.screen, "hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'", "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'")
+    rule(i.sleep, "systemctl suspend")
+    idleFile.path = Cfg.dir + "/hypridle.conf"
+    idleFile.setText(t)
+  }
+  function writeLock() {
+    const c = (x) => "rgb(" + hex(x) + ")"
+    lockFile.path = Cfg.dir + "/hyprlock.conf"
+    lockFile.setText("background {\n  path = " + (o.wall.path || "screenshot") + "\n  blur_passes = 3\n  blur_size = 6\n  brightness = 0.6\n}\n"
+      + "label {\n  text = $TIME\n  color = " + c(Theme.p[4]) + "\n  font_size = 110\n  font_family = " + o.fonts.ui + " Bold\n  position = 0, 160\n  halign = center\n  valign = center\n}\n"
+      + "input-field {\n  size = 320, 56\n  rounding = -1\n  outline_thickness = 2\n  outer_color = " + c(Theme.p[6]) + "\n  inner_color = " + c(Theme.p[0]) + "\n  font_color = " + c(Theme.p[4]) + "\n  placeholder_text = Password\n  position = 0, -40\n  halign = center\n  valign = center\n}\n")
+  }
+
+  // ---- Hyprland ----
+  function hex(c) { return String(Qt.color(c)).slice(-6) }
+  function action(id, custom) {
+    const a = Schema.ACTIONS.find((x) => x.a === id), J = JSON.stringify
+    if (!a) return ""
+    if (a.lua) return a.lua
+    const cmd = a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd ? a.cmd : a.app === "terminal" ? o.apps.terminal
+      : a.app ? "gtk-launch " + (o.apps[a.app] || (a.app === "files" ? "org.kde.dolphin" : "firefox")).replace(/\.desktop$/, "") : custom || "true"
+    return "hl.dsp.exec_cmd(" + J(cmd) + ")"
+  }
+  function lua() {
+    const J = JSON.stringify, w = o.win, m = o.mouse, k = o.keyboard, t = o.touchpad, g = game, out = []
+    const add = (s) => out.push(s)
+    add("-- Written by Akari's settings. Change things there, or put your own lines in hyprland.lua.")
+    for (const [name, d] of Object.entries(o.displays.each)) {
+      if (d.off) { add("hl.monitor({ output = " + J(name) + ", disabled = true })"); continue }
+      add("hl.monitor({ output = " + J(name) + ", mode = " + J(d.mode || "preferred") + ", position = " + J(d.x === undefined ? "auto" : d.x + "x" + d.y) + ", scale = " + (d.scale || 1) + ", transform = " + (d.transform || 0) + " })")
+    }
+    if (o.pointer.theme) add("hl.env(\"XCURSOR_THEME\", " + J(o.pointer.theme) + ")\nhl.env(\"HYPRCURSOR_THEME\", " + J(o.pointer.theme) + ")")
+    add("hl.env(\"XCURSOR_SIZE\", \"" + o.pointer.size + "\")\nhl.env(\"HYPRCURSOR_SIZE\", \"" + o.pointer.size + "\")")
+    add(`hl.config({
+  general = {
+    layout = ${J(w.layout)}, gaps_in = ${g ? 0 : w.gapIn}, gaps_out = ${g ? 0 : w.gapOut}, border_size = ${w.border},
+    allow_tearing = ${o.displays.tearing || g},
+    col = { active_border = "rgb(${hex(Theme.p[6])})", inactive_border = "rgb(${hex(Theme.p[2])})" },
+  },
+  decoration = {
+    rounding = ${g ? 0 : w.radius}, rounding_power = ${w.power.toFixed(1)}, inactive_opacity = ${(g ? 1 : w.inactive / 100).toFixed(2)}, dim_inactive = ${w.dim && !g}, dim_strength = 0.2,
+    shadow = { enabled = ${w.shadow && !g}, range = 24, render_power = 3, color = "rgba(00000055)" },
+    blur = { enabled = ${w.blur && !g}, size = ${w.blurSize}, passes = 3 },
+  },
+  animations = { enabled = ${w.anim !== "off" && !g} },
+  input = {
+    kb_layout = ${J(k.layout)}, kb_variant = ${J(k.variant)}, kb_options = ${J(k.options)},
+    repeat_rate = ${k.rate}, repeat_delay = ${k.delay}, numlock_by_default = ${k.numlock},
+    sensitivity = ${(m.speed / 100).toFixed(2)}, accel_profile = ${J(m.accel)}, natural_scroll = ${m.natural},
+    scroll_factor = ${m.scroll.toFixed(1)}, left_handed = ${m.left}, follow_mouse = ${m.focus},
+    touchpad = { tap_to_click = ${t.tap}, natural_scroll = ${t.natural}, disable_while_typing = ${t.typing} },
+  },
+  cursor = { hide_on_key_press = ${o.pointer.hideTyping}, inactive_timeout = ${o.pointer.hideAfter} },
+  misc = { vrr = ${o.displays.vrr}, disable_hyprland_logo = true, disable_splash_rendering = true, font_family = ${J(o.fonts.ui)} },
+})`)
+    if (t.swipe) add("hl.gesture({ fingers = " + t.swipe + ", direction = \"horizontal\", action = \"workspace\" })")
+    const speed = { spring: 1, smooth: 1.3, snappy: 0.6 }[w.anim] || 1, S = (n) => (n * speed).toFixed(1)
+    add(`hl.curve("akari", { type = "bezier", points = { {0.2, 1}, {0.3, 1} } })
+hl.curve("akariSpring", { type = "spring", mass = 1, stiffness = 210, damping = 21 })
+hl.animation({ leaf = "windows", enabled = true, speed = ${S(4.5)}, ${w.anim === "spring" ? "spring = \"akariSpring\"" : "bezier = \"akari\""}, style = "popin 85%" })
+hl.animation({ leaf = "fade", enabled = true, speed = ${S(3)}, bezier = "akari" })
+hl.animation({ leaf = "border", enabled = true, speed = ${S(5)}, bezier = "akari" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = ${S(5)}, bezier = "akari", style = ${J(w.spaces)} })
+hl.layer_rule({ name = "akari", match = { namespace = "akari.*" }, no_anim = true, blur = ${o.look.blur && o.look.opacity < 100 && !g}, ignore_alpha = 0.3 })`)
+    for (const b of o.keys) { const a = action(b.a, b.c); if (b.k && a) add("hl.bind(" + J(b.k) + ", " + a + ")") }
+    const step = o.sound.step
+    add(`hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l ${o.sound.boost ? 1.5 : 1} @DEFAULT_AUDIO_SINK@ ${step}%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ ${step}%-"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })`)
+    if (o.apps.startup.trim()) add("hl.on(\"hyprland.start\", function()\n" + o.apps.startup.split(";").filter((c) => c.trim()).map((c) => "  hl.exec_cmd(" + J(c.trim()) + ")").join("\n") + "\nend)")
+    return out.join("\n\n") + "\n"
+  }
+  property string luaNow: ""
+  Timer { id: hypr; interval: 400; onTriggered: { const t = root.lua(); if (t !== root.luaNow) { root.luaNow = t; luaFile.path = Cfg.conf + "/hypr/akari.lua"; luaFile.setText(t) } } }
+  FileView { id: luaFile; printErrors: false; onSaved: { root.sh("hyprctl reload"); later.restart() } }
+  Timer { id: later; interval: 700; onTriggered: root.refreshMonitors() }
+
+  // ---- fonts, pointer, icons, app colours ----
+  FileView { id: fontFile; printErrors: false; onSaved: root.sh("fc-cache") }
+  function writeFonts() {
+    const f = o.fonts, bool = (b) => b ? "true" : "false"
+    gset("font-name", f.ui + " " + f.apps); gset("document-font-name", f.doc + " " + f.apps); gset("monospace-font-name", f.mono + " " + f.apps)
+    gset("text-scaling-factor", f.scale); gset("font-antialiasing", f.aa); gset("font-hinting", f.hint); gset("font-rgba-order", f.rgb)
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    const alias = (a, b) => `  <match><test name="family"><string>${a}</string></test><edit name="family" mode="prepend" binding="strong"><string>${esc(b)}</string></edit></match>\n`
+    const edit = (n, t, v) => `<edit name="${n}" mode="assign"><${t}>${v}</${t}></edit>`
+    fontFile.path = Cfg.conf + "/fontconfig/conf.d/99-akari.conf"
+    fontFile.setText(`<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n` + alias("sans-serif", f.ui) + alias("system-ui", f.ui) + alias("serif", f.doc) + alias("monospace", f.mono)
+      + `  <match target="font">${edit("antialias", "bool", bool(f.aa !== "none"))}${edit("hinting", "bool", bool(f.hint !== "none"))}${edit("hintstyle", "const", "hint" + f.hint)}${edit("rgba", "const", f.aa === "rgba" ? f.rgb : "none")}</match>\n</fontconfig>\n`)
+  }
+  function writePointer() {
+    if (o.pointer.theme) { gset("cursor-theme", o.pointer.theme); sh("hyprctl setcursor " + q(o.pointer.theme) + " " + o.pointer.size) }
+    gset("cursor-size", o.pointer.size)
+  }
+  FileView { id: kitty; printErrors: false; onSaved: root.sh("pkill -USR1 -x kitty") }
+  FileView { id: gtk; printErrors: false; onSaved: {
+    // Adds one import line to gtk.css, once. Remove it and turn off "Colour apps too" to undo.
+    root.sh(`for v in 3 4; do d=${root.q(Cfg.conf)}/gtk-$v.0; mkdir -p "$d"; cp ${root.q(Cfg.dir + "/gtk.css")} "$d/akari.css"; touch "$d/gtk.css"; grep -q akari.css "$d/gtk.css" || sed -i '1{h;s/.*/@import url("akari.css");/;G}' "$d/gtk.css"; [ -s "$d/gtk.css" ] || echo '@import url("akari.css");' > "$d/gtk.css"; done`)
+  } }
+  function writeApps() {
+    gset("color-scheme", Theme.dark ? "prefer-dark" : "prefer-light")
+    if (!o.theme.apps) return
+    const p = Theme.p, on = String(Theme.preset ? Theme.ink : p[0])
+    gtk.path = Cfg.dir + "/gtk.css"
+    gtk.setText([["accent_color", p[6]], ["accent_bg_color", p[6]], ["accent_fg_color", on], ["window_bg_color", p[0]], ["window_fg_color", p[4]], ["view_bg_color", p[1]], ["view_fg_color", p[4]], ["headerbar_bg_color", p[0]], ["headerbar_fg_color", p[4]], ["sidebar_bg_color", p[0]], ["card_bg_color", p[1]], ["card_fg_color", p[4]], ["dialog_bg_color", p[1]], ["dialog_fg_color", p[4]], ["popover_bg_color", p[1]], ["popover_fg_color", p[4]], ["destructive_color", p[8]], ["warning_color", p[7]],
+      ["theme_bg_color", p[0]], ["theme_fg_color", p[4]], ["theme_base_color", p[1]], ["theme_text_color", p[4]], ["theme_selected_bg_color", p[6]], ["theme_selected_fg_color", on]].map((x) => "@define-color " + x[0] + " " + x[1] + ";").join("\n") + "\n")
+    const seed = Theme.toLch(Qt.color(p[6])), L = Theme.dark ? 0.78 : 0.5, hue = (h) => Theme.lch(L, 0.11, h)
+    const ansi = [p[2], p[8], hue(2.5), hue(1.6), hue(4.4), hue(5.6), hue(3.5), p[4]]
+    kitty.path = Cfg.conf + "/kitty/akari.conf"
+    kitty.setText("background " + p[0] + "\nforeground " + p[4] + "\ncursor " + p[6] + "\nselection_background " + p[6] + "\nselection_foreground " + on + "\n" + ansi.map((c, i) => "color" + i + " " + c + "\ncolor" + (i + 8) + " " + (i === 0 ? p[3] : c)).join("\n") + "\nfont_family " + o.fonts.mono + "\n")
+  }
+
+  // ---- what to redo when a setting changes ----
+  readonly property string colors: Theme.p.join()
+  onColorsChanged: if (Cfg.ready) paint.restart()
+  Timer { id: paint; interval: 600; onTriggered: { root.writeApps(); root.writeLock(); hypr.restart() } }
+  Timer { id: fontsT; interval: 500; onTriggered: { root.writeFonts(); root.writeApps(); root.writeLock() } }
+  Timer { id: pointT; interval: 300; onTriggered: root.writePointer() }
+  Timer { id: idleT; interval: 500; onTriggered: root.writeIdle() }
+  Connections {
+    target: Cfg
+    function onReadyChanged() { hypr.restart(); idleT.restart(); paint.restart(); root.refreshMonitors() }
+    function onChanged(key) {
+      if (!Cfg.ready) return
+      const is = (p) => !key || key.startsWith(p)
+      if (["win.", "mouse.", "touchpad.", "keyboard.", "pointer.", "displays.", "keys", "apps.", "sound.", "look.", "fonts.ui"].some(is)) hypr.restart()
+      if (is("fonts.")) fontsT.restart()
+      if (is("pointer.")) pointT.restart()
+      if (is("idle.")) idleT.restart()
+      if (is("theme.")) paint.restart()
+      if (is("wall.path")) root.writeLock()
+      if (key === "night.temp" && root.night) root.sh("hyprctl hyprsunset temperature " + root.o.night.temp)
+      if (key === "icons.apps") root.gset("icon-theme", root.o.icons.apps)
+      if (key === "apps.browser") root.sh("xdg-settings set default-web-browser " + root.q(root.o.apps.browser))
+      if (key === "apps.files") root.sh("xdg-mime default " + root.q(root.o.apps.files) + " inode/directory")
+      if (key === "apps.editor") root.sh("xdg-mime default " + root.q(root.o.apps.editor) + " text/plain")
+      if (key === "date.ntp") root.sh("timedatectl set-ntp " + root.o.date.ntp)
+      if (key === "date.zone") root.sh("timedatectl set-timezone " + root.q(root.o.date.zone))
+    }
+  }
+
+  // ---- lists for the settings dropdowns ----
+  property var icons: []
+  property var cursors: []
+  property var zones: []
+  readonly property var fonts: Qt.fontFamilies().filter((f) => !f.startsWith("Material Symbols")).map((f) => [f, f])
+  function apps(cat) { return DesktopEntries.applications.values.filter((e) => e.categories.includes(cat) && !e.noDisplay).map((e) => [e.id + ".desktop", e.name]) }
+  function options(src) {
+    switch (src) {
+      case "fonts": return fonts
+      case "icons": return icons
+      case "zones": return zones
+      case "layouts": return Schema.LAYOUTS
+      case "browsers": return apps("WebBrowser")
+      case "files": return apps("FileManager")
+      case "editors": return apps("TextEditor")
+    }
+    return []
+  }
+  Process {
+    running: true
+    command: ["sh", "-c", `for d in "$HOME/.icons" "$HOME/.local/share/icons" /usr/share/icons; do for t in "$d"/*/; do n=$(basename "$t"); [ -d "$t/cursors" ] && echo "c $n"; grep -qs '^Directories=.' "$t/index.theme" && echo "i $n"; done; done | sort -u; timedatectl list-timezones 2>/dev/null | sed 's/^/z /'`]
+    stdout: StdioCollector { onStreamFinished: {
+      const by = (p) => text.split("\n").filter((l) => l.startsWith(p + " ")).map((l) => [l.slice(2), l.slice(2)])
+      root.icons = by("i"); root.cursors = by("c"); root.zones = by("z")
+    } }
+  }
+}

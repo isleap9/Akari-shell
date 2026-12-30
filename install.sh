@@ -1,168 +1,74 @@
 #!/usr/bin/env bash
-# install.sh — link this isleap-shell checkout into ~/.config for Quickshell.
-#
-#   git clone https://github.com/isleap9/isleap-shell.git ~/Documents/GitHub/isleap-shell
-#   cd ~/Documents/GitHub/isleap-shell && ./install.sh
-#
-# It symlinks ~/.config/quickshell -> ./quickshell and
-# ~/.config/matugen -> ./matugen, backs up conflicting paths, creates the state
-# directories and checks the tools/fonts the shell expects. Packages are never
-# installed automatically.
+# Installs the Akari shell on Arch Linux. Safe to run again after a git pull.
+# Links this folder into ~/.config/quickshell/akari, so a git pull updates the shell.
+# Anything it has to move is kept next to the original as <name>.bak-<date>.
 set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+stamp="$(date +%F-%H%M%S)"
+keep() { mv "$1" "$1.bak-$stamp"; echo "Kept $1 as $1.bak-$stamp"; }
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKUP="$HOME/.config-backup-$(date +%Y%m%d-%H%M%S)"
-
-bold=$'\e[1m'; green=$'\e[32m'; yellow=$'\e[33m'; red=$'\e[31m'; reset=$'\e[0m'
-step() { echo; echo "${bold}${green}==>${reset}${bold} $*${reset}"; }
-note() { echo "    $*"; }
-warn() { echo "${yellow}  ! $*${reset}"; }
-die()  { echo "${red}error: $*${reset}" >&2; exit 1; }
-
-usage() {
-    cat <<EOF
-Usage: ./install.sh [--help]
-
-Links ~/.config/quickshell and ~/.config/matugen to this checkout, creates the
-config/state directories and checks required packages. Existing conflicting
-paths are moved to ~/.config-backup-<date>. No packages are installed.
-EOF
-}
-
-[[ ${1:-} == -h || ${1:-} == --help ]] && { usage; exit 0; }
-[[ $# -eq 0 ]] || die "unknown argument: $1 (try --help)"
-[[ $EUID -ne 0 ]] || die "run this as your normal user, not root"
-[[ -f "$REPO/quickshell/shell.qml" ]] || die "shell.qml not found in $REPO/quickshell"
-
-# ── Dependencies ─────────────────────────────────────────────────────────────
-# Show everything the shell uses so a fresh machine knows what to install.
-print_dependency_list() {
-    note "pacman/yay packages (verify names with yay -Ss if needed):"
-    note "  shell:   quickshell qt6-multimedia qt6-multimedia-ffmpeg matugen awww jq python cava glib2"
-    note "  desktop: hyprland hyprlock hyprsunset brightnessctl playerctl cliphist wl-clipboard libnotify networkmanager"
-    note "  fonts:   ttf-rubik-vf ttf-jetbrains-mono-nerd ttf-material-symbols-variable"
-    note "  optional: ddcutil / asdbctl (external monitor brightness), kitty (monitor settings editor, file manager terminal), trash-cli (file manager Trash fallback)"
-}
-
-step "Checking dependencies"
-MISSING=()
-MISSING_SEEN=" "
-add_missing() {
-    local pkg="$1"
-    if [[ $MISSING_SEEN != *" $pkg "* ]]; then
-        MISSING+=("$pkg")
-        MISSING_SEEN+="$pkg "
-    fi
-}
-
-check_cmd() {
-    local cmd="$1" pkg="$2"
-    if ! command -v "$cmd" >/dev/null 2>&1; then
-        warn "missing command: $cmd (package: $pkg)"
-        add_missing "$pkg"
-    fi
-}
-
-check_cmd qs quickshell
-check_cmd matugen matugen
-check_cmd awww awww
-check_cmd jq jq
-check_cmd python3 python
-check_cmd hyprctl hyprland
-check_cmd hyprlock hyprlock
-check_cmd hyprsunset hyprsunset
-check_cmd brightnessctl brightnessctl
-check_cmd playerctl playerctl
-check_cmd cliphist cliphist
-check_cmd wl-copy wl-clipboard
-check_cmd wl-paste wl-clipboard
-check_cmd notify-send libnotify
-check_cmd grim grim
-check_cmd slurp slurp
-check_cmd fuzzel fuzzel
-check_cmd swappy swappy
-check_cmd gpu-screen-recorder gpu-screen-recorder
-check_cmd ffmpeg ffmpeg
-check_cmd cava cava
-check_cmd gdbus glib2
-check_cmd nmcli networkmanager
-
-if command -v pacman >/dev/null 2>&1; then
-    for pkg in qt6-multimedia qt6-multimedia-ffmpeg ttf-rubik-vf ttf-jetbrains-mono-nerd ttf-material-symbols-variable; do
-        if ! pacman -Qq "$pkg" >/dev/null 2>&1; then
-            warn "missing package: $pkg"
-            add_missing "$pkg"
-        fi
-    done
-fi
-for cmd in ddcutil kitty asdbctl; do
-    command -v "$cmd" >/dev/null 2>&1 || note "optional command not found: $cmd"
-done
-
-if (( ${#MISSING[@]} > 0 )); then
-    warn "missing packages: ${MISSING[*]}"
-    note "install them yourself, for example:"
-    note "  yay -S --needed ${MISSING[*]}"
+# --- packages ---
+want=(hyprland quickshell qt6-svg qt6-imageformats qt6-wayland hyprlock hypridle hyprsunset hyprpolkitagent
+  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse wireplumber networkmanager
+  nm-connection-editor bluez upower power-profiles-daemon kitty grim slurp wl-clipboard papirus-icon-theme
+  noto-fonts ttf-jetbrains-mono-nerd pciutils curl gtk3 xdg-utils)
+if command -v pacman >/dev/null; then
+  need=(); skip=()
+  for p in "${want[@]}"; do
+    pacman -Qi "$p" >/dev/null 2>&1 && continue
+    if pacman -Si "$p" >/dev/null 2>&1; then need+=("$p"); else skip+=("$p"); fi
+  done
+  if ((${#need[@]})); then
+    echo "Missing packages: ${need[*]}"
+    read -rp "Install them with pacman now? [y/N] " yes || yes=n
+    if [[ "$yes" == [yY]* ]]; then sudo pacman -S --needed "${need[@]}"; else echo "Skipped. Later: sudo pacman -S --needed ${need[*]}"; fi
+  fi
+  if ((${#skip[@]})); then echo "Not in your repositories, check with yay -Ss: ${skip[*]}"; fi
 else
-    note "all required commands and packages found"
-fi
-if (( ${#MISSING[@]} > 0 )); then
-    step "Package list"
-    print_dependency_list
+  echo "pacman isn't here, so install these yourself: ${want[*]}"
 fi
 
-# ── Links ────────────────────────────────────────────────────────────────────
-step "Linking config directories and CLI"
-mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/state/isleap-shell" "$HOME/.config/isleap-shell"
-
-link_config() {
-    local path="$1" target="$2" name
-    name="$(basename "$path")"
-    if [[ -L "$path" && "$(readlink "$path")" == "$target" ]]; then
-        note "$path already points to $target"
-        return
-    fi
-    if [[ -e "$path" || -L "$path" ]]; then
-        mkdir -p "$BACKUP"
-        mv "$path" "$BACKUP/$name"
-        note "moved existing $path to $BACKUP/$name"
-    fi
-    ln -s "$target" "$path"
-    note "$path -> $target"
+# --- fonts ---
+fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/akari"
+mkdir -p "$fonts"
+font() {
+  if [ -s "$fonts/$1" ]; then return; fi
+  echo "Downloading $1"
+  if curl -fL --progress-bar -o "$fonts/$1.part" "$2"; then mv "$fonts/$1.part" "$fonts/$1"; else echo "Couldn't download it. Get it from $2"; fi
 }
+sym="https://raw.githubusercontent.com/google/material-design-icons/master/variablefont"
+for s in Rounded Outlined Sharp; do font "MaterialSymbols$s.ttf" "$sym/MaterialSymbols$s%5BFILL,GRAD,opsz,wght%5D.ttf"; done
+font GoogleSans.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesans/GoogleSans%5BGRAD,opsz,wght%5D.ttf"
+if command -v fc-cache >/dev/null; then fc-cache -f "$fonts"; fi
 
-link_config "$HOME/.config/quickshell" "$REPO/quickshell"
-link_config "$HOME/.config/matugen" "$REPO/matugen"
-link_config "$HOME/.local/bin/isleap" "$REPO/scripts/isleap"
-if [[ -d "$HOME/.config/fish" ]]; then
-    mkdir -p "$HOME/.config/fish/completions"
-    link_config "$HOME/.config/fish/completions/isleap.fish" "$REPO/scripts/isleap.fish"
+# --- the shell ---
+qs="$conf/quickshell"
+# A shell.qml directly in ~/.config/quickshell (like the old isleap-shell link) hides every named config.
+if [ -L "$qs" ] || [ -e "$qs/shell.qml" ]; then keep "$qs"; fi
+mkdir -p "$qs" "$conf/hypr" "$conf/kitty" "$HOME/Pictures/Wallpapers"
+if [ "$(readlink -f "$qs/akari" 2>/dev/null || true)" != "$here/shell" ]; then
+  if [ -e "$qs/akari" ] || [ -L "$qs/akari" ]; then keep "$qs/akari"; fi
+  ln -s "$here/shell" "$qs/akari"
 fi
 
-for dir in "$REPO/scripts"; do
-    [[ -d "$dir" ]] && find "$dir" -type f \( -name '*.sh' -o -name '*.py' -o -name 'isleap' \) -exec chmod +x {} +
-done
+# --- Hyprland --- (left alone once this config is in place, so your own lines stay)
+hl="$conf/hypr/hyprland.lua"
+if ! grep -qs 'require("akari")' "$hl"; then
+  if [ -e "$hl" ] || [ -L "$hl" ]; then keep "$hl"; fi
+  cp "$here/hypr/hyprland.lua" "$hl"
+fi
+[ -e "$conf/hypr/akari.lua" ] || echo "-- Written by Akari's settings." > "$conf/hypr/akari.lua"
 
-case ":$PATH:" in
-*":$HOME/.local/bin:"*) ;;
-*)
-    note "isleap CLI linked at ~/.local/bin/isleap (not on PATH yet)"
-    note "  add it in fish:  fish_add_path ~/.local/bin"
-    note "  Hyprland keybinds generated by the shell use the full path already"
-    ;;
-esac
+# --- Kitty ---
+touch "$conf/kitty/kitty.conf"
+grep -q '^include akari.conf' "$conf/kitty/kitty.conf" || printf '\ninclude akari.conf\n' >> "$conf/kitty/kitty.conf"
 
-if [[ -d "$BACKUP" ]]; then
-    note "previous paths backed up in $BACKUP"
+if command -v systemctl >/dev/null; then
+  read -rp "Turn on NetworkManager, Bluetooth and power profiles? [y/N] " yes || yes=n
+  if [[ "$yes" == [yY]* ]]; then for s in NetworkManager bluetooth power-profiles-daemon; do sudo systemctl enable --now "$s" || true; done; fi
 fi
 
-if [[ "$REPO" != "$HOME/Documents/GitHub/isleap-shell" ]]; then
-    warn "checkout is at $REPO (not ~/Documents/GitHub/isleap-shell)"
-    note "matugen/config.toml paths assume ~/Documents/GitHub/isleap-shell (try ./sync.sh if you move the repo)"
-fi
-
-step "Done"
-note "Start the shell with: qs -n -d"
-note "Settings live in ~/.config/isleap-shell/config.json; colors in ~/.local/state/isleap-shell/colors.json"
-(( ${#MISSING[@]} > 0 )) && note "Install the missing packages above before starting the shell."
-exit 0
+echo
+echo "Done. Put pictures in ~/Pictures/Wallpapers, then log in to Hyprland."
+echo "Super+Space: launcher   Super+I: settings   Super+N: change the bar's shape"

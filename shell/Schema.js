@@ -1,0 +1,228 @@
+.pragma library
+// Every setting lives here once: page, label, control and default.
+// Add a row and it appears in Settings, gets saved, and is readable as Cfg.o.<key>.
+//
+// t: switch | range | pick | text | color      k: key       n: name     s: hint
+// d: default    o: [[value, label], ...] or a source name    when: only shown if that key is truthy
+
+function sw(k, n, d, s, x) { return Object.assign({ t: "switch", k: k, n: n, d: d, s: s || "" }, x || {}) }
+function rg(k, n, d, min, max, u, s, x) { return Object.assign({ t: "range", k: k, n: n, d: d, min: min, max: max, u: u || "", s: s || "", step: 1 }, x || {}) }
+function pk(k, n, d, o, s, x) { return Object.assign({ t: "pick", k: k, n: n, d: d, o: o, s: s || "" }, x || {}) }
+function tx(k, n, d, s, x) { return Object.assign({ t: "text", k: k, n: n, d: d, s: s || "" }, x || {}) }
+function cl(k, n, d, s, x) { return Object.assign({ t: "color", k: k, n: n, d: d, s: s || "" }, x || {}) }
+
+var EDGES = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]]
+var SCREENS = [["all", "All displays"], ["main", "Main display"]]
+
+// hero = a custom block at the top of the page (see Heroes.qml)
+var PAGES = [
+  { id: "network", icon: "wifi", n: "Network", hero: "network", groups: [] },
+  { id: "bluetooth", icon: "bluetooth", n: "Bluetooth", hero: "bluetooth", groups: [] },
+  { id: "displays", icon: "monitor", n: "Displays", hero: "displays", groups: [
+    { n: "All displays", rows: [
+      pk("displays.vrr", "Variable refresh rate", 2, [[0, "Off"], [1, "Always"], [2, "Fullscreen only"], [3, "Games and video"]]),
+      sw("displays.tearing", "Allow tearing in games", false, "Lower latency in fullscreen") ] },
+    { n: "Night light", rows: [
+      sw("night.on", "Night light", false),
+      rg("night.temp", "Warmth", 4200, 2000, 6500, " K", "Lower is warmer", { step: 100 }),
+      sw("night.schedule", "Only at certain hours", false),
+      rg("night.from", "Starts at", 20, 0, 23, ":00", "", { when: "night.schedule" }),
+      rg("night.to", "Ends at", 7, 0, 23, ":00", "", { when: "night.schedule" }) ] } ] },
+  { id: "sound", icon: "volume_up", n: "Sound", hero: "sound", groups: [
+    { n: "Behaviour", rows: [
+      sw("sound.boost", "Allow above 100%", false, "Can distort"),
+      rg("sound.step", "Volume key step", 5, 1, 20, "%"),
+      sw("sound.osd", "Show the level when it changes", true) ] } ] },
+  { id: "pointer", icon: "mouse", n: "Mouse and pointer", hero: "pointer", groups: [
+    { n: "Pointer", rows: [
+      rg("pointer.size", "Size", 24, 16, 96, " px", "", { step: 4 }),
+      sw("pointer.hideTyping", "Hide while typing", false),
+      rg("pointer.hideAfter", "Hide when still", 0, 0, 20, " s", "0 keeps it visible") ] },
+    { n: "Mouse", rows: [
+      rg("mouse.speed", "Speed", 0, -100, 100, "%"),
+      pk("mouse.accel", "Acceleration", "flat", [["flat", "Off"], ["adaptive", "Adaptive"], ["", "Device default"]], "Off is best for aiming"),
+      rg("mouse.scroll", "Scroll speed", 1, 0.2, 5, "×", "", { step: 0.1 }),
+      sw("mouse.natural", "Natural scrolling", false),
+      sw("mouse.left", "Left-handed", false),
+      pk("mouse.focus", "Focus follows", 1, [[1, "The pointer"], [0, "Clicks"]]) ] },
+    { n: "Touchpad", rows: [
+      sw("touchpad.tap", "Tap to click", true),
+      sw("touchpad.natural", "Natural scrolling", true),
+      sw("touchpad.typing", "Ignore while typing", true),
+      pk("touchpad.swipe", "Swipe between workspaces", 3, [[0, "Off"], [3, "Three fingers"], [4, "Four fingers"]]) ] } ] },
+  { id: "keyboard", icon: "keyboard", n: "Keyboard", hero: "keyboard", groups: [
+    { n: "Typing", rows: [
+      pk("keyboard.layout", "Layout", "us", "layouts"),
+      tx("keyboard.variant", "Variant", "", "For example intl. Leave empty for the standard one"),
+      tx("keyboard.options", "Options", "", "For example caps:escape"),
+      rg("keyboard.rate", "Repeat rate", 30, 5, 100, "/s"),
+      rg("keyboard.delay", "Repeat delay", 350, 100, 1000, " ms", "", { step: 10 }),
+      sw("keyboard.numlock", "Num Lock at login", true) ] } ] },
+  { id: "fonts", icon: "text_fields", n: "Fonts", hero: "fonts", groups: [
+    { n: "Families", rows: [
+      pk("fonts.ui", "Interface", "Google Sans", "fonts", "Shell, GTK and Qt apps"),
+      pk("fonts.doc", "Documents", "Noto Sans", "fonts"),
+      pk("fonts.mono", "Monospace", "JetBrainsMono Nerd Font", "fonts", "Terminal and editors") ] },
+    { n: "Size", rows: [
+      rg("fonts.size", "Shell text size", 15, 11, 22, " px"),
+      rg("fonts.apps", "App text size", 11, 8, 18, " pt"),
+      rg("fonts.scale", "App text scaling", 1, 0.75, 2, "×", "", { step: 0.05 }) ] },
+    { n: "Rendering", rows: [
+      pk("fonts.aa", "Smoothing", "grayscale", [["rgba", "Subpixel"], ["grayscale", "Greyscale"], ["none", "Off"]]),
+      pk("fonts.hint", "Hinting", "slight", [["none", "None"], ["slight", "Slight"], ["medium", "Medium"], ["full", "Full"]]),
+      pk("fonts.rgb", "Subpixel order", "rgb", [["rgb", "RGB"], ["bgr", "BGR"], ["vrgb", "Vertical RGB"], ["vbgr", "Vertical BGR"]]) ] } ] },
+  { id: "appearance", icon: "palette", n: "Appearance", hero: "themes", groups: [
+    { n: "Colour", rows: [
+      pk("theme.mode", "Mode", "dark", [["dark", "Dark"], ["light", "Light"], ["auto", "Light by day"]], "For the wallpaper and accent themes"),
+      pk("theme.tone", "Strength", "tonal", [["neutral", "Muted"], ["tonal", "Balanced"], ["vivid", "Punchy"]]),
+      cl("theme.accent", "Your accent", "#b3c7ec", "Used by the Accent theme"),
+      sw("theme.apps", "Colour apps too", true, "GTK and Kitty") ] },
+    { n: "Surfaces", rows: [
+      rg("look.radius", "Roundness", 28, 0, 40, " px"),
+      rg("look.opacity", "Opacity", 100, 40, 100, "%"),
+      sw("look.blur", "Blur behind", true, "Shows when opacity is under 100%"),
+      rg("look.gap", "Spacing", 10, 4, 20, " px") ] },
+    { n: "Icons", rows: [
+      pk("icons.apps", "App icon theme", "Papirus-Dark", "icons", "Restart the shell to see it here"),
+      pk("icons.style", "Shell icons", "Rounded", [["Rounded", "Rounded"], ["Outlined", "Outlined"], ["Sharp", "Sharp"]]),
+      rg("icons.weight", "Icon weight", 400, 100, 700, "", "", { step: 100 }),
+      sw("icons.fill", "Always filled", false) ] },
+    { n: "Motion", rows: [
+      rg("motion.speed", "Animation length", 100, 0, 250, "%", "0 turns animations off", { step: 10 }),
+      rg("motion.bounce", "Bounce", 35, 0, 100, "%") ] } ] },
+  { id: "wallpaper", icon: "wallpaper", n: "Wallpaper", hero: "wallpaper", groups: [
+    { n: "Wallpaper", rows: [
+      tx("wall.dir", "Folder", "~/Pictures/Wallpapers"),
+      pk("wall.fit", "Fit", "crop", [["crop", "Fill"], ["fit", "Fit"], ["pad", "Centre"], ["tile", "Tile"]]),
+      pk("wall.anim", "Transition", "circle", [["circle", "Circle"], ["fade", "Fade"], ["slide", "Slide"], ["none", "None"]]),
+      sw("wall.show", "Change automatically", false),
+      rg("wall.every", "Every", 30, 1, 240, " min", "", { when: "wall.show" }) ] } ] },
+  { id: "bar", icon: "toolbar", n: "Bar", hero: "bar", groups: [
+    { n: "Shape", rows: [
+      rg("bar.size", "Thickness", 48, 32, 96, " px"),
+      rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "Not used by the full bar"),
+      rg("bar.radius", "Roundness", 24, 0, 48, " px", "Not used by the full bar"),
+      sw("bar.compact", "Island shrinks to its centre", false, "Point at it to see the rest"),
+      sw("bar.tall", "Side bars widen into panels", true, "Left and right edges only"),
+      sw("bar.hide", "Hide automatically", false),
+      pk("bar.screens", "Show on", "all", SCREENS) ] },
+    { n: "Widgets", rows: [
+      pk("bar.spaces", "Workspaces as", "dots", [["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
+      rg("bar.minSpaces", "Always show", 4, 1, 10, " workspaces"),
+      pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
+      pk("bar.date", "Date", "ddd d", [["", "Hidden"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
+      rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] } ] },
+  { id: "dock", icon: "dock_to_bottom", n: "Dock", hero: "dock", groups: [
+    { n: "Dock", rows: [
+      sw("dock.on", "Show the dock", true),
+      pk("dock.edge", "Edge", "bottom", EDGES),
+      rg("dock.size", "Icon size", 40, 24, 80, " px"),
+      sw("dock.hide", "Hide automatically", true),
+      sw("dock.running", "Show running apps", true),
+      pk("dock.screens", "Show on", "main", SCREENS) ] } ] },
+  { id: "notifications", icon: "notifications", n: "Notifications", groups: [
+    { n: "Notifications", rows: [
+      sw("notif.dnd", "Do not disturb", false, "Critical ones still appear"),
+      pk("notif.pos", "Appear at", "top-right", [["top-right", "Top right"], ["top-left", "Top left"], ["bottom-right", "Bottom right"], ["bottom-left", "Bottom left"]]),
+      rg("notif.time", "Stay for", 6, 2, 30, " s"),
+      rg("notif.width", "Width", 380, 280, 600, " px", "", { step: 10 }),
+      rg("notif.max", "At most", 4, 1, 10, " at once"),
+      sw("notif.fullscreen", "Quiet in fullscreen", true) ] } ] },
+  { id: "windows", icon: "select_window", n: "Windows", groups: [
+    { n: "Tiling", rows: [
+      pk("win.layout", "Layout", "dwindle", [["dwindle", "Dwindle"], ["master", "Master"], ["scrolling", "Scrolling"], ["monocle", "One at a time"]]),
+      rg("win.gapIn", "Gap between windows", 5, 0, 40, " px"),
+      rg("win.gapOut", "Gap from edges", 10, 0, 60, " px") ] },
+    { n: "Look", rows: [
+      rg("win.border", "Border", 2, 0, 10, " px"),
+      rg("win.radius", "Rounding", 16, 0, 40, " px"),
+      rg("win.power", "Corner shape", 2.4, 1, 6, "", "2 is a circle, 4 is a squircle", { step: 0.1 }),
+      rg("win.inactive", "Inactive opacity", 100, 40, 100, "%"),
+      sw("win.dim", "Dim inactive windows", false),
+      sw("win.shadow", "Shadows", true),
+      sw("win.blur", "Blur", true),
+      rg("win.blurSize", "Blur strength", 6, 1, 20, "", "", { when: "win.blur" }) ] },
+    { n: "Animation", rows: [
+      pk("win.anim", "Style", "spring", [["spring", "Springy"], ["smooth", "Smooth"], ["snappy", "Snappy"], ["off", "Off"]]),
+      pk("win.spaces", "Workspaces", "slide", [["slide", "Slide"], ["slidevert", "Slide vertically"], ["fade", "Fade"]]) ] } ] },
+  { id: "power", icon: "bolt", n: "Power", hero: "power", groups: [
+    { n: "When idle", rows: [
+      pk("idle.lock", "Lock after", 15, [[0, "Never"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"], [30, "30 minutes"], [60, "1 hour"]]),
+      pk("idle.screen", "Turn off screens after", 20, [[0, "Never"], [5, "5 minutes"], [10, "10 minutes"], [20, "20 minutes"], [30, "30 minutes"], [60, "1 hour"]]),
+      pk("idle.sleep", "Sleep after", 0, [[0, "Never"], [30, "30 minutes"], [60, "1 hour"], [120, "2 hours"]]) ] } ] },
+  { id: "apps", icon: "apps", n: "Default apps", groups: [
+    { n: "Open with", rows: [
+      pk("apps.browser", "Browser", "", "browsers"),
+      pk("apps.files", "Files", "", "files"),
+      pk("apps.editor", "Text editor", "", "editors"),
+      tx("apps.terminal", "Terminal", "kitty", "The command that opens it") ] },
+    { n: "At login", rows: [
+      tx("apps.startup", "Also start", "", "Commands separated by ;") ] } ] },
+  { id: "date", icon: "schedule", n: "Date and time", groups: [
+    { n: "Clock", rows: [
+      sw("date.ntp", "Set automatically", true, "Asks for your password"),
+      pk("date.zone", "Time zone", "", "zones", "Asks for your password"),
+      pk("date.first", "Week starts on", 1, [[1, "Monday"], [0, "Sunday"], [6, "Saturday"]]) ] } ] },
+  { id: "about", icon: "info", n: "About", hero: "about", groups: [] }
+]
+
+// Settings that have their own editors instead of a row.
+var EXTRA = {
+  "bar.style": "island", "bar.edge": "top",
+  "bar.start": ["launcher", "workspaces"], "bar.center": ["clock"], "bar.end": ["media", "tray", "status"],
+  "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
+  "displays.main": "", "displays.each": {},
+  "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"],
+  "keys": [
+    { k: "SUPER + SPACE", a: "launcher" }, { k: "SUPER + A", a: "controls" }, { k: "SUPER + I", a: "settings" },
+    { k: "SUPER + RETURN", a: "terminal" }, { k: "SUPER + E", a: "files" }, { k: "SUPER + B", a: "browser" },
+    { k: "SUPER + Q", a: "close" }, { k: "SUPER + F", a: "fullscreen" }, { k: "SUPER + V", a: "float" },
+    { k: "SUPER + L", a: "lock" }, { k: "SUPER + ESCAPE", a: "session" }, { k: "SUPER + W", a: "nextWall" },
+    { k: "SUPER + N", a: "barStyle" }, { k: "SUPER + SHIFT + S", a: "shotArea" }, { k: "PRINT", a: "shotAll" }
+  ]
+}
+
+var BAR_STYLES = [["full", "Full bar"], ["floating", "Floating"], ["split", "Split"], ["island", "Island"]]
+var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces", "view_carousel"], ["apps", "Apps", "apps"],
+  ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["media", "Media", "music_note"], ["stats", "System load", "memory"],
+  ["tray", "System tray", "widgets"], ["status", "Status", "tune"], ["settings", "Settings", "settings"], ["session", "Power", "power_settings_new"]]
+
+// Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.
+var ACTIONS = [
+  { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
+  { a: "calendar", n: "Open calendar", ipc: "panel calendar" }, { a: "settings", n: "Open settings", ipc: "settings" },
+  { a: "session", n: "Power menu", ipc: "panel session" }, { a: "lock", n: "Lock", ipc: "lock" },
+  { a: "nextWall", n: "Next wallpaper", ipc: "nextWallpaper" }, { a: "barStyle", n: "Next bar shape", ipc: "nextBarStyle" },
+  { a: "terminal", n: "Terminal", app: "terminal" }, { a: "files", n: "Files", app: "files" }, { a: "browser", n: "Browser", app: "browser" },
+  { a: "close", n: "Close window", lua: "hl.dsp.window.close()" },
+  { a: "fullscreen", n: "Fullscreen", lua: "hl.dsp.window.fullscreen({ action = \"toggle\" })" },
+  { a: "float", n: "Float window", lua: "hl.dsp.window.float({ action = \"toggle\" })" },
+  { a: "pin", n: "Pin window", lua: "hl.dsp.window.pin()" },
+  { a: "shotArea", n: "Screenshot an area", cmd: "grim -g \"$(slurp)\" - | wl-copy" },
+  { a: "shotAll", n: "Screenshot everything", cmd: "mkdir -p ~/Pictures/Screenshots && grim ~/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" },
+  { a: "custom", n: "Run a command" }
+]
+var LAYOUTS = [["us", "English (US)"], ["gb", "English (UK)"], ["it", "Italian"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["pt", "Portuguese"], ["br", "Portuguese (Brazil)"], ["ch", "Swiss"], ["pl", "Polish"], ["cz", "Czech"], ["se", "Swedish"], ["no", "Norwegian"], ["dk", "Danish"], ["fi", "Finnish"], ["nl", "Dutch"], ["tr", "Turkish"], ["gr", "Greek"], ["ru", "Russian"], ["ua", "Ukrainian"], ["jp", "Japanese"], ["kr", "Korean"]]
+
+// id: [name, dark?, background, card, control, outline, text, quiet text, accent, warning, danger]
+var THEMES = {
+  eink: ["E-Ink", true, "#1a1a1a", "#242424", "#2e2e2e", "#707070", "#e8e8e8", "#a8a8a8", "#e8e8e8", "#e08a5a", "#f07070"],
+  mocha: ["Mocha", true, "#1e1e2e", "#292a3d", "#3a3c50", "#7f849c", "#cdd6f4", "#a6adc8", "#cba6f7", "#fab387", "#f38ba8"],
+  tokyo: ["Tokyo", true, "#1a1b26", "#232533", "#2f3549", "#6b75a0", "#c0caf5", "#9aa5ce", "#7aa2f7", "#ff9e64", "#f7768e"],
+  gruvbox: ["Gruvbox", true, "#282828", "#32302f", "#504945", "#928374", "#ebdbb2", "#bdae93", "#fabd2f", "#fe8019", "#fb6a55"],
+  rose: ["Rosé", true, "#232136", "#2a273f", "#393552", "#817c9c", "#e0def4", "#aba7c4", "#c4a7e7", "#f6c177", "#eb6f92"],
+  carbon: ["Carbon", true, "#161616", "#202020", "#303030", "#7a7a7a", "#f2f4f8", "#a8a8a8", "#ff7eb6", "#fddc69", "#ff8389"],
+  latte: ["Latte", false, "#eff1f5", "#e2e5ec", "#ccd0da", "#7c7f93", "#3c3f58", "#585b72", "#7a30d8", "#b34700", "#c00d35"]
+}
+
+function defaults() {
+  var out = {}
+  function put(k, v) {
+    var p = k.split("."), o = out
+    for (var i = 0; i < p.length - 1; i++) o = o[p[i]] = o[p[i]] || {}
+    o[p[p.length - 1]] = JSON.parse(JSON.stringify(v))
+  }
+  for (var k in EXTRA) put(k, EXTRA[k])
+  PAGES.forEach(function (p) { p.groups.forEach(function (g) { g.rows.forEach(function (r) { put(r.k, r.d) }) }) })
+  return out
+}
