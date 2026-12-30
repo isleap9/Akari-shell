@@ -213,7 +213,8 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       ["ForegroundActive", accent], ["ForegroundLink", accent], ["ForegroundVisited", dim], ["ForegroundNegative", name === "Selection" ? fg : p[8]], ["ForegroundNeutral", name === "Selection" ? fg : p[7]], ["ForegroundPositive", name === "Selection" ? fg : good],
       ["DecorationFocus", p[6]], ["DecorationHover", p[6]]].map((x) => x[0] + "=" + x[1]).join("\n") + "\n"
     kde.path = (Quickshell.env("XDG_DATA_HOME") || Cfg.home + "/.local/share") + "/color-schemes/Akari.colors"
-    kde.setText("[General]\nName=Akari\nColorScheme=Akari\n\n[ColorEffects:Inactive]\nEnable=false\n"
+    kde.setText("[General]\nName=Akari\nColorScheme=Akari\n\n[ColorEffects:Inactive]\nEnable=true\nChangeSelectionColor=true\n" // a muted selection where the text isn't recoloured
+      + ["Color", "Contrast", "Intensity"].map((e) => e + "Amount=0\n" + e + "Effect=0\n").join("")
       + ["Window", "Header", "Complementary"].map((n) => set(n, p[0], p[1], p[4], p[5], p[6])).join("")
       + set("View", p[1], p[0], p[4], p[5], p[6]) + set("Tooltip", p[1], p[0], p[4], p[5], p[6]) + set("Button", p[2], p[1], p[4], p[5], p[6]) + set("Selection", p[6], p[6], on, on, on))
   }
