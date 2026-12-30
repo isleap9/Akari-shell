@@ -1,6 +1,6 @@
 # isleap-shell
 
-A Quickshell (QML) desktop shell for Arch Linux and Hyprland. It is its own design: don't copy code or layouts from other dotfiles, or from the `backup/old-shell` branch.
+A Quickshell (QML) desktop shell for Arch Linux and Hyprland. The look and layout are inspired by end-4's illogical-impulse. That project is GPL-3.0, so never copy code from it: write everything fresh.
 
 ## Working rules
 
@@ -20,6 +20,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. It is its own desi
 - `Cfg.qml`: the settings store. Read `Cfg.o.bar.size`, write `Cfg.set("bar.size", 52)`.
 - `Theme.qml`: colours, type, motion. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua`.
 - `Bar.qml`: the bar's shapes and the panel that grows from it. `Mod.qml`: bar widgets. `PanelContent.qml`: panels.
+- `Launcher.qml` and `Spaces.qml`: search and the workspace overview. `Sidebar.qml`: quick settings. `DeskClock.qml`: the wallpaper clock.
 - `Prefs.qml`: the settings window. `Heroes.qml`: custom blocks on settings pages.
 - `sddm/`: the login screen theme, copied to `/usr/share/sddm/themes/akari`. `Sys.writeLogin()` feeds it through `/var/lib/akari`.
 - `hypr/hyprland.lua`: copied once to `~/.config/hypr` by `install.sh`.
@@ -30,6 +31,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. It is its own desi
 - Surfaces go `bg`, `low`, `card`, `high`, `ctl`. Coloured fills come in pairs from `Theme`: `primaryC` with `primaryInk`, `secondC` with `secondInk`, `thirdC` with `thirdInk`, `badC` with `badInk`, `accent` with `ink`.
 - Set text weight with `Txt { weight: ... }`, not `font.weight`.
 - Nothing may animate forever while every panel is closed. The bar window covers the screen, so it would redraw constantly, also during games.
+- Text in the bar that changes often needs a fixed width, or the bar re-centres, and redraws, on every change.
 - A `Shape` used as a mask has to be visible, or Qt never draws it.
 - Hyprland config is Lua: comments are `--`, and dispatchers are `hl.dsp.*`.
 - Take every colour from `Theme` and every duration from `Theme.ms()`, so themes and the animation setting always apply.

@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// The bar and the panel that grows out of it. One bar, four shapes:
-//   full, floating, split and island. All of them are the same three segments,
+// The bar and the panel that grows out of it. One bar, five shapes:
+//   hug (full, with curved corners), full, floating, split and island. All of them are the same three segments,
 //   so switching shape or edge just animates where the segments sit.
 PanelWindow {
   id: win
@@ -14,14 +14,16 @@ PanelWindow {
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property bool far: edge === "bottom" || edge === "right"
   readonly property int t: c.size
-  readonly property int m: style === "full" ? 0 : c.gap
-  readonly property real r: style === "full" ? 0 : Math.min(c.radius, t / 2)
+  readonly property bool flat: style === "full" || style === "hug"
+  readonly property int m: flat ? 0 : c.gap
+  readonly property real r: flat ? 0 : Math.min(c.radius, t / 2)
   readonly property real len: vertical ? height : width
   readonly property real across: vertical ? width : height
   readonly property var hyprMonitor: Hyprland.monitorFor(screen)
 
   property string panel: ""
   readonly property var homes: ({})     // which widget owns which panel, for shortcuts
+  onPanelChanged: Notifs.listed = panel === "controls"
   property bool hovering: hover.hovered || panel !== ""
   readonly property bool shrunk: style === "island" && c.compact && !hovering
   readonly property bool away: c.hide && !hovering && !peek.running
@@ -34,6 +36,7 @@ PanelWindow {
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item) { if (panel === "tray" && trayItem === i) { close(); return } trayItem = i; open("tray", item) }
   function open(name, item) {
+    if (name === "overview" && !merges) name = "launcher"      // there the launcher already shows every workspace
     let i = item ?? homes[name] ?? null
     if (i && !i.visible) i = null
     if (!panel) {
@@ -43,8 +46,11 @@ PanelWindow {
       box.x = from ? from.x : seg1.x; box.y = from ? from.y : seg1.y
       box.width = from ? i.width : Math.max(t, seg1.width); box.height = from ? i.height : Math.max(t, seg1.height)
       box.radius = t / 2
+      if (name === "controls" && c.controls === "sidebar") { box.width = 440; box.height = height - t - m - 16; box.x = width; box.y = edge === "top" ? t + m + 8 : 8; box.radius = Theme.radius }
       box.snap = false
     }
+    if (name === "launcher" && !merges) i = null               // centred, like a search bar
+    box.side = name === "controls" && c.controls === "sidebar"
     box.anchor = i ? (vertical ? i.mapToItem(stage, 0, i.height / 2).y : i.mapToItem(stage, i.width / 2, 0).x) : len / 2
     if (name === "controls") Notifs.popups = []     // they are listed in there
     panel = name
@@ -52,6 +58,8 @@ PanelWindow {
     swap.restart()
     box.place()
   }
+  // Whether panels grow out of the bar itself, or float next to it.
+  readonly property bool merges: style === "island" || (vertical && c.tall)
   function close() { panel = ""; mode = ""; box.shut() }
 
   WlrLayershell.namespace: "akari-bar"
@@ -103,7 +111,7 @@ PanelWindow {
 
     // Where each segment's background and content sit along the bar.
     readonly property var plan: {
-      const L = win.len, m = win.m, gap = 8, merged = win.style === "full" || win.style === "floating"
+      const L = win.len, m = win.m, gap = 8, merged = win.flat || win.style === "floating"
       const a = win.shrunk ? 0 : row0.len, b = row1.len, c = win.shrunk ? 0 : row2.len
       if (win.style === "island") {
         const x = (L - a - b - c) / 2, o = win.r
@@ -128,6 +136,19 @@ PanelWindow {
       Behavior on height { Move { base: 480 } }
       Behavior on radius { NumberAnimation { duration: Theme.ms(300) } }
     }
+    // Hug: the two curved pieces where the bar meets the sides of the screen.
+    Repeater {
+      model: 2
+      Corner {
+        required property int index
+        readonly property bool on: win.style === "hug"
+        size: on ? win.c.radius : 0; visible: size > 0
+        Behavior on size { Move { base: 480 } }
+        turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[win.edge][index]
+        x: win.vertical ? (win.far ? win.width - win.t - size : win.t) : index ? win.width - size : 0
+        y: win.vertical ? (index ? win.height - size : 0) : win.far ? win.height - win.t - size : win.t
+      }
+    }
     Seg { id: seg0; i: 0 }
     Seg { id: seg1; i: 1 }
     Seg { id: seg2; i: 2 }
@@ -137,12 +158,20 @@ PanelWindow {
       id: box
       property bool snap: false
       property real anchor: 0
-      readonly property bool attach: win.style === "island" || (win.vertical && win.c.tall)
-      readonly property bool tall: win.vertical && win.c.tall && win.style !== "island"
+      property bool side: false        // quick settings as a full-height sidebar
+      readonly property bool attach: !side && win.merges
+      readonly property bool tall: attach && win.vertical && win.style !== "island"
+      readonly property bool bare: content.name === "launcher" && !win.merges      // the launcher draws its own cards
       readonly property real w: Math.min(content.implicitWidth, win.width - 16)
       readonly property real h: Math.min(content.implicitHeight, win.height - 32)
       readonly property real lead: attach ? win.t : 0      // room for the bar itself
       function place() {
+        if (side) {
+          const g = 8, top = win.edge === "top" ? win.m + win.t + g : g, low = win.edge === "bottom" ? win.m + win.t + g : g
+          width = w; height = win.height - top - low
+          x = win.width - w - g - (win.edge === "right" ? win.m + win.t : 0); y = top; radius = Theme.radius
+          return
+        }
         const near = win.m + (attach ? 0 : win.t + 8)
         const W = win.vertical ? w + lead : attach ? Math.max(w, stage.plan.bg[1][1]) : w
         const H = win.vertical ? (tall ? win.height - 2 * win.m : attach ? Math.max(h, stage.plan.bg[1][1]) : h) : h + lead
@@ -150,17 +179,19 @@ PanelWindow {
         width = W; height = H
         x = win.vertical ? (win.far ? win.width - near - W : near) : along(W)
         y = win.vertical ? along(H) : (win.far ? win.height - near - H : near)
-        radius = tall && win.style === "full" ? 0 : Theme.radius
+        radius = tall && win.flat ? 0 : Theme.radius
       }
       function shut() {
-        if (attach && !tall) { x = seg1.x; y = seg1.y; width = seg1.width; height = seg1.height; radius = win.r }
+        if (side) x = win.width
+        else if (attach && !tall) { x = seg1.x; y = seg1.y; width = seg1.width; height = seg1.height; radius = win.r }
         else if (tall) { width = win.t; if (win.far) x = win.width - win.m - win.t }
         else { const s = 0.94; x += width * (1 - s) / 2; y += win.vertical ? height * (1 - s) / 2 : win.far ? height * (1 - s) : 0; width *= s; height *= s }
       }
       onWChanged: if (win.panel) place()
       onHChanged: if (win.panel) place()
       onLeadChanged: if (win.panel) place()
-      color: Theme.bg
+      color: bare ? "transparent" : Theme.bg
+      border.width: Cfg.o.look.border && !attach && !bare ? 1 : 0; border.color: Theme.faint
       clip: true
       opacity: win.panel ? 1 : 0
       visible: opacity > 0
@@ -175,7 +206,7 @@ PanelWindow {
         id: content
         bar: win
         width: box.attach && !win.vertical ? Math.max(box.w, stage.plan.bg[1][1]) : box.w     // use the whole island
-        height: box.tall ? box.height : box.h
+        height: box.tall || box.side ? box.height : box.h
         x: win.vertical ? (win.far ? 0 : box.lead) : (box.width - width) / 2
         y: win.vertical ? (box.height - height) / 2 : win.far ? 0 : box.lead
         opacity: win.panel ? 1 : 0
@@ -217,7 +248,7 @@ PanelWindow {
   // Window maps need fresh positions after anything moves.
   Connections {
     target: Hyprland
-    enabled: win.c.spaces === "maps" || win.panel === "overview"
+    enabled: win.c.spaces === "maps" || win.c.spaces === "icons" || win.panel === "overview" || win.panel === "launcher"
     function onRawEvent(e) { if (/window|workspace|fullscreen/.test(e.name)) refresh.restart() }
   }
   Timer { id: refresh; interval: 120; onTriggered: Hyprland.refreshToplevels() }

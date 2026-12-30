@@ -88,6 +88,7 @@ var PAGES = [
       rg("look.gap", "Spacing", 10, 4, 20, " px"),
       pk("look.shape", "Icon shapes", "cookie", [["cookie", "Cookie"], ["clover", "Clover"], ["sunny", "Sunny"], ["burst", "Burst"], ["circle", "Circle"]], "Behind the launcher, album art and notifications"),
       sw("look.colorful", "Colourful widgets", true, "Off keeps the bar to one accent"),
+      sw("look.border", "Thin outline", true, "Around panels and popups"),
       sw("look.ripple", "Ripples", true, "The wave when you press something") ] },
     { n: "Icons", rows: [
       pk("icons.apps", "App icon theme", "Papirus-Dark", "icons", "Restart the shell to see it here"),
@@ -104,6 +105,16 @@ var PAGES = [
       pk("wall.anim", "Transition", "circle", [["circle", "Circle"], ["fade", "Fade"], ["slide", "Slide"], ["none", "None"]]),
       sw("wall.show", "Change automatically", false),
       rg("wall.every", "Every", 30, 1, 240, " min", "", { when: "wall.show" }) ] } ] },
+  { id: "desktop", icon: "schedule", n: "Desktop clock", groups: [
+    { n: "Clock on the wallpaper", rows: [
+      sw("desk.on", "Show it", true),
+      pk("desk.style", "Style", "cookie", [["cookie", "Hands"], ["digital", "Digits"]]),
+      pk("desk.pos", "Place", "top-left", [["top-left", "Top left"], ["top", "Top"], ["top-right", "Top right"], ["left", "Left"], ["center", "Middle"], ["right", "Right"], ["bottom-left", "Bottom left"], ["bottom", "Bottom"], ["bottom-right", "Bottom right"]]),
+      rg("desk.size", "Size", 230, 100, 600, " px", "", { step: 10 }),
+      sw("desk.marks", "Hour marks", true),
+      sw("desk.date", "Date", true),
+      sw("desk.seconds", "Seconds", false),
+      pk("desk.screens", "Show on", "main", SCREENS) ] } ] },
   { id: "login", icon: "login", n: "Login screen", hero: "login", groups: [
     { n: "Look", rows: [
       sw("login.wall", "Use your wallpaper", true, "Off shows a plain colour"),
@@ -112,18 +123,19 @@ var PAGES = [
       tx("login.greeting", "Greeting", "", "Shown under your name") ] } ] },
   { id: "bar", icon: "toolbar", n: "Bar", hero: "bar", groups: [
     { n: "Shape", rows: [
-      rg("bar.size", "Thickness", 48, 32, 96, " px"),
-      rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "Not used by the full bar"),
-      rg("bar.radius", "Roundness", 24, 0, 48, " px", "Not used by the full bar"),
+      rg("bar.size", "Thickness", 44, 32, 96, " px"),
+      rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "Not used by full and hug"),
+      rg("bar.radius", "Roundness", 24, 0, 48, " px", "Not used by full and hug"),
       sw("bar.compact", "Island shrinks to its centre", false, "Point at it to see the rest"),
       sw("bar.tall", "Side bars widen into panels", true, "Left and right edges only"),
       sw("bar.hide", "Hide automatically", false),
-      pk("bar.screens", "Show on", "all", SCREENS) ] },
+      pk("bar.screens", "Show on", "all", SCREENS),
+      pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]) ] },
     { n: "Widgets", rows: [
-      pk("bar.spaces", "Workspaces as", "dots", [["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
-      rg("bar.minSpaces", "Always show", 4, 1, 10, " workspaces"),
+      pk("bar.spaces", "Workspaces as", "icons", [["icons", "App icons"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
+      rg("bar.minSpaces", "Always show", 10, 1, 10, " workspaces"),
       pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
-      pk("bar.date", "Date", "ddd d", [["", "Hidden"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
+      pk("bar.date", "Date", "ddd, dd/MM", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] } ] },
   { id: "dock", icon: "dock_to_bottom", n: "Dock", hero: "dock", groups: [
     { n: "Dock", rows: [
@@ -173,6 +185,9 @@ var PAGES = [
     { n: "At login", rows: [
       tx("apps.startup", "Also start", "", "Commands separated by ;") ] } ] },
   { id: "date", icon: "schedule", n: "Date and time", groups: [
+    { n: "Focus timer", rows: [
+      rg("focus.work", "Focus for", 25, 5, 90, " min", "The timer is in the sidebar", { step: 5 }),
+      rg("focus.rest", "Break for", 5, 1, 30, " min") ] },
     { n: "Clock", rows: [
       sw("date.ntp", "Set automatically", true, "Asks for your password"),
       pk("date.zone", "Time zone", "", "zones", "Asks for your password"),
@@ -182,8 +197,9 @@ var PAGES = [
 
 // Settings that have their own editors instead of a row.
 var EXTRA = {
-  "bar.style": "island", "bar.edge": "top",
-  "bar.start": ["launcher", "workspaces"], "bar.center": ["clock"], "bar.end": ["media", "tray", "status"],
+  "bar.style": "hug", "bar.edge": "top",
+  "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "utils"], "bar.end": ["tray", "status"],
+  "look.preset": "hug", "saved": {}, "todo": [],
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
   "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"],
@@ -205,9 +221,14 @@ var EXTRA = {
   ]
 }
 
-var BAR_STYLES = [["full", "Full bar"], ["floating", "Floating"], ["split", "Split"], ["island", "Island"]]
+// One-click layouts for Settings > Bar. Whatever you had before is kept as "Before".
+var PRESETS = {
+  hug: ["Hug", { "bar.style": "hug", "bar.edge": "top", "bar.size": 44, "bar.radius": 24, "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "utils"], "bar.end": ["tray", "status"], "bar.spaces": "icons", "bar.minSpaces": 10, "bar.date": "ddd, dd/MM", "bar.controls": "sidebar" }],
+  island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["clock"], "bar.end": ["media", "tray", "status"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "panel" }]
+}
+var BAR_STYLES = [["hug", "Hug"], ["full", "Full"], ["floating", "Floating"], ["split", "Split"], ["island", "Island"]]
 var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces", "view_carousel"], ["apps", "Apps", "apps"],
-  ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["media", "Media", "music_note"], ["stats", "System load", "memory"],
+  ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["media", "Media", "music_note"], ["stats", "System load", "memory"], ["utils", "Quick tools", "construction"],
   ["tray", "System tray", "widgets"], ["status", "Status", "tune"], ["settings", "Settings", "settings"], ["session", "Power", "power_settings_new"]]
 
 // Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.

@@ -20,7 +20,8 @@ Item {
   readonly property int t: Cfg.o.bar.size
   readonly property int cell: Math.min(t - 10, 44)   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
-  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session })
+  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils })
+  readonly property bool flat: Cfg.o.bar.style === "full" || Cfg.o.bar.style === "hug"
   readonly property bool vivid: Cfg.o.look.colorful
   readonly property bool shown: ld.item?.shown ?? true
   visible: shown
@@ -47,7 +48,7 @@ Item {
     Component.onDestruction: if (panel && root.bar.homes[panel] === pill) delete root.bar.homes[panel]
     implicitWidth: root.vertical ? root.cell : Math.max(root.cell, grid.implicitWidth + pad * 2)
     implicitHeight: root.vertical ? Math.max(root.cell, grid.implicitHeight + pad * 2) : root.cell
-    radius: Math.min(root.cell / 2, Cfg.o.bar.style === "full" ? Theme.inner : root.cell / 2)
+    radius: Math.min(root.cell / 2, root.flat ? Math.max(8, Theme.radius * 0.5) : root.cell / 2)
     color: shaped ? "transparent" : active ? Theme.accent : fill
     readonly property color ink: active ? Theme.ink : rest
     MShape { visible: pill.shaped; anchors.fill: parent; color: pill.active ? Theme.accent : pill.fill; turn: pill.active ? 80 : ma.containsMouse ? 20 : 0; Behavior on turn { Move { base: 500 } } }
@@ -89,11 +90,61 @@ Item {
         return ids.sort((a, b) => a - b)
       }
       spacing: kind === "dots" ? 7 : 5
-      fill: Theme.card; pad: kind === "dots" ? 13 : 6
+      fill: Theme.card; pad: kind === "dots" ? 13 : kind === "icons" ? 4 : 6
       function go(id) { root.bar.dispatch("hl.dsp.focus({ workspace = " + JSON.stringify(String(id)) + " })", "workspace " + id) }
       onWheel: (d) => go(d > 0 ? "m-1" : "m+1")
+      // App icons: used workspaces share a background, and the marker stretches as it moves.
+      Item {
+        id: slots
+        visible: ws.kind === "icons"
+        readonly property int s: root.cell - 8
+        readonly property int now: Math.max(0, ws.list.indexOf(ws.current))
+        readonly property var used: ws.list.map((id) => (Hyprland.workspaces.values.find((w) => w.id === id)?.toplevels.values.length ?? 0) > 0)
+        implicitWidth: visible ? (root.vertical ? s : s * ws.list.length) : 0
+        implicitHeight: visible ? (root.vertical ? s * ws.list.length : s) : 0
+        Repeater {
+          model: slots.visible ? ws.list.length : 0
+          Rectangle {
+            required property int index
+            readonly property bool on: slots.used[index] ?? false
+            readonly property real a: on && !(slots.used[index - 1] ?? false) ? slots.s / 2 : 0
+            readonly property real b: on && !(slots.used[index + 1] ?? false) ? slots.s / 2 : 0
+            x: root.vertical ? 0 : index * slots.s; y: root.vertical ? index * slots.s : 0
+            width: slots.s; height: slots.s; color: Theme.secondC; opacity: on ? 1 : 0
+            topLeftRadius: a; topRightRadius: root.vertical ? a : b; bottomLeftRadius: root.vertical ? b : a; bottomRightRadius: b
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+          }
+        }
+        Rectangle {
+          property real lead: slots.now
+          property real trail: slots.now
+          Behavior on lead { NumberAnimation { duration: Theme.ms(140); easing.type: Easing.OutCubic } }
+          Behavior on trail { NumberAnimation { duration: Theme.ms(380); easing.type: Easing.OutCubic } }
+          readonly property real a: Math.min(lead, trail) * slots.s + 2
+          readonly property real l: (Math.abs(lead - trail) + 1) * slots.s - 4
+          x: root.vertical ? 2 : a; y: root.vertical ? a : 2
+          width: root.vertical ? slots.s - 4 : l; height: root.vertical ? l : slots.s - 4; radius: (slots.s - 4) / 2; color: Theme.accent
+        }
+        Repeater {
+          model: slots.visible ? ws.list : []
+          Item {
+            id: slot
+            required property int modelData
+            required property int index
+            readonly property var real: Hyprland.workspaces.values.find((w) => w.id === modelData)
+            readonly property bool here: index === slots.now
+            // The biggest window stands for the workspace.
+            readonly property string app: { let top = 0, name = ""; for (const w of real?.toplevels.values ?? []) { const z = w.lastIpcObject?.size, a = z ? z[0] * z[1] : 1; if (a >= top) { top = a; name = w.lastIpcObject?.class ?? "" } } return name }
+            x: root.vertical ? 0 : index * slots.s; y: root.vertical ? index * slots.s : 0
+            width: slots.s; height: slots.s
+            AppIcon { visible: !!slot.app; anchors.centerIn: parent; size: Math.round(slots.s * 0.66); icon: Sys.iconFor(slot.app) }
+            Rectangle { visible: !slot.app; anchors.centerIn: parent; width: 5; height: 5; radius: 3; color: slot.here ? Theme.ink : slots.used[slot.index] ? Theme.secondInk : Theme.line }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ws.go(slot.modelData) }
+          }
+        }
+      }
       Repeater {
-        model: ScriptModel { values: ws.list }
+        model: ScriptModel { values: ws.kind === "icons" ? [] : ws.list }
         Rectangle {
           id: one
           required property int modelData
@@ -137,10 +188,14 @@ Item {
   Component {
     id: title
     Pill {
+      id: tt
       readonly property var win: ToplevelManager.activeToplevel
-      shown: !root.vertical && !!win?.title
+      shown: !root.vertical && (root.flat || !!win?.title)
       onClicked: (e) => { if (e.button === Qt.MiddleButton) win?.close() }
-      Txt { text: win?.title ?? ""; width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -1; weight: Font.Medium }
+      Column {
+        Txt { visible: root.t >= 40; text: tt.win?.appId || "Desktop"; width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -4; color: Theme.dim; height: Math.round(root.cell * 0.44) }
+        Txt { text: tt.win?.title || "Workspace " + (root.bar.hyprMonitor?.activeWorkspace?.id ?? 1); width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -1; weight: Font.Medium; height: Math.round(root.cell * (root.t >= 40 ? 0.52 : 1)) }
+      }
     }
   }
 
@@ -148,7 +203,7 @@ Item {
     id: clock
     Pill {
       id: ck
-      panel: "calendar"; pad: 14; spacing: root.vertical ? 0 : 10
+      panel: "calendar"; pad: 14; fill: root.flat ? Theme.card : "transparent"; spacing: root.vertical ? 0 : 10
       SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
       Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; weight: Font.Bold; font.features: ({ tnum: 1 }) }
       Txt { visible: !root.vertical && text; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: ck.active ? ck.ink : Theme.dim }
@@ -164,15 +219,19 @@ Item {
     Pill {
       id: md
       readonly property var p: Media.player
-      panel: "media"; shown: !!p; pad: 6; spacing: 8
-      fill: root.vivid ? Theme.thirdC : Theme.card; rest: root.vivid ? Theme.thirdInk : Theme.fg
+      panel: "media"; shown: !!p || (root.flat && !root.vertical); pad: root.flat ? 8 : 6; spacing: 8
+      fill: root.vivid && !root.flat ? Theme.thirdC : Theme.card; rest: root.vivid && !root.flat ? Theme.thirdInk : Theme.fg
+      onClicked: (e) => { if (e.button === Qt.MiddleButton) p?.togglePlaying() }
       onWheel: (d) => d > 0 ? p?.next() : p?.previous()
+      Timer { running: root.flat && (md.p?.isPlaying ?? false); interval: 5000; repeat: true; onTriggered: md.p.positionChanged() }
+      Ring { eased: false; visible: root.flat; size: root.cell - 8; icon: md.p?.isPlaying ? "pause" : md.p ? "play_arrow" : "music_note"; value: md.p?.lengthSupported ? md.p.position / Math.max(1, md.p.length) : 0; color: md.active ? md.ink : Theme.secondInk }
       ClippingRectangle {
+        visible: !root.flat
         implicitWidth: root.cell - 12; implicitHeight: root.cell - 12; radius: width / 2; color: Theme.ctl
         Image { anchors.fill: parent; source: md.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true }
         Icon { anchors.centerIn: parent; visible: !md.p?.trackArtUrl; name: "music_note"; size: 18 }
       }
-      Txt { visible: !root.vertical; text: md.p?.trackTitle ?? ""; width: Math.min(implicitWidth, 180); step: -1; weight: Font.Medium; color: md.ink }
+      Txt { visible: !root.vertical; text: !md.p ? "No media" : md.p.trackTitle + (root.flat && md.p.trackArtist ? " • " + md.p.trackArtist : ""); width: Math.min(implicitWidth, root.flat ? 220 : 180); step: -1; weight: Font.Medium; color: md.ink }
     }
   }
 
@@ -182,14 +241,26 @@ Item {
       fill: Theme.card; pad: 12
       onClicked: Sys.sh(Cfg.o.apps.terminal + " btop")
       Repeater {
-        model: [["memory", Sys.cpu], ["memory_alt", Sys.mem]]
+        model: [["memory_alt", 0], ["memory", 1]]
         Grid {
           required property var modelData
-          columns: root.vertical ? 1 : 2; spacing: 4; horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
-          readonly property color c: modelData[1] > 0.9 ? Theme.bad : modelData[1] > 0.75 ? Theme.warn : Theme.fg
-          Icon { name: modelData[0]; size: root.ic - 2; color: parent.c }
-          Txt { text: Math.round(modelData[1] * 100) + "%"; step: -2; weight: Font.Bold; color: parent.c }
+          readonly property real v: modelData[1] ? Sys.cpu : Sys.mem
+          columns: root.vertical ? 1 : 2; spacing: 5; horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
+          Ring { eased: false; size: root.cell - 8; icon: modelData[0]; value: Math.round(v * 50) / 50; color: v > 0.9 ? Theme.bad : v > 0.75 ? Theme.warn : Theme.secondInk }
+          Txt { text: Math.min(99, Math.round(v * 100)); width: Math.ceil(font.pixelSize * 1.25); horizontalAlignment: Text.AlignHCenter; step: -1; weight: Font.Medium }      // fixed width, or the bar re-centres on every change
         }
+      }
+    }
+  }
+
+  // Small tools. Add your own: [icon, what it does].
+  Component {
+    id: utils
+    Pill {
+      fill: Theme.card; pad: 4; spacing: 2
+      Repeater {
+        model: [["screenshot_region", () => Sys.sh("hyprshot -m region --output-folder ~/Pictures/Screenshots")], ["colorize", () => Sys.sh("hyprpicker -a")], [Cfg.o.theme.mode === "light" ? "dark_mode" : "light_mode", () => Cfg.set("theme.mode", Cfg.o.theme.mode === "light" ? "dark" : "light")]]
+        Btn { required property var modelData; h: root.cell - 8; flat: true; icon: modelData[0]; onClicked: modelData[1]() }
       }
     }
   }

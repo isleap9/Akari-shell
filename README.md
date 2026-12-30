@@ -1,12 +1,12 @@
 # isleap-shell
 
-A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Quickshell](https://quickshell.org). One bar that can be a regular bar or an island, and a settings app for the whole system.
+A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Quickshell](https://quickshell.org). One bar that can hug the screen, float or turn into an island, and a settings app for the whole system.
 
-![The bar as an island, open on quick settings](screenshots/island.png)
+![Search with every workspace under it](screenshots/overview.png)
 
-| Media | Bar on the left |
+| Sidebar | Media |
 |---|---|
-| ![Media panel](screenshots/media.png) | ![Bar on the left edge](screenshots/left.png) |
+| ![Quick settings sidebar](screenshots/sidebar.png) | ![Media panel](screenshots/media.png) |
 
 | Displays | Bar |
 |---|---|
@@ -28,11 +28,14 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 
 ## What it does
 
-- **Bar:** full, floating, split or island, on any edge, and it animates between them. Drag widgets between the start, middle and end in Settings.
-- **Panels:** launcher (apps, sums, commands), quick settings with notifications, calendar, media, workspace overview, capture, clipboard history, emoji and power. On an island they grow out of the bar. On the left or right edge, the bar widens into them.
+- **Bar:** hug (full width with curved corners), full, floating, split or island, on any edge, and it animates between them. Switch between ready-made layouts, or drag widgets around, in Settings > Bar.
+- **Search and overview:** Super + Space or Super + Tab. Type to find apps, do sums, run commands, or look up clipboard history and emoji. Under it are your workspaces with their windows in place: click to go there, drag a window to move it, middle click to close it.
+- **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
+- **Desktop clock:** a cookie clock or big digits on the wallpaper, in Settings > Desktop clock.
+- **Panels:** calendar, media, capture and power. On an island they grow out of the bar.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, bar, dock, notifications, windows, power, default apps, date and time.
 - **Colours:** from your wallpaper, from one accent, or a ready-made theme. GTK apps, Dolphin, Kitty, fish, Hyprland and the lock screen follow. Reopen Dolphin to see new colours.
-- **Look:** Material 3 Expressive: tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Appearance.
+- **Look:** Material 3 Expressive, with a layout inspired by [end-4's dotfiles](https://github.com/end-4/dots-hyprland) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Appearance.
 - **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
 

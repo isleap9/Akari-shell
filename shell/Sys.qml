@@ -287,6 +287,8 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   property var cursors: []
   property var zones: []
   readonly property var fonts: Qt.fontFamilies().filter((f) => !f.startsWith("Material Symbols")).map((f) => [f, f])
+  // Icon for a window class. Reading the list first makes it update once the apps have loaded.
+  function iconFor(cls) { return DesktopEntries.applications.values.length && cls ? DesktopEntries.heuristicLookup(cls)?.icon ?? "" : "" }
   function apps(cat) { return DesktopEntries.applications.values.filter((e) => e.categories.includes(cat) && !e.noDisplay).map((e) => [e.id + ".desktop", e.name]) }
   function options(src) {
     switch (src) {
