@@ -279,7 +279,9 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     }
     return []
   }
+  function refreshLists() { listProc.running = true }
   Process {
+    id: listProc
     running: true
     command: ["sh", "-c", `for d in "$HOME/.icons" "$HOME/.local/share/icons" /usr/share/icons; do for t in "$d"/*/; do n=$(basename "$t"); [ -d "$t/cursors" ] && echo "c $n"; grep -qs '^Directories=.' "$t/index.theme" && echo "i $n"; done; done | sort -u; timedatectl list-timezones 2>/dev/null | sed 's/^/z /'`]
     stdout: StdioCollector { onStreamFinished: {

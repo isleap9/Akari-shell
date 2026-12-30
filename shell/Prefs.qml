@@ -19,6 +19,7 @@ Scope {
       minimumSize: Qt.size(820, 520)
       color: Theme.bg
       onVisibleChanged: if (!visible) ld.active = false
+      Component.onCompleted: Sys.refreshLists() // finds themes installed since the shell started
       property string q: ""
       readonly property var hits: {
         const t = q.trim().toLowerCase()
