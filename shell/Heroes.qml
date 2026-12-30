@@ -11,7 +11,7 @@ import "Schema.js" as Schema
 // The custom block at the top of a settings page.
 Item {
   id: root
-  readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keyboard, fonts, themes, wallpaper, login, bar, dock, power, about })
+  readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keybinds, fonts, themes, wallpaper, login, bar, dock, power, about })
   component Head: Txt { Layout.topMargin: 10; step: -1; weight: Font.Bold; color: Theme.accent }
 
   Component {
@@ -274,7 +274,7 @@ Item {
   }
 
   Component {
-    id: keyboard
+    id: keybinds
     ColumnLayout {
       id: kb
       spacing: 10

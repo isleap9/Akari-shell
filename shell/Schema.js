@@ -50,16 +50,18 @@ var PAGES = [
       sw("touchpad.natural", "Natural scrolling", true),
       sw("touchpad.typing", "Ignore while typing", true),
       pk("touchpad.swipe", "Swipe between workspaces", 3, [[0, "Off"], [3, "Three fingers"], [4, "Four fingers"]]) ] } ] },
-  { id: "keyboard", icon: "keyboard", n: "Keyboard", hero: "keyboard", groups: [
-    { n: "Typing", rows: [
+  { id: "keyboard", icon: "keyboard", n: "Keyboard", groups: [
+    { n: "Layout", rows: [
       pk("keyboard.layout", "Layout", "us", "layouts"),
       pk("keyboard.layout2", "Second layout", "", "layouts2", "The bar shows which one is on"),
       pk("keyboard.toggle", "Switch layout with", "grp:alt_shift_toggle", [["grp:alt_shift_toggle", "Alt + Shift"], ["grp:ctrl_shift_toggle", "Ctrl + Shift"], ["grp:shifts_toggle", "Both Shifts"], ["grp:caps_toggle", "Caps Lock"]], "", { when: "keyboard.layout2" }),
       tx("keyboard.variant", "Variant", "", "For example intl. Leave empty for the standard one"),
-      tx("keyboard.options", "Options", "", "For example caps:escape"),
+      tx("keyboard.options", "Options", "", "For example caps:escape") ] },
+    { n: "Typing", rows: [
       rg("keyboard.rate", "Repeat rate", 30, 5, 100, "/s"),
       rg("keyboard.delay", "Repeat delay", 350, 100, 1000, " ms", "", { step: 10 }),
       sw("keyboard.numlock", "Num Lock at login", true) ] } ] },
+  { id: "keybinds", icon: "keyboard_command_key", n: "Keybinds", hero: "keybinds", groups: [] },
   { id: "fonts", icon: "text_fields", n: "Fonts", hero: "fonts", groups: [
     { n: "Families", rows: [
       pk("fonts.ui", "Interface", "Google Sans", "fonts", "Shell, GTK and Qt apps"),

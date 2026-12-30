@@ -21,7 +21,7 @@ hl.config({ dwindle = { preserve_split = true } })
 
 require("akari")
 
--- The rest of your binds are in Settings > Keyboard.
+-- The rest of your binds are in Settings > Keybinds.
 local mod = "SUPER"
 for i = 1, 10 do
   local key = i % 10
