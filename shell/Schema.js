@@ -85,7 +85,10 @@ var PAGES = [
       rg("look.radius", "Roundness", 28, 0, 40, " px"),
       rg("look.opacity", "Opacity", 100, 40, 100, "%"),
       sw("look.blur", "Blur behind", true, "Shows when opacity is under 100%"),
-      rg("look.gap", "Spacing", 10, 4, 20, " px") ] },
+      rg("look.gap", "Spacing", 10, 4, 20, " px"),
+      pk("look.shape", "Icon shapes", "cookie", [["cookie", "Cookie"], ["clover", "Clover"], ["sunny", "Sunny"], ["burst", "Burst"], ["circle", "Circle"]], "Behind the launcher, album art and notifications"),
+      sw("look.colorful", "Colourful widgets", true, "Off keeps the bar to one accent"),
+      sw("look.ripple", "Ripples", true, "The wave when you press something") ] },
     { n: "Icons", rows: [
       pk("icons.apps", "App icon theme", "Papirus-Dark", "icons", "Restart the shell to see it here"),
       pk("icons.style", "Shell icons", "Rounded", [["Rounded", "Rounded"], ["Outlined", "Outlined"], ["Sharp", "Sharp"]]),

@@ -18,7 +18,9 @@ Line {
     onClicked: Cfg.set(root.r.k, Cfg.initial(root.r.k))
   }
   Loader {
-    sourceComponent: ({ "switch": sw, range: rg, pick: pk, text: tx, color: cl, link: ln })[root.r.t]
+    // Short lists become a button group, longer ones a menu.
+    readonly property bool brief: root.r.t === "pick" && typeof root.r.o !== "string" && root.r.o.length <= 4 && root.r.o.map((x) => x[1]).join("").length <= 26
+    sourceComponent: ({ "switch": sw, range: rg, pick: brief ? sg : pk, text: tx, color: cl, link: ln })[root.r.t]
     Component { id: sw; Toggle { on: root.v; onToggled: Cfg.set(root.r.k, !root.v) } }
     Component {
       id: rg
@@ -28,6 +30,7 @@ Line {
         Txt { Layout.preferredWidth: 78; horizontalAlignment: Text.AlignRight; step: -1; weight: Font.Medium; text: (root.r.step < 1 ? root.v.toFixed(root.r.step < 0.1 ? 2 : 1) : root.v) + root.r.u; elide: Text.ElideNone }
       }
     }
+    Component { id: sg; Seg { options: root.r.o; value: root.v; onPicked: (v) => Cfg.set(root.r.k, v) } }
     Component { id: pk; Pick { options: typeof root.r.o === "string" ? Sys.options(root.r.o) : root.r.o; fontPreview: root.r.o === "fonts"; value: root.v; onPicked: (v) => Cfg.set(root.r.k, v) } }
     Component { id: tx; Field { text: root.v; hint: "None"; onAccepted: (t) => { if (t !== root.v) Cfg.set(root.r.k, t) } } }
     Component {

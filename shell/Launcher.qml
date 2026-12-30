@@ -59,9 +59,9 @@ Item {
     anchors { fill: parent; margins: 16 }
     spacing: 12
     Field {
-      Layout.fillWidth: true; implicitHeight: 52
+      Layout.fillWidth: true; implicitHeight: 56
       icon: "search"; hint: "Apps, sums, > run, ; clipboard, : emoji"
-      color: Theme.card; input.font.pixelSize: Theme.size + 1
+      color: Theme.high; input.font.pixelSize: Theme.size + 1
       Component.onCompleted: { text = root.q; input.forceActiveFocus() }
       onEdited: (t) => { root.q = t; list.currentIndex = 0 }
       input.Keys.onDownPressed: list.incrementCurrentIndex()
@@ -74,12 +74,12 @@ Item {
       Layout.fillWidth: true; Layout.fillHeight: true
       clip: true; model: root.results; spacing: 2
       highlightMoveDuration: Theme.ms(180); highlightResizeDuration: 0
-      highlight: Rectangle { radius: Theme.inner; color: Theme.tint(Theme.accent, 0.18) }
+      highlight: Rectangle { radius: 20; color: Theme.secondC }
       delegate: Item {
         id: row
         required property var modelData
         required property int index
-        width: list.width; height: 56
+        width: list.width; height: 60
         RowLayout {
           anchors { fill: parent; leftMargin: 12; rightMargin: 16 }
           spacing: 14
@@ -92,7 +92,8 @@ Item {
             Txt { Layout.fillWidth: true; visible: text; text: row.modelData.sub ?? ""; step: -3; color: Theme.dim }
           }
         }
-        MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: list.currentIndex = row.index; onClicked: root.run(row.modelData) }
+        Ripple { area: rm; radius: 20; hover: 0 }
+        MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: list.currentIndex = row.index; onClicked: root.run(row.modelData) }
       }
     }
   }

@@ -8,8 +8,9 @@ Rectangle {
   property string icon
   default property alias extra: slot.data
   Layout.fillWidth: true
-  implicitHeight: Math.max(60, lay.implicitHeight + 20)
-  color: Theme.bg
+  implicitHeight: Math.max(64, lay.implicitHeight + 20)
+  color: Theme.card
+  radius: 5
   RowLayout {
     id: lay
     anchors { left: parent.left; right: parent.right; leftMargin: 20; rightMargin: 16; verticalCenter: parent.verticalCenter }

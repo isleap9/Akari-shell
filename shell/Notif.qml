@@ -13,29 +13,30 @@ Rectangle {
   readonly property bool critical: n?.urgency === NotificationUrgency.Critical
   readonly property string pic: !n ? "" : n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "")
   implicitHeight: col.implicitHeight + 28
-  radius: Theme.inner; color: popup ? Theme.bg : Theme.card
-  border.width: critical ? 2 : 0; border.color: Theme.bad
+  radius: popup ? 24 : 5; color: critical ? Theme.badC : Theme.card
+  readonly property color ink: critical ? Theme.badInk : Theme.fg
   RowLayout {
     id: col
     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
     spacing: 14
     ClippingRectangle {
       Layout.alignment: Qt.AlignTop
-      implicitWidth: 44; implicitHeight: 44; radius: 14; color: Theme.ctl
+      implicitWidth: 44; implicitHeight: 44; radius: root.pic ? 16 : 0; color: "transparent"
+      MShape { visible: !root.pic; anchors.fill: parent; color: root.critical ? Theme.bad : Theme.primaryC }
       Image { visible: root.pic; source: root.pic; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(88, 88); asynchronous: true }
-      Icon { visible: !root.pic; anchors.centerIn: parent; name: root.critical ? "priority_high" : "notifications"; color: Theme.accent }
+      Icon { visible: !root.pic; anchors.centerIn: parent; name: root.critical ? "priority_high" : "notifications"; color: root.critical ? Theme.badC : Theme.primaryInk; on: true }
     }
     ColumnLayout {
       Layout.fillWidth: true
       spacing: 3
-      Txt { Layout.fillWidth: true; text: root.n?.summary || root.n?.appName || ""; weight: Font.DemiBold }
-      Txt { Layout.fillWidth: true; visible: text; text: (root.n?.body || "").replace(/<[^>]+>/g, ""); step: -1; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4 }
+      Txt { Layout.fillWidth: true; text: root.n?.summary || root.n?.appName || ""; weight: Font.DemiBold; color: root.ink }
+      Txt { Layout.fillWidth: true; visible: text; text: (root.n?.body || "").replace(/<[^>]+>/g, ""); step: -1; color: root.critical ? root.ink : Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4 }
       Flow {
         Layout.fillWidth: true; Layout.topMargin: 6; spacing: 6
         visible: (root.n?.actions.length ?? 0) > 0
         Repeater { model: root.n?.actions ?? []; Btn { required property var modelData; h: 34; text: modelData.text; onClicked: modelData.invoke() } }
       }
     }
-    Btn { Layout.alignment: Qt.AlignTop; h: 30; flat: true; icon: "close"; onClicked: { root.closed(); root.n?.dismiss() } }
+    Btn { Layout.alignment: Qt.AlignTop; h: 30; flat: true; icon: "close"; ink: root.critical ? root.ink : Theme.dim; onClicked: { root.closed(); root.n?.dismiss() } }
   }
 }

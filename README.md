@@ -4,9 +4,9 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 
 ![The bar as an island, open on quick settings](screenshots/island.png)
 
-| Floating bar | Left bar, widened into the launcher |
+| Media | Bar on the left |
 |---|---|
-| ![Floating bar with quick settings](screenshots/floating.png) | ![Left bar with the launcher](screenshots/left.png) |
+| ![Media panel](screenshots/media.png) | ![Bar on the left edge](screenshots/left.png) |
 
 | Displays | Bar |
 |---|---|
@@ -32,6 +32,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Panels:** launcher (apps, sums, commands), quick settings with notifications, calendar, media, workspace overview, capture, clipboard history, emoji and power. On an island they grow out of the bar. On the left or right edge, the bar widens into them.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, bar, dock, notifications, windows, power, default apps, date and time.
 - **Colours:** from your wallpaper, from one accent, or a ready-made theme. GTK apps, Dolphin, Kitty, Hyprland and the lock screen follow. Reopen Dolphin to see new colours.
+- **Look:** Material 3 Expressive: tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Appearance.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
 
 ## Shortcuts

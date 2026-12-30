@@ -27,11 +27,11 @@ PanelWindow {
     id: box
     anchors.horizontalCenter: parent.horizontalCenter
     y: win.low ? (win.on ? 40 : 70) : (win.on ? 40 : 10)
-    width: 300; height: 56; radius: 28; color: Theme.bg
+    width: 316; height: 64; radius: 32; color: Theme.bg
     opacity: win.on ? 1 : 0
     Behavior on y { Move { base: 340 } }
     Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
-    Slide { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 226; h: 40; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume }
-    Txt { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: Math.round(Sys.volume * 100) + "%"; weight: Font.Bold; step: -1 }
+    Slide { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 232; h: 36; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume }
+    Txt { anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } text: Math.round(Sys.volume * 100) + "%"; weight: Font.Bold; step: -1 }
   }
 }
