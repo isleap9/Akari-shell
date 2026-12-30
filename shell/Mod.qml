@@ -205,6 +205,7 @@ Item {
           id: it
           required property var modelData
           size: root.ic; source: modelData.icon
+          QsMenuOpener { menu: it.modelData.menu }     // keeps the menu loaded; some apps take seconds to send it
           MouseArea {
             anchors.fill: parent; anchors.margins: -4; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
             onClicked: (e) => {
