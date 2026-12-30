@@ -21,6 +21,7 @@ Item {
   readonly property int cell: Math.min(t - 10, 44)   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
   readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session })
+  readonly property bool vivid: Cfg.o.look.colorful
   readonly property bool shown: ld.item?.shown ?? true
   visible: shown
   implicitWidth: vertical ? t : ld.implicitWidth
@@ -33,7 +34,10 @@ Item {
     property string panel
     property bool shown: true
     property int pad: 10
-    property bool fill: false
+    property color fill: "transparent"        // resting colour, and what sits on it
+    property color rest: Theme.fg
+    property bool shaped: false                // draws a Material shape instead of a pill
+    readonly property bool hovered: ma.containsMouse
     readonly property bool active: panel && root.bar.panel === panel
     default property alias content: grid.data
     property alias spacing: grid.spacing
@@ -44,12 +48,13 @@ Item {
     implicitWidth: root.vertical ? root.cell : Math.max(root.cell, grid.implicitWidth + pad * 2)
     implicitHeight: root.vertical ? Math.max(root.cell, grid.implicitHeight + pad * 2) : root.cell
     radius: Math.min(root.cell / 2, Cfg.o.bar.style === "full" ? Theme.inner : root.cell / 2)
-    color: active ? Theme.accent : fill ? Theme.ctl : "transparent"
-    readonly property color ink: active ? Theme.ink : Theme.fg
+    color: shaped ? "transparent" : active ? Theme.accent : fill
+    readonly property color ink: active ? Theme.ink : rest
+    MShape { visible: pill.shaped; anchors.fill: parent; color: pill.active ? Theme.accent : pill.fill; turn: pill.active ? 80 : ma.containsMouse ? 20 : 0; Behavior on turn { Move { base: 500 } } }
     scale: ma.pressed ? 0.94 : 1
     Behavior on scale { Move { base: 180 } }
     Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
-    Rectangle { anchors.fill: parent; radius: parent.radius; color: pill.ink; opacity: ma.containsMouse ? 0.09 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } } }
+    Ripple { visible: !pill.shaped; area: ma; ink: pill.ink; radius: pill.radius }
     MouseArea {
       id: ma
       anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -66,7 +71,7 @@ Item {
     }
   }
 
-  Component { id: launcher; Pill { panel: "launcher"; pad: 0; Icon { name: "grid_view"; size: root.ic; color: parent.parent.ink; on: parent.parent.active } } }
+  Component { id: launcher; Pill { id: lp; panel: "launcher"; pad: 0; shaped: true; fill: root.vivid ? Theme.primaryC : Theme.secondC; rest: root.vivid ? Theme.primaryInk : Theme.secondInk; Icon { name: "grid_view"; size: root.ic; color: lp.ink; on: lp.active || lp.hovered } } }
   Component { id: settings; Pill { pad: 0; onClicked: root.bar.settings(); Icon { name: "settings"; size: root.ic } } }
   Component { id: session; Pill { panel: "session"; pad: 0; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
 
@@ -84,6 +89,7 @@ Item {
         return ids.sort((a, b) => a - b)
       }
       spacing: kind === "dots" ? 7 : 5
+      fill: Theme.card; pad: kind === "dots" ? 13 : 6
       function go(id) { root.bar.dispatch("hl.dsp.focus({ workspace = " + JSON.stringify(String(id)) + " })", "workspace " + id) }
       onWheel: (d) => go(d > 0 ? "m-1" : "m+1")
       Repeater {
@@ -99,7 +105,7 @@ Item {
           implicitWidth: map ? (root.vertical ? root.cell : d * 1.6) : here && ws.kind === "dots" && !root.vertical ? 28 : d
           implicitHeight: map ? (root.vertical ? root.cell / 1.6 : d) : here && ws.kind === "dots" && root.vertical ? 28 : d
           radius: map ? 7 : Math.min(width, height) / 2
-          color: here ? Theme.accent : map ? Theme.ctl : ws.kind === "dots" ? (used ? Theme.dim : Theme.ctl) : used ? Theme.ctl : "transparent"
+          color: here ? Theme.accent : map ? Theme.ctl : ws.kind === "dots" ? (used ? Theme.dim : Theme.faint) : used ? Theme.ctl : "transparent"
           border.width: real?.urgent ? 2 : 0; border.color: Theme.bad
           Behavior on implicitWidth { Move { base: 340 } }
           Behavior on implicitHeight { Move { base: 340 } }
@@ -158,13 +164,13 @@ Item {
     Pill {
       id: md
       readonly property var p: Media.player
-      panel: "media"; shown: !!p; pad: 8; spacing: 8
+      panel: "media"; shown: !!p; pad: 6; spacing: 8
+      fill: root.vivid ? Theme.thirdC : Theme.card; rest: root.vivid ? Theme.thirdInk : Theme.fg
       onWheel: (d) => d > 0 ? p?.next() : p?.previous()
       ClippingRectangle {
         implicitWidth: root.cell - 12; implicitHeight: root.cell - 12; radius: width / 2; color: Theme.ctl
         Image { anchors.fill: parent; source: md.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true }
         Icon { anchors.centerIn: parent; visible: !md.p?.trackArtUrl; name: "music_note"; size: 18 }
-        RotationAnimation on rotation { running: (md.p?.isPlaying ?? false) && Cfg.o.motion.speed > 0; from: 0; to: 360; duration: 9000; loops: Animation.Infinite }
       }
       Txt { visible: !root.vertical; text: md.p?.trackTitle ?? ""; width: Math.min(implicitWidth, 180); step: -1; weight: Font.Medium; color: md.ink }
     }
@@ -173,6 +179,7 @@ Item {
   Component {
     id: stats
     Pill {
+      fill: Theme.card; pad: 12
       onClicked: Sys.sh(Cfg.o.apps.terminal + " btop")
       Repeater {
         model: [["memory", Sys.cpu], ["memory_alt", Sys.mem]]
@@ -216,7 +223,8 @@ Item {
     id: status
     Pill {
       id: st
-      panel: "controls"
+      panel: "controls"; pad: 12
+      fill: root.vivid ? Theme.secondC : Theme.card; rest: root.vivid ? Theme.secondInk : Theme.fg
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
       Txt { visible: Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink }

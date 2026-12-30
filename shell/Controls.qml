@@ -22,6 +22,21 @@ Item {
     id: body
     anchors { fill: parent; margins: 20 }
     spacing: 12
+    RowLayout {
+      spacing: 6
+      MShape {
+        size: 48; color: Theme.thirdC
+        Txt { anchors.centerIn: parent; text: (Quickshell.env("USER") ?? "?").charAt(0).toUpperCase(); step: 5; weight: Font.Bold; color: Theme.thirdInk }
+      }
+      ColumnLayout {
+        Layout.leftMargin: 8; spacing: 0
+        Txt { Layout.fillWidth: true; text: Quickshell.env("USER") ?? ""; step: 2; weight: Font.Bold }
+        Txt { Layout.fillWidth: true; text: Qt.formatDate(new Date(), "dddd d MMMM"); step: -2; color: Theme.dim }
+      }
+      Btn { h: 44; icon: "settings"; onClicked: root.page("bar") }
+      Btn { h: 44; icon: "lock"; onClicked: { root.bar.close(); Sys.lock() } }
+      Btn { h: 44; danger: true; icon: "power_settings_new"; onClicked: root.bar.open("session", null) }
+    }
     GridLayout {
       Layout.fillWidth: true
       columns: 2; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
@@ -31,18 +46,18 @@ Item {
           id: tile
           required property int index
           readonly property var d: root.tiles[index]
-          Layout.fillWidth: true; implicitHeight: 64
-          radius: d.on ? Theme.inner : 32
-          color: d.on ? Theme.accent : Theme.card
+          Layout.fillWidth: true; implicitHeight: 68
+          radius: tm.pressed ? 14 : d.on ? 20 : 34
+          color: d.on ? Theme.accent : Theme.high
           opacity: d.off ? 0.45 : 1
           readonly property color ink: d.on ? Theme.ink : Theme.fg
-          Behavior on radius { NumberAnimation { duration: Theme.ms(280); easing.type: Easing.OutCubic } }
+          Behavior on radius { Move { base: 300 } }
           Behavior on color { ColorAnimation { duration: Theme.ms(200) } }
-          Rectangle { anchors.fill: parent; radius: parent.radius; color: tile.ink; opacity: tm.pressed ? 0.14 : tm.containsMouse ? 0.07 : 0 }
+          Ripple { area: tm; ink: tile.ink }
           RowLayout {
-            anchors { fill: parent; leftMargin: 18; rightMargin: 14 }
+            anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
             spacing: 12
-            Icon { name: tile.d.icon; on: tile.d.on; color: tile.ink }
+            Rectangle { implicitWidth: 40; implicitHeight: 40; radius: 20; color: tile.d.on ? Theme.tint(Theme.ink, 0.12) : Theme.secondC; Icon { anchors.centerIn: parent; name: tile.d.icon; on: tile.d.on; color: tile.d.on ? tile.ink : Theme.secondInk } }
             ColumnLayout {
               spacing: 0; Layout.fillWidth: true
               Txt { Layout.fillWidth: true; text: tile.d.n; step: -1; weight: Font.Bold; color: tile.ink }
@@ -59,8 +74,8 @@ Item {
     }
     RowLayout {
       spacing: 8
-      Slide { Layout.fillWidth: true; h: 48; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume; onMoved: (v) => Sys.setVolume(v) }
-      Btn { h: 48; icon: "tune"; onClicked: root.page("sound") }
+      Slide { Layout.fillWidth: true; h: 44; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume; onMoved: (v) => Sys.setVolume(v) }
+      Btn { h: 52; icon: "tune"; onClicked: root.page("sound") }
     }
     RowLayout {
       Layout.topMargin: 4
@@ -71,19 +86,19 @@ Item {
       Layout.fillWidth: true; Layout.fillHeight: true
       Layout.preferredHeight: Math.min(contentHeight, 300)
       visible: Notifs.count > 0
-      clip: true; spacing: 8
+      clip: true; spacing: 3
       model: ScriptModel { values: Notifs.all.slice().reverse() }
-      delegate: Notif { required property var modelData; n: modelData; width: ListView.view.width }
+      delegate: Notif {
+        required property var modelData
+        required property int index
+        n: modelData; width: ListView.view.width
+        // One grouped list: big corners at the ends, small ones between.
+        topLeftRadius: index === 0 ? 20 : 5; topRightRadius: topLeftRadius
+        bottomLeftRadius: index === ListView.view.count - 1 ? 20 : 5; bottomRightRadius: bottomLeftRadius
+      }
       remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(160) } }
       displaced: Transition { Move { property: "y"; base: 280 } }
     }
     Item { Layout.fillHeight: true; visible: !Notifs.count }
-    RowLayout {
-      spacing: 8
-      Txt { Layout.fillWidth: true; text: Quickshell.env("USER") ?? ""; color: Theme.dim; step: -1 }
-      Btn { flat: true; icon: "settings"; onClicked: root.page("bar") }
-      Btn { flat: true; icon: "lock"; onClicked: { root.bar.close(); Sys.lock() } }
-      Btn { flat: true; icon: "power_settings_new"; onClicked: root.bar.open("session", null) }
-    }
   }
 }

@@ -1,43 +1,41 @@
 import QtQuick
-// Button: icon, text or both. Its corners tighten while pressed.
+// Button: icon, text or both. Tonal by default; `on` is filled, `flat` has no fill, `danger` is for destructive ones.
+// The corners tighten while pressed.
 Rectangle {
   id: root
   property string icon
   property string text
   property string tail             // icon after the text
-  property bool on: false          // filled with the accent
-  property bool flat: false        // no fill until you point at it
+  property bool on: false
+  property bool flat: false
   property bool danger: false
+  property bool square: false      // rounded square, for toggles that are on
   property int h: 40
   property int iconSize: Math.round(h * 0.52)
   property alias hovered: m.containsMouse
-  property color ink: danger ? Theme.bad : on ? Theme.ink : Theme.fg
+  property color ink: danger ? (flat ? Theme.bad : Theme.badInk) : on ? Theme.ink : flat ? Theme.dim : Theme.secondInk
   signal clicked()
   signal rightClicked()
   implicitHeight: h
-  implicitWidth: text ? row.implicitWidth + h * 0.8 : h
-  radius: Math.min(h / 2, m.pressed ? h * 0.28 : h / 2)
-  color: on ? Theme.accent : flat ? "transparent" : Theme.ctl
-  opacity: enabled ? 1 : 0.4
+  implicitWidth: text ? row.implicitWidth + h * (icon || tail ? 0.8 : 1) : h
+  radius: m.pressed ? h * 0.22 : square ? h * 0.32 : h / 2
+  color: flat ? "transparent" : danger ? Theme.badC : on ? Theme.accent : Theme.secondC
+  opacity: enabled ? 1 : 0.38
   activeFocusOnTab: true
   Accessible.role: Accessible.Button
   Accessible.name: text || icon
   Keys.onReturnPressed: clicked()
   Keys.onSpacePressed: clicked()
-  Behavior on radius { NumberAnimation { duration: Theme.ms(160); easing.type: Easing.OutCubic } }
+  Behavior on radius { Move { base: 260 } }
   Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
-  Rectangle {
-    anchors.fill: parent; radius: parent.radius; color: root.ink
-    opacity: m.pressed ? 0.14 : m.containsMouse ? 0.08 : 0
-    Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
-  }
-  Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 2; border.color: Theme.accent; visible: root.activeFocus }
+  Ripple { area: m; ink: root.ink }
+  Rectangle { anchors.fill: parent; anchors.margins: -3; radius: parent.radius + 3; color: "transparent"; border.width: 2; border.color: Theme.accent; visible: root.activeFocus }
   Row {
     id: row
     anchors.centerIn: parent
     spacing: 8
     Icon { visible: root.icon; name: root.icon; size: root.iconSize; color: root.ink; on: root.on || m.containsMouse; anchors.verticalCenter: parent.verticalCenter }
-    Txt { visible: root.text; text: root.text; color: root.ink; step: -1; weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+    Txt { visible: root.text; text: root.text; color: root.ink; step: -1; weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
     Icon { visible: root.tail; name: root.tail; size: 20; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
   }
   MouseArea {

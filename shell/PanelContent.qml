@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
@@ -46,9 +47,14 @@ Item {
         id: body
         anchors { left: parent.left; right: parent.right; margins: 24; verticalCenter: parent.verticalCenter }
         spacing: 14
-        RowLayout {
-          Txt { text: Qt.formatDateTime(now.date, Cfg.o.bar.clock.replace(":ss", "")); font.pixelSize: Theme.size * 3; weight: Font.Bold; Layout.fillWidth: true }
-          Txt { text: Qt.formatDate(now.date, "dddd d MMMM"); color: Theme.dim }
+        ClippingRectangle {
+          Layout.fillWidth: true; implicitHeight: 104; radius: 24; color: Theme.primaryC
+          MShape { size: 150; color: Theme.tint(Theme.primaryInk, 0.08); anchors { right: parent.right; rightMargin: -26; verticalCenter: parent.verticalCenter } NumberAnimation on turn { running: Cfg.o.motion.speed > 0; from: 0; to: 360; duration: 60000; loops: Animation.Infinite } }
+          Column {
+            x: 20; anchors.verticalCenter: parent.verticalCenter
+            Txt { text: Qt.formatDateTime(now.date, Cfg.o.bar.clock.replace(":ss", "")); font.pixelSize: Theme.size * 3; weight: Font.Bold; color: Theme.primaryInk }
+            Txt { text: Qt.formatDate(now.date, "dddd d MMMM"); color: Theme.primaryInk }
+          }
         }
         RowLayout {
           Txt { text: Qt.formatDate(cal.month, "MMMM yyyy"); weight: Font.Bold; Layout.fillWidth: true }
@@ -66,8 +72,9 @@ Item {
               readonly property bool head: index < 7
               readonly property date d: new Date(cal.month.getFullYear(), cal.month.getMonth(), 1 - (cal.month.getDay() - cal.first + 7) % 7 + index - 7)
               readonly property bool today: !head && d.toDateString() === now.date.toDateString()
-              width: Math.floor((cal.width - 48) / 7); height: head ? 28 : 38; radius: height / 2
-              color: today ? Theme.accent : "transparent"
+              width: Math.floor((cal.width - 48) / 7); height: head ? 28 : 40; radius: height / 2
+              color: "transparent"
+              MShape { visible: today; anchors.centerIn: parent; size: 40; color: Theme.accent }
               Txt {
                 anchors.centerIn: parent; step: -1
                 text: head ? Qt.formatDate(new Date(2023, 0, 1 + cal.first + index), "ddd").slice(0, 2) : d.getDate()
@@ -87,15 +94,20 @@ Item {
     Item {
       id: md
       readonly property var p: Media.player
-      implicitWidth: 460; implicitHeight: 196
+      implicitWidth: 480; implicitHeight: 208
       Timer { running: md.p?.isPlaying ?? false; interval: 1000; repeat: true; onTriggered: md.p.positionChanged() }
       RowLayout {
         anchors { fill: parent; margins: 24 }
         spacing: 20
-        ClippingRectangle {
-          implicitWidth: 148; implicitHeight: 148; radius: Theme.inner; color: Theme.card
-          Image { anchors.fill: parent; source: md.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(296, 296) }
-          Icon { anchors.centerIn: parent; visible: !md.p?.trackArtUrl; name: "music_note"; size: 48; color: Theme.dim }
+        Item {
+          implicitWidth: 160; implicitHeight: 160
+          // The mask has to stay visible or Qt never draws it, so it sits hidden behind the plate.
+          Item { id: cut; anchors.fill: parent; layer.enabled: true; layer.smooth: true; MShape { anchors.fill: parent; crisp: false; color: Theme.thirdC; turn: plate.turn } }
+          MShape { id: plate; anchors.fill: parent; color: Theme.thirdC; NumberAnimation on turn { running: (md.p?.isPlaying ?? false) && Cfg.o.motion.speed > 0; from: plate.turn; to: plate.turn + 360; duration: 24000; loops: Animation.Infinite } }
+          Icon { anchors.centerIn: parent; visible: art.status !== Image.Ready; name: "music_note"; size: 56; on: true; color: Theme.thirdInk }
+          // Album art cut to the same turning shape.
+          Image { id: art; anchors.fill: parent; visible: false; layer.enabled: true; source: md.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(320, 320) }
+          MultiEffect { anchors.fill: parent; visible: art.status === Image.Ready; source: art; maskEnabled: true; maskSource: cut; maskThresholdMin: 0.5; maskSpreadAtMin: 0.3 }
         }
         ColumnLayout {
           Layout.fillWidth: true
@@ -103,11 +115,11 @@ Item {
           Txt { Layout.fillWidth: true; text: md.p?.trackTitle || "Nothing playing"; step: 3; weight: Font.Bold }
           Txt { Layout.fillWidth: true; text: md.p?.trackArtist || "Start something in any player"; color: Theme.dim }
           Item { Layout.fillHeight: true }
-          Slide { Layout.fillWidth: true; h: 16; visible: md.p?.lengthSupported ?? false; enabled: md.p?.canSeek ?? false; to: Math.max(1, md.p?.length ?? 1); value: md.p?.position ?? 0; onMoved: (v) => md.p.position = v }
+          Wave { Layout.fillWidth: true; visible: md.p?.lengthSupported ?? false; enabled: md.p?.canSeek ?? false; active: md.p?.isPlaying ?? false; value: (md.p?.position ?? 0) / Math.max(1, md.p?.length ?? 1); onMoved: (v) => md.p.position = v * md.p.length }
           RowLayout {
             Layout.topMargin: 6; spacing: 8
             Btn { h: 44; icon: "skip_previous"; enabled: md.p?.canGoPrevious ?? false; onClicked: md.p.previous() }
-            Btn { h: 44; implicitWidth: 72; on: true; icon: md.p?.isPlaying ? "pause" : "play_arrow"; enabled: md.p?.canTogglePlaying ?? false; onClicked: md.p.togglePlaying() }
+            Btn { h: 48; implicitWidth: 84; on: true; square: md.p?.isPlaying ?? false; icon: md.p?.isPlaying ? "pause" : "play_arrow"; enabled: md.p?.canTogglePlaying ?? false; onClicked: md.p.togglePlaying() }
             Btn { h: 44; icon: "skip_next"; enabled: md.p?.canGoNext ?? false; onClicked: md.p.next() }
           }
         }
@@ -137,14 +149,17 @@ Item {
           required property var modelData
           required property int index
           readonly property bool sel: sm.containsMouse || (row.activeFocus && row.cur === index)
-          width: 78; height: 100; radius: sel ? 39 : Theme.inner
-          color: sel ? Theme.accent : Theme.card
-          Behavior on radius { NumberAnimation { duration: Theme.ms(240) } }
+          readonly property bool bad: modelData[3] ?? false
+          readonly property color tint: sel ? (bad ? Theme.badC : Theme.ink) : bad ? Theme.badInk : Theme.secondInk
+          width: 78; height: 100; radius: sel ? 39 : 22
+          color: sel ? (bad ? Theme.bad : Theme.accent) : bad ? Theme.badC : Theme.secondC
+          Behavior on radius { Move { base: 300 } }
+          Ripple { area: sm; ink: parent.tint; hover: 0 }
           Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
           Column {
             anchors.centerIn: parent; spacing: 8
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: modelData[0]; size: 28; on: sel; color: sel ? Theme.ink : Theme.fg }
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; step: -3; weight: Font.Medium; color: sel ? Theme.ink : Theme.fg }
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: modelData[0]; size: 28; on: sel; color: tint }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; step: -3; weight: Font.Medium; color: tint }
           }
           MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: row.cur = index; onClicked: row.go(index) }
         }
@@ -156,7 +171,7 @@ Item {
     Choices { items: [
       ["lock", "Lock", () => Sys.lock()], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")],
       ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")],     // a clean exit, so SDDM comes back
-      ["restart_alt", "Restart", () => Sys.sh("systemctl reboot")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff")] ] }
+      ["restart_alt", "Restart", () => Sys.sh("systemctl reboot")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff"), true] ] }
   }
   Component {
     id: capture
@@ -196,8 +211,8 @@ Item {
             readonly property bool here: (ov.mon?.activeWorkspace?.id ?? 1) === modelData
             readonly property real k: Math.min((width - 8) / mw, (height - 8) / mh)
             width: 260; height: 150; radius: Theme.inner; clip: true
-            color: sm.containsMouse ? Theme.ctl : Theme.card
-            border.width: here ? 2 : 0; border.color: Theme.accent
+            color: here ? Theme.primaryC : sm.containsMouse ? Theme.high : Theme.card
+            Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
             Txt { anchors.centerIn: parent; text: sp.modelData; font.pixelSize: 40; weight: Font.Bold; color: Theme.dim; opacity: 0.35 }
             MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.bar.close(); root.bar.dispatch("hl.dsp.focus({ workspace = \"" + sp.modelData + "\" })", "workspace " + sp.modelData) } }
             Repeater {
@@ -209,7 +224,7 @@ Item {
                 visible: ipc?.at !== undefined
                 x: visible ? 4 + (ipc.at[0] - (sp.m?.x ?? 0)) * sp.k : 0; y: visible ? 4 + (ipc.at[1] - (sp.m?.y ?? 0)) * sp.k : 0
                 width: visible ? Math.max(24, ipc.size[0] * sp.k - 2) : 0; height: visible ? Math.max(24, ipc.size[1] * sp.k - 2) : 0
-                radius: 10; color: wm.containsMouse ? Theme.accent : Theme.ctl; border.width: 1; border.color: Theme.bg
+                radius: 12; color: wm.containsMouse ? Theme.accent : Theme.secondC
                 AppIcon { anchors.centerIn: parent; size: Math.min(36, parent.height - 8); icon: DesktopEntries.heuristicLookup(tw.ipc?.class ?? "")?.icon ?? "" }
                 MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.bar.close(); root.bar.dispatch("hl.dsp.focus({ window = \"address:0x" + tw.modelData.address + "\" })", "focuswindow address:0x" + tw.modelData.address) } }
               }

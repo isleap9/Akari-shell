@@ -172,7 +172,7 @@ PanelWindow {
       PanelContent {
         id: content
         bar: win
-        width: box.w
+        width: box.attach && !win.vertical ? Math.max(box.w, stage.plan.bg[1][1]) : box.w     // use the whole island
         height: box.tall ? box.height : box.h
         x: win.vertical ? (win.far ? 0 : box.lead) : (box.width - width) / 2
         y: win.vertical ? (box.height - height) / 2 : win.far ? 0 : box.lead

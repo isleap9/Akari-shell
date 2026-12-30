@@ -12,7 +12,7 @@ import "Schema.js" as Schema
 Item {
   id: root
   readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keybinds, fonts, themes, wallpaper, login, bar, dock, power, about })
-  component Head: Txt { Layout.topMargin: 10; step: -1; weight: Font.Bold; color: Theme.accent }
+  component Head: Txt { Layout.topMargin: 12; Layout.leftMargin: 6; step: -1; weight: Font.Bold; color: Theme.accent }
 
   Component {
     id: network
@@ -123,7 +123,7 @@ Item {
       Rectangle {
         id: map
         Layout.fillWidth: true; implicitHeight: 260
-        radius: Theme.inner; color: Theme.bg
+        radius: Theme.inner; color: Theme.card
         readonly property var on: Object.keys(dp.draft).filter((n) => !dp.draft[n].off)
         readonly property var box: {
           let a = 1e9, b = 1e9, c = -1e9, d = -1e9
@@ -263,7 +263,7 @@ Item {
             required property var modelData
             readonly property bool here: Cfg.o.pointer.theme === modelData[0]
             width: (pt.width - 24) / 4; height: 112; radius: Theme.inner
-            color: Theme.bg; border.width: here ? 2 : 0; border.color: Theme.accent
+            color: Theme.card; border.width: here ? 2 : 0; border.color: Theme.accent
             Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 40 - size / 2; name: "arrow_selector_tool"; on: true; size: Math.max(18, Math.min(60, Cfg.o.pointer.size * 1.2)); color: cu.here ? Theme.accent : Theme.fg }
             Txt { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } horizontalAlignment: Text.AlignHCenter; text: cu.modelData[1]; step: -2; weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Cfg.set("pointer.theme", cu.modelData[0]) }
@@ -291,7 +291,7 @@ Item {
             required property int index
             readonly property var d: Cfg.o.keys[index] ?? ({ k: "", a: "custom" })
             readonly property bool clash: !!d.k && Cfg.o.keys.some((x, j) => j !== index && x.k.replace(/\s/g, "") === d.k.replace(/\s/g, ""))
-            Layout.fillWidth: true; implicitHeight: 56; color: Theme.bg
+            Layout.fillWidth: true; implicitHeight: 60; radius: 5; color: Theme.card
             RowLayout {
               anchors { fill: parent; leftMargin: 14; rightMargin: 10 }
               spacing: 10
@@ -312,7 +312,7 @@ Item {
   Component {
     id: fonts
     Rectangle {
-      implicitHeight: tc.implicitHeight + 48; radius: Theme.inner; color: Theme.bg
+      implicitHeight: tc.implicitHeight + 48; radius: Theme.inner; color: Theme.card
       ColumnLayout {
         id: tc
         anchors { left: parent.left; right: parent.right; margins: 24; verticalCenter: parent.verticalCenter }
@@ -403,7 +403,7 @@ Item {
             readonly property bool here: Cfg.o.bar.style === modelData[0]
             readonly property string e: Cfg.o.bar.edge
             readonly property bool v: e === "left" || e === "right"
-            Layout.fillWidth: true; implicitHeight: 142; radius: Theme.inner; color: Theme.bg
+            Layout.fillWidth: true; implicitHeight: 142; radius: Theme.inner; color: Theme.card
             border.width: here ? 3 : 0; border.color: Theme.accent
             Rectangle {
               id: mini
@@ -426,7 +426,7 @@ Item {
           }
         }
       }
-      Card { Line { title: "Edge"; Repeater { model: Schema.EDGES; Btn { required property var modelData; h: 36; text: modelData[1]; on: Cfg.o.bar.edge === modelData[0]; onClicked: Cfg.set("bar.edge", modelData[0]) } } } }
+      Card { Line { title: "Edge"; Seg { options: Schema.EDGES; value: Cfg.o.bar.edge; onPicked: (v) => Cfg.set("bar.edge", v) } } }
 
       // Three lanes. Drag widgets between them, or out of them to remove.
       RowLayout {
@@ -466,7 +466,7 @@ Item {
               readonly property string key: modelData[0]
               Layout.fillWidth: true; Layout.fillHeight: true
               implicitHeight: 62 + Math.max(...["start", "center", "end"].map((l) => Cfg.o.bar[l].length)) * 44 + 20
-              radius: Theme.inner; color: board.over === key ? Theme.ctl : Theme.bg
+              radius: Theme.inner; color: board.over === key ? Theme.secondC : Theme.card
               Behavior on color { ColorAnimation { duration: Theme.ms(140) } }
               Txt { x: 16; y: 12; text: lane.modelData[1]; step: -2; weight: Font.Bold; color: Theme.dim }
               Column {
@@ -487,7 +487,7 @@ Item {
           id: face
           implicitWidth: chipRow.implicitWidth + 28
           width: chip.width; height: 40; radius: 20
-          color: Theme.ctl; opacity: cm.moved ? 0.92 : 1; scale: cm.moved ? 1.05 : 1
+          color: cm.moved ? Theme.primaryC : Theme.secondC; opacity: 1; scale: cm.moved ? 1.05 : 1
           border.width: board.over ? 1 : 0; border.color: Theme.line
           parent: cm.moved ? board : chip
           Behavior on scale { Move { base: 200 } }
@@ -543,9 +543,10 @@ Item {
     Card {
       Line {
         title: "Power mode"; hint: "Needs power-profiles-daemon"
-        Repeater {
-          model: [[PowerProfile.PowerSaver, "Saver"], [PowerProfile.Balanced, "Balanced"], [PowerProfile.Performance, "Performance"]]
-          Btn { required property var modelData; h: 36; text: modelData[1]; on: PowerProfiles.profile === modelData[0]; visible: modelData[0] !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile; onClicked: PowerProfiles.profile = modelData[0] }
+        Seg {
+          options: [[PowerProfile.PowerSaver, "Saver"], [PowerProfile.Balanced, "Balanced"], [PowerProfile.Performance, "Performance"]].filter((x) => x[0] !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
+          value: PowerProfiles.profile
+          onPicked: (v) => PowerProfiles.profile = v
         }
       }
     }

@@ -45,9 +45,11 @@ Scope {
             delegate: Rectangle {
               id: nav
               required property var modelData
+              required property int index
               readonly property bool here: root.page === modelData.id && !win.q
-              width: ListView.view.width; height: 44; radius: 22
-              color: here ? Theme.accent : nm.containsMouse ? Theme.card : "transparent"
+              width: ListView.view.width; height: 52; radius: 26
+              color: here ? Theme.secondC : "transparent"
+              Ripple { area: nm }
               activeFocusOnTab: true
               border.width: activeFocus ? 2 : 0; border.color: Theme.fg
               Accessible.role: Accessible.PageTab; Accessible.name: modelData.n
@@ -55,9 +57,15 @@ Scope {
               function go() { find.text = ""; win.q = ""; root.page = modelData.id }
               Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
               Row {
-                x: 16; spacing: 14; anchors.verticalCenter: parent.verticalCenter
-                Icon { name: nav.modelData.icon; on: nav.here || nm.containsMouse; color: nav.here ? Theme.ink : Theme.fg }
-                Txt { anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.n; weight: nav.here ? Font.Bold : Font.Medium; color: nav.here ? Theme.ink : Theme.fg }
+                x: 8; spacing: 14; anchors.verticalCenter: parent.verticalCenter
+                Rectangle {
+                  readonly property int tone: nav.index % 3
+                  width: 36; height: 36; radius: 18; anchors.verticalCenter: parent.verticalCenter
+                  color: nav.here ? Theme.accent : [Theme.primaryC, Theme.secondC, Theme.thirdC][tone]
+                  Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
+                  Icon { anchors.centerIn: parent; size: 20; name: nav.modelData.icon; on: nav.here || nm.containsMouse; color: nav.here ? Theme.ink : [Theme.primaryInk, Theme.secondInk, Theme.thirdInk][parent.tone] }
+                }
+                Txt { anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.n; weight: nav.here ? Font.Bold : Font.Medium; color: nav.here ? Theme.secondInk : Theme.fg }
               }
               MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nav.go() }
             }
@@ -66,7 +74,7 @@ Scope {
         Rectangle {
           Layout.fillWidth: true; Layout.fillHeight: true
           Layout.margins: 12; Layout.leftMargin: 0
-          radius: Theme.radius; color: Theme.card
+          radius: Theme.radius; color: Theme.bg
           Flickable {
             id: flick
             anchors { fill: parent; margins: 4 }
@@ -78,7 +86,15 @@ Scope {
               x: Math.max(32, (flick.width - width) / 2); y: 32
               width: Math.min(flick.width - 64, 820)
               spacing: 22
-              Txt { text: win.q ? "Results" : col.p.n; font.pixelSize: Theme.size + 13; weight: Font.Bold }
+              RowLayout {
+                spacing: 18
+                MShape {
+                  size: 60; color: Theme.primaryC; turn: win.q ? 0 : Schema.PAGES.indexOf(col.p) * 40
+                  Behavior on turn { Move { base: 600 } }
+                  Icon { anchors.centerIn: parent; name: win.q ? "search" : col.p.icon; size: 30; on: true; color: Theme.primaryInk }
+                }
+                Txt { text: win.q ? "Results" : col.p.n; font.pixelSize: Theme.size + 21; weight: Font.DemiBold }
+              }
               Txt { visible: win.q && !win.hits.length; text: "No settings match"; color: Theme.dim }
               Loader { Layout.fillWidth: true; visible: active; active: !win.q && !!col.p.hero; sourceComponent: active ? heroes.parts[col.p.hero] : null }
               Repeater {

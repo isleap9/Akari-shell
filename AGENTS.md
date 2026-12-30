@@ -26,6 +26,11 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. It is its own desi
 
 ## Conventions
 
+- The look is Material 3 Expressive. Use the shared pieces: `Btn`, `Toggle`, `Slide`, `Seg`, `Pick`, `Field`, `Wave`, `MShape`, `Ripple`, and `Move` for motion.
+- Surfaces go `bg`, `low`, `card`, `high`, `ctl`. Coloured fills come in pairs from `Theme`: `primaryC` with `primaryInk`, `secondC` with `secondInk`, `thirdC` with `thirdInk`, `badC` with `badInk`, `accent` with `ink`.
+- Set text weight with `Txt { weight: ... }`, not `font.weight`.
+- Nothing may animate forever while every panel is closed. The bar window covers the screen, so it would redraw constantly, also during games.
+- A `Shape` used as a mask has to be visible, or Qt never draws it.
 - Hyprland config is Lua: comments are `--`, and dispatchers are `hl.dsp.*`.
 - Take every colour from `Theme` and every duration from `Theme.ms()`, so themes and the animation setting always apply.
 - Don't name a property `onSomething` with a capital after `on`: QML treats it as a signal handler.

@@ -3,8 +3,9 @@
 # Sys.qml keeps the akari_* colours up to date, also in terminals that are already open.
 status is-interactive; or return
 
-set -g fish_greeting
-function fish_greeting; end
+function fish_greeting
+    type -q fastfetch; and fastfetch
+end
 
 if type -q eza; and test "$TERM" != linux
     alias ls 'eza --icons=auto --group-directories-first'

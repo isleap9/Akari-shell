@@ -1,8 +1,10 @@
 import QtQuick
-// The one movement curve. Bounce and length come from Settings > Appearance > Motion.
+// The one movement curve: Material 3 Expressive's spatial springs.
+// Length and bounce come from Settings > Appearance > Motion.
 NumberAnimation {
   property int base: 420
-  duration: Theme.ms(base)
-  easing.type: Theme.bounce > 0.02 ? Easing.OutBack : Easing.OutQuint
-  easing.overshoot: Theme.bounce
+  readonly property bool quick: base < 330
+  duration: Theme.ms(base * 1.15)
+  easing.type: Easing.BezierSpline
+  easing.bezierCurve: quick ? [0.42, 1 + 0.55 * Theme.bounce, 0.21, 0.97, 1, 1] : [0.38, 1 + 0.21 * Theme.bounce, 0.22, 1, 1, 1]
 }
