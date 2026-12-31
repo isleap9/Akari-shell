@@ -49,7 +49,7 @@ Singleton {
   // Switches the bar to a ready-made layout and remembers the one you had.
   function preset(id) {
     const to = id === "before" ? o.saved : Schema.PRESETS[id][1], was = {}
-    for (const k in Schema.PRESETS.hug[1]) was[k] = get(k)
+    for (const k in Schema.PRESETS.live[1]) was[k] = get(k)
     for (const k in to) set(k, to[k])
     set("saved", was); set("look.preset", id)
   }
@@ -57,15 +57,8 @@ Singleton {
     try {
       const mine = JSON.parse(text)
       o = merge(Schema.defaults(), mine); changed("")
-      // Settings from before the hug layout existed: switch once, keeping the old bar under "Before".
-      if (mine.bar && !mine.look?.preset) preset("hug")
-      // Once: put the weather and updates widgets on a bar from before they existed.
-      if (mine.bar && !o.look.extras) {
-        const all = o.bar.start.concat(o.bar.center, o.bar.end)
-        for (const k of ["start", "center", "end"]) { const i = o.bar[k].indexOf("clock"); if (i >= 0 && !all.includes("weather")) set("bar." + k, o.bar[k].slice(0, i + 1).concat("weather", o.bar[k].slice(i + 1))) }
-        if (!all.includes("updates")) set("bar.end", ["updates"].concat(o.bar.end))
-        set("look.extras", true)
-      }
+      // Once: move to the live island, keeping the bar you had under "Before".
+      if (!o.look.live) { if (mine.bar) preset("live"); set("look.live", true) }
     }
     catch (e) { console.warn("settings.json isn't valid JSON, keeping the last good settings:", e) }
   }

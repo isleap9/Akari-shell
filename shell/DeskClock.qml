@@ -6,7 +6,6 @@ Item {
   id: root
   readonly property var c: Cfg.o.desk
   readonly property int s: c.size
-  readonly property string where: c.pos
   visible: c.on
   readonly property bool sky: c.weather && Weather.ok
   implicitWidth: Math.max(c.style === "cookie" ? s : digits.implicitWidth, sky ? chip.width : 0)

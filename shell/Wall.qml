@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 // Wallpaper, drawn by the shell so no extra daemon is needed.
 PanelWindow {
@@ -12,10 +13,11 @@ PanelWindow {
   anchors { top: true; bottom: true; left: true; right: true }
   color: Theme.bg
   readonly property string path: Cfg.o.wall.path
+  readonly property string shown: Walls.still       // the picture, or a frame of the video
   property Item front: a
-  onPathChanged: swap()
+  onShownChanged: swap()
   Component.onCompleted: swap()
-  function swap() { const back = front === a ? b : a; back.src = path ? "file://" + path : ""; if (!path) front = back }
+  function swap() { const back = front === a ? b : a; back.src = shown ? "file://" + shown : ""; if (!shown) front = back }
   component Pic: Item {
     id: pic
     property string src
@@ -43,15 +45,36 @@ PanelWindow {
   }
   Pic { id: a }
   Pic { id: b }
+  // A video on top of its own still frame.
   Loader {
-    active: Cfg.ready && Cfg.o.desk.on && Sys.shows(Cfg.o.desk.screens, win.screen)
+    z: 1; anchors.fill: parent
+    active: Walls.isVideo(win.path)
+    source: "VideoWall.qml"
+    onLoaded: { item.path = Qt.binding(() => win.path); item.play = Qt.binding(() => win.play) }
+  }
+  readonly property var ws: Hyprland.monitorFor(screen)?.activeWorkspace ?? null
+  readonly property bool play: !Sys.game && !Sys.locked && !(ws?.hasFullscreen ?? false) && !(Cfg.o.wall.rest && (ws?.toplevels.values.length ?? 0) > 0)
+
+  // ---- widgets ----
+  Item {
+    id: desk
     z: 2
-    readonly property string p: Cfg.o.desk.pos
-    readonly property int edge: 72
-    x: p.includes("left") ? edge : p.includes("right") ? win.width - width - edge : (win.width - width) / 2
-    y: p.startsWith("top") ? edge + 20 : p.startsWith("bottom") ? win.height - height - edge : (win.height - height) / 2
-    Behavior on x { Move { base: 500 } }
-    Behavior on y { Move { base: 500 } }
-    sourceComponent: DeskClock {}
+    anchors { fill: parent; margins: 24; topMargin: 24 + gap("top"); bottomMargin: 24 + gap("bottom"); leftMargin: 24 + gap("left"); rightMargin: 24 + gap("right") }
+    function gap(e) { return Cfg.o.bar.edge === e ? Cfg.o.bar.size : 0 }
+    readonly property bool on: Cfg.ready && Cfg.o.desk.on && Sys.shows(Cfg.o.desk.screens, win.screen)
+    Repeater { model: ScriptModel { values: desk.on ? Desk.items : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData } }
+  }
+  MouseArea { anchors.fill: parent; z: 1; acceptedButtons: Qt.RightButton; onClicked: if (desk.on) Desk.edit = !Desk.edit }
+  Rectangle {
+    z: 3; visible: Desk.edit && desk.on
+    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 90 }
+    width: tools.implicitWidth + 32; height: tools.implicitHeight + 32; radius: 32; color: Theme.bg
+    Column {
+      id: tools
+      anchors.centerIn: parent; spacing: 12
+      Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "Drag widgets to move them, and pull the corner to resize"; color: Theme.dim; step: -1 }
+      Grid { columns: 5; spacing: 6; Repeater { model: Desk.kinds; Btn { required property var modelData; icon: modelData[2]; text: modelData[1]; onClicked: Desk.add(modelData[0]) } } }
+      Btn { anchors.horizontalCenter: parent.horizontalCenter; on: true; icon: "check"; text: "Done"; onClicked: Desk.edit = false }
+    }
   }
 }

@@ -5,7 +5,8 @@ import Quickshell
 // Synced lyrics from lrclib.net. Only asks while the Media tab is open.
 Singleton {
   id: root
-  property bool wanted: false
+  property int wants: 0
+  readonly property bool wanted: wants > 0
   readonly property string api: "https://lrclib.net"
   readonly property var p: Media.player
   readonly property string track: p?.trackTitle ? p.trackArtist + "\n" + p.trackTitle : ""

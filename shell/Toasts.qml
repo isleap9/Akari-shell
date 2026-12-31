@@ -13,16 +13,16 @@ PanelWindow {
   margins { top: Theme.gap; bottom: Theme.gap; left: Theme.gap; right: Theme.gap }
   implicitWidth: Cfg.o.notif.width
   implicitHeight: Math.max(1, list.contentHeight)
-  visible: Notifs.popups.length > 0 || closing.running
+  visible: (Notifs.popups.length > 0 && !Notifs.inIsland) || closing.running
   color: "transparent"
   Timer { id: closing; interval: Theme.ms(400) }
-  Connections { target: Notifs; function onPopupsChanged() { if (!Notifs.popups.length) closing.restart() } }
+  Connections { target: Notifs; function onPopupsChanged() { if (!Notifs.popups.length && !Notifs.inIsland) closing.restart() } }
   ListView {
     id: list
     anchors.fill: parent
     spacing: 8; interactive: false
     verticalLayoutDirection: win.atTop ? ListView.TopToBottom : ListView.BottomToTop
-    model: ScriptModel { values: Notifs.popups }
+    model: ScriptModel { values: Notifs.inIsland ? [] : Notifs.popups }
     delegate: Notif {
       id: card
       required property var modelData

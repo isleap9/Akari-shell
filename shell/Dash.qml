@@ -178,8 +178,8 @@ Item {
       id: md
       readonly property var p: Media.player
       spacing: 10
-      Component.onCompleted: { Lyrics.wanted = true; Cava.users++ }
-      Component.onDestruction: { Lyrics.wanted = false; Cava.users-- }
+      Component.onCompleted: { Lyrics.wants++; Cava.users++ }
+      Component.onDestruction: { Lyrics.wants--; Cava.users-- }
       Timer { running: md.p?.isPlaying ?? false; interval: 250; repeat: true; onTriggered: md.p.positionChanged() }
       Box {
         Layout.minimumWidth: 430; Layout.maximumWidth: 430

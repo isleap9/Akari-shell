@@ -11,6 +11,7 @@ ShellRoot {
   property var bars: []
   // The bar on the screen you're using. Panels left open on other screens close.
   function bar() {
+    if (Sys.locked) return null
     const now = bars.find((b) => b.screen?.name === Hyprland.focusedMonitor?.name) ?? bars[0]
     for (const b of bars) if (b !== now && b.panel) b.close()
     return now
@@ -38,6 +39,7 @@ ShellRoot {
   Toasts { screen: root.screenFor(Cfg.o.notif.screen === "focused" ? Notifs.on : "") }
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
+  Loader { source: "Lock.qml" }        // stays empty if this Quickshell can't check passwords
 
   // qs -c akari ipc call shell <name> [argument]
   IpcHandler {
@@ -48,6 +50,8 @@ ShellRoot {
     function record(what: string): void { Recorder.toggle(what === "area", Hyprland.focusedMonitor?.name) }
     function grab(what: string): void { Sys.grab(what) }
     function brightness(step: string): void { Bright.step(Number(step) / 100, Hyprland.focusedMonitor?.name) }
+    function looks(name: string): void { Presets.use(name) }
+    function arrange(): void { Desk.edit = !Desk.edit }
     function launch(mode: string): void { root.bar()?.launch(mode) }
     function settings(): void { prefs.toggle() }
     function page(id: string): void { prefs.show(); prefs.go(id) }
@@ -57,5 +61,5 @@ ShellRoot {
     function set(key: string, value: string): void { let v = value; try { v = JSON.parse(value) } catch (e) {} if (typeof v === typeof Cfg.get(key)) Cfg.set(key, v) }
     function get(key: string): string { return JSON.stringify(Cfg.get(key)) }
   }
-  Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Updates.count; Weather.now }
+  Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Updates.count; Weather.now; Presets.names; Eq.bands; Walls.make() }
 }

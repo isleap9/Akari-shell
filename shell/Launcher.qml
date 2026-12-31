@@ -6,19 +6,20 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "Schema.js" as Schema
 
-// Apps, open windows, shell actions, settings, sums and commands. Start with ">" to run a command, ";" for clipboard history, ":" for emoji.
+// Apps, open windows, shell actions, settings, sums and commands. Start with ">" to run a command, ";" for clipboard history, ":" for emoji, "@" to translate.
 Item {
   id: root
   required property var bar
-  readonly property bool wide: !bar.merges          // a search pill with the workspaces under it
-  readonly property int cell: Math.min(230, Math.round((bar.width - 160) / 5.3))
+  readonly property bool wide: !bar.vertical                        // a search pill with the workspaces under it
+  readonly property bool cards: wide && !bar.merges && !bar.flush    // floating next to the bar, so it needs its own background
+  readonly property int cell: Math.min(230, Math.round((bar.spare - 60) / 5.1))
   implicitWidth: wide ? Math.max(600, spaces.implicitWidth + 24) : 440
   implicitHeight: wide ? 64 + 10 + (q ? Math.min(540, 24 + results.length * 62) : spaces.implicitHeight + 24) : 540
-  Rectangle { visible: root.wide; width: 480; height: 64; radius: 32; color: Theme.bg; anchors.horizontalCenter: parent.horizontalCenter; border.width: Cfg.o.look.border ? 1 : 0; border.color: Theme.faint }
+  Rectangle { visible: root.cards; width: 480; height: 64; radius: 32; color: Theme.bg; anchors.horizontalCenter: parent.horizontalCenter; border.width: Cfg.o.look.border ? 1 : 0; border.color: Theme.faint }
   Rectangle {
     visible: root.wide; anchors.horizontalCenter: parent.horizontalCenter
-    y: 74; width: root.q ? 600 : spaces.implicitWidth + 24; height: parent.height - 74; radius: Theme.radius; color: Theme.bg
-    border.width: Cfg.o.look.border ? 1 : 0; border.color: Theme.faint
+    y: 74; width: root.q ? 600 : spaces.implicitWidth + 24; height: parent.height - 74; radius: Theme.radius; color: root.cards ? Theme.bg : "transparent"
+    border.width: root.cards && Cfg.o.look.border ? 1 : 0; border.color: Theme.faint
     Behavior on width { Move { base: 320 } }
     clip: true
     Spaces { id: spaces; bar: root.bar; cell: root.cell; x: 12; y: 12; visible: root.wide && !root.q; opacity: visible ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
@@ -27,7 +28,13 @@ Item {
   property string q: ({ clipboard: ";", emoji: ":" })[bar.mode] ?? ""
   property var clips: []
   property var emoji: []
-  readonly property string kind: q[0] === ";" ? "clipboard" : q[0] === ":" ? "emoji" : ""
+  readonly property string kind: q[0] === ";" ? "clipboard" : q[0] === ":" ? "emoji" : q[0] === "@" ? "translate" : ""
+  // "@it good morning" turns into Italian; "@good morning" uses the language in Settings.
+  property string turned: ""
+  readonly property var ask: { const m = q.match(/^@(?:([a-z]{2}) )?(.+)$/i); return m && kind === "translate" ? [m[1] ?? Cfg.o.translate.to, m[2].trim()] : null }
+  onAskChanged: { turned = ""; if (ask) wait.restart() }
+  Timer { id: wait; interval: 450; onTriggered: { trans.running = false; if (root.ask) trans.running = true } }
+  Process { id: trans; command: ["sh", "-c", "command -v trans >/dev/null || { echo 'Install translate-shell to translate'; exit; }; trans -b -no-ansi -t \"$1\" -- \"$2\"", "sh", root.ask?.[0] ?? "", root.ask?.[1] ?? ""]; stdout: StdioCollector { onStreamFinished: root.turned = text.trim() } }
   onKindChanged: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji" && !emoji.length) emojiP.running = true }
   Component.onCompleted: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji") emojiP.running = true }
   Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: { root.clips = text.split("\n").filter((l) => l); const pics = root.clips.filter((l) => l.includes("[[ binary data")).slice(0, 40).map((l) => l.split("\t")[0]); if (pics.length) { thumbs.command = ["sh", "-c", "mkdir -p " + Sys.q(root.pics) + " && cd " + Sys.q(root.pics) + " && for i; do [ -s $i ] || cliphist decode $i > $i; done", "sh"].concat(pics); thumbs.running = true } } } }
@@ -55,6 +62,7 @@ Item {
   readonly property var results: {
     const t = q.trim().toLowerCase()
     if (t.startsWith(">")) return [{ name: "Run " + q.slice(1).trim(), icon: "terminal", run: () => Sys.sh(q.slice(1)) }]
+    if (kind === "translate") return ask ? [{ name: turned || "Translating…", sub: "Copy the " + ask[0].toUpperCase() + " version", icon: "translate", run: () => Quickshell.clipboardText = turned }] : [{ name: "Type something to translate", sub: "Start with a language to choose it: @it good morning", icon: "translate", run: () => {} }]
     if (kind) {
       const f = t.slice(1).trim(), none = (m) => [{ name: m, icon: "info", run: () => {} }]
       if (kind === "clipboard") {
@@ -88,7 +96,7 @@ Item {
     spacing: root.wide ? 24 : 12
     Field {
       Layout.fillWidth: !root.wide; Layout.alignment: Qt.AlignHCenter | Qt.AlignTop; Layout.preferredWidth: root.wide ? 468 : -1; implicitHeight: root.wide ? 52 : 56
-      icon: "search"; hint: "Apps, sums, > run, ; clipboard, : emoji"
+      icon: "search"; hint: "Apps, sums, > run, ; clipboard, : emoji, @ translate"
       color: Theme.high; input.font.pixelSize: Theme.size + 1
       Component.onCompleted: { text = root.q; input.forceActiveFocus() }
       onEdited: (t) => { root.q = t; list.currentIndex = 0 }

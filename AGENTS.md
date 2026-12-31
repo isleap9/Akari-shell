@@ -1,6 +1,6 @@
 # isleap-shell
 
-A Quickshell (QML) desktop shell for Arch Linux and Hyprland. The look and layout are inspired by end-4's illogical-impulse. That project is GPL-3.0, so never copy code from it: write everything fresh.
+A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Expressive, with a live island as its own signature. The owner does not want it to look like end-4's illogical-impulse. Ideas come from end-4, Caelestia, end4-pC, Ambxst, iNiR and Tide Island (several are GPL-3.0), so never copy code from them: write everything fresh.
 
 ## Working rules
 
@@ -40,5 +40,13 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. The look and layou
 
 ## Services added for the dashboard
 - `Weather`, `Lyrics`, `Cava`, `Perf`, `Bright`, `Recorder` and `Updates` are singletons without any looks, so a restyle never touches them.
-- `Perf.users`, `Cava.users` and `Lyrics.wanted` switch the work on. Whatever shows them raises the count and lowers it again, so nothing runs while panels are closed.
+- `Perf.users`, `Cava.users` and `Lyrics.wants` switch the work on. Whatever shows them raises the count and lowers it again, so nothing runs while panels are closed.
 - The dashboard panel is still called `calendar`, because saved shortcuts use that name.
+
+## The bar and its panels
+- `Bar.qml` opens panels in one of three ways: `merges` (the pressed piece grows, `box.host` says which), `flush` (pours out of the edge, with `Join` corners) or floating. Check all three, on all four edges, after touching `box`.
+- `passive` panels (`notice`, and `shelf` while dragging) must not take the keyboard or cover the screen.
+- A bar whose island can show popups claims that in `Notifs.hosts`; `Toasts.qml` shows them only when nobody has.
+- `Lock.qml`, `VideoWall.qml` and `Mirror.qml` need optional Qt or Quickshell modules, so they are only ever loaded by file name. The shell has to start without them.
+- `Presets.qml` reads files from strangers. Keep commands, paths and personal things out of `keep`, and strings through `fits()`.
+- To test without Hyprland: sway in an X window (`WLR_BACKENDS=x11`) runs the unmodified shell, lock screen and file dragging included.

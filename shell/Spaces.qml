@@ -12,7 +12,7 @@ Item {
   property int count: 10
   property int cell: 200                 // width of one workspace
   readonly property var mon: bar.hyprMonitor
-  readonly property real shape: { const w = mon?.width ?? bar.screen.width, h = mon?.height ?? bar.screen.height; return Math.max(0.4, Math.min(0.75, h / w)) }
+  readonly property real shape: { const w = mon?.width || bar.screen.width, h = mon?.height || bar.screen.height; return Math.max(0.4, Math.min(0.75, h / w)) }
   readonly property int cellH: Math.round(cell * shape)
   readonly property int gap: 6
   readonly property int current: mon?.activeWorkspace?.id ?? 1

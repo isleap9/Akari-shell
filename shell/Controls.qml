@@ -38,23 +38,7 @@ Item {
       Txt { Layout.fillWidth: true; text: Notifs.count ? "Notifications" : "No notifications"; weight: Font.Bold; color: Notifs.count ? Theme.fg : Theme.dim }
       Btn { h: 32; visible: Notifs.count > 0; text: "Clear"; onClicked: Notifs.clear() }
     }
-    ListView {
-      Layout.fillWidth: true; Layout.fillHeight: true
-      Layout.preferredHeight: Math.min(contentHeight, 300)
-      visible: Notifs.count > 0
-      clip: true; spacing: 3
-      model: ScriptModel { values: Notifs.all.slice().reverse() }
-      delegate: Notif {
-        required property var modelData
-        required property int index
-        n: modelData; width: ListView.view.width
-        // One grouped list: big corners at the ends, small ones between.
-        topLeftRadius: index === 0 ? 20 : 5; topRightRadius: topLeftRadius
-        bottomLeftRadius: index === ListView.view.count - 1 ? 20 : 5; bottomRightRadius: bottomLeftRadius
-      }
-      remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(160) } }
-      displaced: Transition { Move { property: "y"; base: 280 } }
-    }
+    NotifList { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: Math.min(contentHeight, 300); visible: Notifs.count > 0 }
     Item { Layout.fillHeight: true; visible: !Notifs.count }
   }
 }

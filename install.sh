@@ -13,7 +13,8 @@ want=(hyprland quickshell sddm qt6-svg qt6-imageformats qt6-wayland hyprlock hyp
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse wireplumber networkmanager
   nm-connection-editor bluez upower power-profiles-daemon kitty grim slurp wl-clipboard papirus-icon-theme
   noto-fonts ttf-jetbrains-mono-nerd hyprshot hyprpicker cliphist unicode-emoji noto-fonts-emoji brightnessctl playerctl pciutils curl gtk3 adw-gtk-theme xdg-utils
-  cava ddcutil gpu-screen-recorder tesseract tesseract-data-eng zbar pacman-contrib btop libnotify)   # visualiser, monitor brightness, recording, text and QR codes, updates, processes
+  cava ddcutil gpu-screen-recorder tesseract tesseract-data-eng zbar pacman-contrib btop libnotify
+  qt6-multimedia qt6-multimedia-ffmpeg ffmpeg easyeffects translate-shell songrec jq)   # visualiser, monitor brightness, recording, text and QR codes, updates, processes, video wallpapers and mirror, equaliser, translating, finding songs
 if command -v pacman >/dev/null; then
   need=(); skip=()
   for p in "${want[@]}"; do

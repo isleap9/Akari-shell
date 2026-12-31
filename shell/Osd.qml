@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 // Volume level, shown briefly on the opposite side from the bar.
 PanelWindow {
@@ -20,12 +21,14 @@ PanelWindow {
     function onVolumeChanged() { win.pop() }
     function onMutedChanged() { win.pop() }
   }
+  // The live island shows levels itself.
+  readonly property bool island: Cfg.o.island.flash && !Cfg.o.bar.hide && Cfg.o.bar.start.concat(Cfg.o.bar.center, Cfg.o.bar.end).includes("island") && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false)
   property bool sun: false          // showing brightness instead of volume
   property real level: 0
   Connections { target: Bright; function onShown(v) { win.level = v; win.pop(); win.sun = true } }
   Timer { id: arm; interval: 2500; running: true }     // ignore the first readings after login
   Timer { id: hide; interval: 1300; onTriggered: win.on = false }
-  function pop() { if (!Cfg.o.sound.osd || arm.running) return; sun = false; on = true; hide.restart() }
+  function pop() { if (!Cfg.o.sound.osd || arm.running || island) return; sun = false; on = true; hide.restart() }
   Rectangle {
     id: box
     anchors.horizontalCenter: parent.horizontalCenter

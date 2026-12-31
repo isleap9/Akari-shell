@@ -3,9 +3,12 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// The bar and the panel that grows out of it. One bar, five shapes:
-//   hug (full, with curved corners), full, floating, split and island. All of them are the same three segments,
-//   so switching shape or edge just animates where the segments sit.
+// The bar and the panel that grows out of it. One bar, seven shapes:
+//   live (three pieces, the middle one is the live island), frame (runs around the whole screen), hug (full, with curved
+//   corners), full, floating, split and island. All of them are the same three segments, so switching shape or edge just
+//   animates where the segments sit.
+// Panels open in one of three ways: `merges` (the piece you pressed grows into the panel), `flush` (the panel pours out
+// of the bar's edge) or floating next to the bar, when Settings > Bar > "Panels grow out of the bar" is off.
 PanelWindow {
   id: win
   readonly property var c: Cfg.o.bar
@@ -14,7 +17,8 @@ PanelWindow {
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property bool far: edge === "bottom" || edge === "right"
   readonly property int t: c.size
-  readonly property bool flat: style === "full" || style === "hug"
+  readonly property bool flat: style === "full" || style === "hug" || style === "frame"
+  readonly property int rim: style === "frame" ? c.rim : 0      // the frame's thickness on the other three edges
   readonly property int m: flat ? 0 : c.gap
   readonly property real r: flat ? 0 : Math.min(c.radius, t / 2)
   readonly property real len: vertical ? height : width
@@ -38,40 +42,75 @@ PanelWindow {
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item) { if (panel === "tray" && trayItem === i) { close(); return } trayItem = i; open("tray", item) }
   function open(name, item) {
-    if (name === "overview" && !merges) name = "launcher"      // there the launcher already shows every workspace
+    if (name === "overview" && !vertical) name = "launcher"      // it shows every workspace under the search
     let i = item ?? homes[name] ?? null
     if (i && !i.visible) i = null
+    if (name === "launcher" && !vertical) i = null               // centred, like a search bar
+    const sidebar = name === "controls" && c.controls === "sidebar"
+    box.anchor = i ? (vertical ? i.mapToItem(stage, 0, i.height / 2).y : i.mapToItem(stage, i.width / 2, 0).x) : len / 2
+    if (cells) {
+      const at = stage.plan.bg.findIndex((b) => box.anchor >= b[0] && box.anchor <= b[0] + b[1])
+      box.host = i && at >= 0 ? at : 1
+    }
+    content.name = name
     if (!panel) {
-      // Start the panel from the widget that was clicked, or the middle segment.
-      const from = i ? i.mapToItem(stage, 0, 0) : null
       box.snap = true
-      box.x = from ? from.x : seg1.x; box.y = from ? from.y : seg1.y
-      box.width = from ? i.width : Math.max(t, seg1.width); box.height = from ? i.height : Math.max(t, seg1.height)
-      box.radius = t / 2
-      if (name === "controls" && c.controls === "sidebar") { box.width = 440; box.height = height - t - m - 16; box.x = width; box.y = edge === "top" ? t + m + 8 : 8; box.radius = Theme.radius }
+      box.side = sidebar && !cells
+      if (merges) { const b = stage.plan.bg[box.host], x = far ? across - m - t : m; box.x = vertical ? x : b[0]; box.y = vertical ? b[0] : x; box.width = vertical ? t : b[1]; box.height = vertical ? b[1] : t; box.radius = win.r }
+      else if (box.side) { box.place(); box.x = width - (edge === "right" ? m + t : rim); if (flush) box.width = 0 }
+      else if (flush) { box.place(); box.fold() }
+      else {
+        // Start from the widget that was clicked, or the middle segment.
+        const from = i ? i.mapToItem(stage, 0, 0) : null
+        box.x = from ? from.x : seg1.x; box.y = from ? from.y : seg1.y
+        box.width = from ? i.width : Math.max(t, seg1.width); box.height = from ? i.height : Math.max(t, seg1.height)
+        box.radius = t / 2
+      }
       box.snap = false
     }
-    if (name === "launcher" && !merges) i = null               // centred, like a search bar
-    box.side = name === "controls" && c.controls === "sidebar"
-    box.anchor = i ? (vertical ? i.mapToItem(stage, 0, i.height / 2).y : i.mapToItem(stage, i.width / 2, 0).x) : len / 2
+    box.side = sidebar && !cells
     if (name === "controls") Notifs.popups = []     // they are listed in there
     panel = name
-    content.name = name
     swap.restart()
     box.place()
   }
   // Whether panels grow out of the bar itself, or float next to it.
-  readonly property bool merges: style === "island" || (vertical && c.tall)
-  function close() { panel = ""; mode = ""; box.shut() }
+  readonly property bool cells: c.join && (style === "live" || style === "split")       // each piece opens on its own
+  readonly property bool merges: style === "island" || cells || (vertical && c.tall && !rim)
+  // Room in the middle that doesn't run into the side pieces.
+  readonly property real spare: cells && !vertical ? len - 2 * Math.max(stage.plan.bg[0][1], stage.plan.bg[2][1]) - 2 * m - 24 : len - 160
+  readonly property bool flush: c.join && !merges && (flat || style === "floating")
+  function close() { panel = ""; mode = ""; soft = false; box.shut() }
+
+  Connections { target: Sys; function onLockedChanged() { if (Sys.locked && win.panel) win.close() } }
+
+  // `soft` panels leave the keyboard and the rest of the screen alone: notifications, and files being dragged.
+  property bool soft: false
+  readonly property bool passive: soft || panel === "notice"
+
+  // Notifications on the live island. Toasts.qml shows them wherever the island can't.
+  readonly property bool covered: hyprMonitor?.activeWorkspace?.hasFullscreen ?? false
+  readonly property bool greets: style === "live" && cells && Cfg.o.notif.island && !covered && !c.hide && (c.start.concat(c.center, c.end)).includes("island")
+  readonly property bool host: greets && (!panel || panel === "notice") && (Notifs.on === screen?.name || !Notifs.on)
+  onHostChanged: Notifs.claim(screen?.name, host)
+  Component.onDestruction: Notifs.claim(screen?.name, false)
+  Connections {
+    target: Notifs
+    function onPopupsChanged() {
+      if (Notifs.popups.length && win.host && !win.panel) win.open("notice", null)
+      else if (!Notifs.popups.length && win.panel === "notice") win.close()
+    }
+  }
 
   WlrLayershell.namespace: "akari-bar"
   WlrLayershell.layer: WlrLayer.Top
-  WlrLayershell.keyboardFocus: panel ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+  WlrLayershell.keyboardFocus: panel && !passive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   exclusionMode: ExclusionMode.Ignore
   anchors { top: true; bottom: true; left: true; right: true }
   color: "transparent"
   mask: Region {
-    width: win.panel ? win.width : 0; height: win.panel ? win.height : 0
+    width: win.panel && !win.passive ? win.width : 0; height: win.panel && !win.passive ? win.height : 0
+    Region { x: box.x; y: box.y; width: win.panel ? box.width : 0; height: win.panel ? box.height : 0 }
     Region { x: seg0.x; y: seg0.y; width: win.away ? 0 : seg0.width; height: win.away ? 0 : seg0.height }
     Region { x: seg1.x; y: seg1.y; width: win.away ? 0 : seg1.width; height: win.away ? 0 : seg1.height }
     Region { x: seg2.x; y: seg2.y; width: win.away ? 0 : seg2.width; height: win.away ? 0 : seg2.height }
@@ -89,6 +128,20 @@ PanelWindow {
     mask: Region {}
   }
 
+  // The frame's other three sides.
+  Variants {
+    model: win.rim ? ["top", "bottom", "left", "right"].filter((e) => e !== win.edge) : []
+    PanelWindow {
+      required property string modelData
+      screen: win.screen
+      WlrLayershell.namespace: "akari-reserve"
+      anchors { top: modelData !== "bottom"; bottom: modelData !== "top"; left: modelData !== "right"; right: modelData !== "left" }
+      implicitWidth: 1; implicitHeight: 1; exclusiveZone: win.rim
+      color: "transparent"
+      mask: Region {}
+    }
+  }
+
   // An edge strip that brings a hidden bar back.
   Item {
     id: sill
@@ -96,7 +149,7 @@ PanelWindow {
     x: win.edge === "right" ? win.width - s : 0; y: win.edge === "bottom" ? win.height - s : 0
     width: win.vertical ? s : win.width; height: win.vertical ? win.height : s
   }
-  MouseArea { anchors.fill: parent; enabled: win.panel; onClicked: win.close() }
+  MouseArea { anchors.fill: parent; enabled: win.panel && !win.passive; onClicked: win.close() }
   Timer { id: peek; interval: 500 }
   HoverHandler { id: hover; onHoveredChanged: if (!hovered) peek.restart() }
 
@@ -138,66 +191,106 @@ PanelWindow {
       Behavior on height { Move { base: 480 } }
       Behavior on radius { NumberAnimation { duration: Theme.ms(300) } }
     }
-    // Hug: the two curved pieces where the bar meets the sides of the screen.
+    // The frame's sides, then the curved pieces where the bar (and frame) meet the screen.
     Repeater {
-      model: 2
+      model: win.rim ? ["top", "bottom", "left", "right"].filter((e) => e !== win.edge) : []
+      Rectangle {
+        required property string modelData
+        readonly property bool up: modelData === "left" || modelData === "right"
+        color: Theme.bg; width: up ? win.rim : win.width; height: up ? win.height : win.rim
+        x: modelData === "right" ? win.width - win.rim : 0; y: modelData === "bottom" ? win.height - win.rim : 0
+      }
+    }
+    Repeater {
+      model: win.style === "frame" ? [0, 1, 2, 3] : win.style === "hug" ? ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[win.edge] : []
       Corner {
-        required property int index
-        readonly property bool on: win.style === "hug"
-        size: on ? win.c.radius : 0; visible: size > 0
-        Behavior on size { Move { base: 480 } }
-        turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[win.edge][index]
-        x: win.vertical ? (win.far ? win.width - win.t - size : win.t) : index ? win.width - size : 0
-        y: win.vertical ? (index ? win.height - size : 0) : win.far ? win.height - win.t - size : win.t
+        required property int modelData
+        readonly property bool r: modelData === 1 || modelData === 2
+        readonly property bool b: modelData > 1
+        function inset(e) { return win.edge === e ? win.t : win.rim }
+        size: win.c.radius; turn: modelData
+        x: r ? win.width - size - inset("right") : inset("left"); y: b ? win.height - size - inset("bottom") : inset("top")
       }
     }
     Seg { id: seg0; i: 0 }
     Seg { id: seg1; i: 1 }
     Seg { id: seg2; i: 2 }
 
-    // The panel. On an island (and on side bars that widen) it swallows the bar; elsewhere it sits next to it.
+    // Where a flush panel meets the bar, the same curve again, so both read as one shape.
+    component Join: Corner {
+      size: Math.min(24, Theme.radius, (win.vertical || box.side ? box.width : box.height) / 2)
+      visible: win.flush && box.visible && size > 1
+    }
+    Join { x: box.side ? box.x - size : win.vertical ? (win.far ? box.x + box.width - size : box.x) : box.x - size
+      y: box.side ? box.y : win.vertical ? box.y - size : win.far ? box.y + box.height - size : box.y
+      turn: box.side ? 1 : win.vertical ? (win.far ? 2 : 3) : win.far ? 2 : 1 }
+    Join { x: box.side ? box.x - size : win.vertical ? (win.far ? box.x + box.width - size : box.x) : box.x + box.width
+      y: box.side ? box.y + box.height - size : win.vertical ? box.y + box.height : win.far ? box.y + box.height - size : box.y
+      turn: box.side ? 2 : win.vertical ? (win.far ? 1 : 0) : win.far ? 3 : 0 }
+
+    // The panel.
     Rectangle {
       id: box
       property bool snap: false
       property real anchor: 0
+      property int host: 1             // the segment that turns into the panel
       property bool side: false        // quick settings as a full-height sidebar
+      readonly property var home: stage.plan.bg[win.cells ? host : 1]
       readonly property bool attach: !side && win.merges
-      readonly property bool tall: attach && win.vertical && win.style !== "island"
-      readonly property bool bare: content.name === "launcher" && !win.merges      // the launcher draws its own cards
+      readonly property bool tall: attach && win.vertical && !win.cells && win.style !== "island"
+      readonly property bool high: win.cells && !win.vertical && content.name === "controls" && win.c.controls === "sidebar"      // the sidebar, grown out of a piece
+      readonly property bool bare: content.name === "launcher" && !win.merges && !win.flush      // the launcher draws its own cards
       readonly property real w: Math.min(content.implicitWidth, win.width - 16)
-      readonly property real h: Math.min(content.implicitHeight, win.height - 32)
+      readonly property real h: Math.min(content.implicitHeight, win.height - 32 - lead)
       readonly property real lead: attach ? win.t : 0      // room for the bar itself
       function place() {
         if (side) {
-          const g = 8, top = win.edge === "top" ? win.m + win.t + g : g, low = win.edge === "bottom" ? win.m + win.t + g : g
+          const g = win.flush ? 0 : 8, top = win.edge === "top" ? win.m + win.t + g : g + win.rim, low = win.edge === "bottom" ? win.m + win.t + g : g + win.rim
           width = w; height = win.height - top - low
-          x = win.width - w - g - (win.edge === "right" ? win.m + win.t : 0); y = top; radius = Theme.radius
+          x = win.width - w - g - (win.edge === "right" ? win.m + win.t : win.rim); y = top; radius = win.flush ? 0 : Theme.radius
           return
         }
-        const near = win.m + (attach ? 0 : win.t + 8)
-        const W = win.vertical ? w + lead : attach ? Math.max(w, stage.plan.bg[1][1]) : w
-        const H = win.vertical ? (tall ? win.height - 2 * win.m : attach ? Math.max(h, stage.plan.bg[1][1]) : h) : h + lead
-        const along = (size) => attach && !tall ? (win.len - size) / 2 : tall ? win.m : Math.max(8, Math.min(anchor - size / 2, win.len - size - 8))
+        const near = win.m + (attach ? 0 : win.t + (win.flush ? 0 : 8)), own = home[1]
+        const W = win.vertical ? w + lead : attach ? Math.max(w, own) : w
+        const H = win.vertical ? (tall ? win.height - 2 * win.m : attach ? Math.max(h, own) : h) : high ? win.height - 2 * win.m : h + lead
+        const edge = win.flush ? win.m + win.r + 32 : 8
+        const along = (size) => tall ? win.m : !attach ? Math.max(edge, Math.min(anchor - size / 2, win.len - size - edge))
+          : win.cells && host === 0 ? home[0] : win.cells && host === 2 ? home[0] + own - size : Math.max(8, Math.min(home[0] + own / 2 - size / 2, win.len - size - 8))
         width = W; height = H
         x = win.vertical ? (win.far ? win.width - near - W : near) : along(W)
         y = win.vertical ? along(H) : (win.far ? win.height - near - H : near)
         radius = tall && win.flat ? 0 : Theme.radius
       }
+      // Flush panels slide back into the bar's edge.
+      function fold() {
+        if (win.vertical) { if (win.far) x += width; width = 0 } else { if (win.far) y += height; height = 0 }
+        const s = 0.82
+        if (win.vertical) { y += height * (1 - s) / 2; height *= s } else { x += width * (1 - s) / 2; width *= s }
+      }
       function shut() {
-        if (side) x = win.width
-        else if (attach && !tall) { x = seg1.x; y = seg1.y; width = seg1.width; height = seg1.height; radius = win.r }
+        if (side) { x = win.width - (win.edge === "right" ? win.m + win.t : win.rim); if (win.flush) width = 0 }
+        else if (attach && !tall) {
+          const b = home, c = win.far ? win.across - win.m - win.t : win.m
+          x = win.vertical ? c : b[0]; y = win.vertical ? b[0] : c; width = win.vertical ? win.t : b[1]; height = win.vertical ? b[1] : win.t; radius = win.r
+        }
         else if (tall) { width = win.t; if (win.far) x = win.width - win.m - win.t }
+        else if (win.flush) fold()
         else { const s = 0.94; x += width * (1 - s) / 2; y += win.vertical ? height * (1 - s) / 2 : win.far ? height * (1 - s) : 0; width *= s; height *= s }
       }
+      // A flush panel is square where it touches the bar.
+      readonly property var square: !win.flush || side ? [] : ({ top: [0, 1], bottom: [2, 3], left: [0, 3], right: [1, 2] })[win.edge]
+      topLeftRadius: square.includes(0) ? 0 : radius; topRightRadius: square.includes(1) ? 0 : radius
+      bottomRightRadius: square.includes(2) ? 0 : radius; bottomLeftRadius: square.includes(3) ? 0 : radius
       onWChanged: if (win.panel) place()
       onHChanged: if (win.panel) place()
       onLeadChanged: if (win.panel) place()
+      onHomeChanged: if (win.panel && attach) place()
       color: bare ? "transparent" : Theme.bg
-      border.width: Cfg.o.look.border && !attach && !bare ? 1 : 0; border.color: Theme.faint
+      border.width: Cfg.o.look.border && !attach && !bare && !win.flush ? 1 : 0; border.color: Theme.faint
       clip: true
       opacity: win.panel ? 1 : 0
       visible: opacity > 0
-      Behavior on opacity { NumberAnimation { duration: Theme.ms(win.panel ? 60 : 260); easing.type: Easing.InQuad } }
+      Behavior on opacity { NumberAnimation { duration: Theme.ms(win.panel ? 60 : win.flush ? 420 : 300); easing.type: Easing.InQuint } }
       Behavior on x { enabled: !box.snap; Move { base: 440 } }
       Behavior on y { enabled: !box.snap; Move { base: 440 } }
       Behavior on width { enabled: !box.snap; Move { base: 440 } }
@@ -207,8 +300,8 @@ PanelWindow {
       PanelContent {
         id: content
         bar: win
-        width: box.attach && !win.vertical ? Math.max(box.w, stage.plan.bg[1][1]) : box.w     // use the whole island
-        height: box.tall || box.side ? box.height : box.h
+        width: box.attach && !win.vertical ? Math.max(box.w, box.home[1]) : box.w     // use the whole island
+        height: box.tall || box.side ? box.height : box.high ? win.height - 2 * win.m - box.lead : box.h
         x: win.vertical ? (win.far ? 0 : box.lead) : (box.width - width) / 2
         y: win.vertical ? (box.height - height) / 2 : win.far ? 0 : box.lead
         opacity: win.panel ? 1 : 0
@@ -241,6 +334,13 @@ PanelWindow {
         spacing: 4
         Repeater { model: mods.names; Mod { required property string modelData; name: modelData; bar: win } }
       }
+    }
+    // Files dragged over the bar land on the shelf.
+    DropArea {
+      x: win.vertical ? seg0.x : 0; y: win.vertical ? 0 : seg0.y; width: win.vertical ? win.t : win.width; height: win.vertical ? win.height : win.t
+      enabled: Cfg.o.bar.shelf; keys: ["text/uri-list"]
+      onEntered: if (win.panel !== "shelf" && !Shelf.lifting) { win.soft = true; win.open("shelf", null) }
+      onDropped: (d) => { Shelf.take(d.urls); d.accept(Qt.CopyAction) }
     }
     Mods { id: row0; i: 0; names: win.c.start }
     Mods { id: row1; i: 1; names: win.c.center }

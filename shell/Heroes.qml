@@ -11,7 +11,7 @@ import "Schema.js" as Schema
 // The custom block at the top of a settings page.
 Item {
   id: root
-  readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keybinds, fonts, themes, wallpaper, login, bar, dock, power, about })
+  readonly property var parts: ({ network, bluetooth, displays, sound, pointer, keybinds, fonts, themes, wallpaper, login, bar, dock, power, about, desktop, looks })
   component Head: Txt { Layout.topMargin: 12; Layout.leftMargin: 6; step: -1; weight: Font.Bold; color: Theme.accent }
 
   Component {
@@ -244,6 +244,29 @@ Item {
           }
         }
       }
+      Head { text: "Equaliser" }
+      Card {
+        Line { title: "Equaliser"; hint: "Uses EasyEffects"; icon: "equalizer"; Toggle { on: Cfg.o.eq.on; onToggled: Cfg.toggle("eq.on") } }
+        Item {
+          visible: Cfg.o.eq.on; Layout.fillWidth: true; implicitHeight: 270
+          Rectangle { anchors.fill: parent; color: Theme.card; radius: 5 }
+          Row { id: es; x: 16; y: 14; spacing: 6; Repeater { model: Eq.sets; Btn { required property var modelData; h: 36; on: JSON.stringify(Eq.bands) === JSON.stringify(modelData[1]); text: modelData[0]; onClicked: Cfg.set("eq.bands", modelData[1]) } } }
+          Row {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
+            Repeater {
+              model: 10
+              Column {
+                id: bd
+                required property int index
+                width: parent.width / 10; spacing: 4
+                Txt { anchors.horizontalCenter: parent.horizontalCenter; text: (Eq.bands[bd.index] > 0 ? "+" : "") + Eq.bands[bd.index]; step: -3; color: Theme.dim }
+                Item { width: parent.width; height: 140; Slide { anchors.centerIn: parent; width: 140; rotation: -90; from: -12; to: 12; step: 1; value: Eq.bands[bd.index]; onMoved: (v) => Eq.band(bd.index, v) } }
+                Txt { anchors.horizontalCenter: parent.horizontalCenter; text: Eq.hz[bd.index] >= 1000 ? Eq.hz[bd.index] / 1000 + "k" : Eq.hz[bd.index]; step: -3 }
+              }
+            }
+          }
+        }
+      }
     }
   }
 
@@ -347,6 +370,41 @@ Item {
   }
 
   Component {
+    id: desktop
+    ColumnLayout {
+      spacing: 10
+      Card { Line { title: "Arrange"; hint: "Or right click the wallpaper"; icon: "drag_pan"; Btn { on: Desk.edit; icon: Desk.edit ? "check" : "edit"; text: Desk.edit ? "Done" : "Arrange widgets"; onClicked: Desk.edit = !Desk.edit } } }
+      Head { text: "Add a widget" }
+      Flow { Layout.fillWidth: true; spacing: 8; Repeater { model: Desk.kinds; Btn { required property var modelData; h: 44; icon: modelData[2]; text: modelData[1]; onClicked: { Desk.add(modelData[0]); Desk.edit = true } } } }
+    }
+  }
+
+  Component {
+    id: looks
+    ColumnLayout {
+      id: lk
+      spacing: 10
+      property string sure: ""
+      Component.onCompleted: Presets.scan()
+      Card { Line { title: "Save the look you have now"; hint: "Shape, colours, fonts, widgets and windows. Nothing personal goes in"; icon: "add"; Field { id: nm; hint: "Name"; implicitWidth: 180; input.Keys.onReturnPressed: sv.clicked() } Btn { id: sv; h: 40; on: true; text: "Save"; enabled: Presets.clean(nm.text) !== ""; onClicked: { Presets.save(nm.text); nm.text = "" } } } }
+      Head { visible: Presets.names.length > 0; text: "Yours" }
+      Card {
+        visible: Presets.names.length > 0
+        Repeater {
+          model: Presets.names
+          Line {
+            required property string modelData
+            title: modelData; icon: "style"
+            Btn { h: 36; flat: true; danger: lk.sure === modelData; text: lk.sure === modelData ? "Really delete" : "Delete"; onClicked: { if (lk.sure === modelData) Presets.drop(modelData); else lk.sure = modelData } }
+            Btn { h: 36; text: "Use"; onClicked: Presets.use(modelData) }
+          }
+        }
+      }
+      Btn { icon: "folder_open"; text: "Open the folder to share or add looks"; onClicked: Sys.sh("xdg-open " + Sys.q(Presets.dir)) }
+    }
+  }
+
+  Component {
     id: wallpaper
     ColumnLayout {
       id: wp
@@ -367,7 +425,8 @@ Item {
           ClippingRectangle {
             anchors { fill: parent; margins: 4 }
             radius: Theme.inner; color: Theme.ctl; border.width: im.here ? 3 : 0; border.color: Theme.accent
-            Image { anchors.fill: parent; source: "file://" + im.modelData; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 480; scale: im.here || wm.containsMouse ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutCubic } } }
+            Column { visible: Walls.isVideo(im.modelData); anchors.centerIn: parent; spacing: 6; Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "movie"; on: true; size: 34; color: Theme.accent } Txt { width: im.width - 40; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: im.modelData.split("/").pop(); step: -2 } }
+            Image { anchors.fill: parent; source: Walls.isVideo(im.modelData) ? "" : "file://" + im.modelData; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 480; scale: im.here || wm.containsMouse ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutCubic } } }
           }
           MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Cfg.set("wall.path", im.modelData) }
         }
@@ -398,7 +457,7 @@ Item {
       // Miniatures of each shape on the chosen edge.
       GridLayout {
         Layout.fillWidth: true
-        columns: 5; columnSpacing: 8; uniformCellWidths: true
+        columns: 4; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
         Repeater {
           model: Schema.BAR_STYLES
           Rectangle {
@@ -413,16 +472,17 @@ Item {
               id: mini
               x: 16; y: 16; width: parent.width - 32; height: 78; radius: 8; color: Theme.ctl; clip: true
               Repeater {
-                model: sh.modelData[0] === "hug" ? 2 : 0
+                model: sh.modelData[0] === "hug" || sh.modelData[0] === "frame" ? 2 : 0
                 Corner { required property int index; size: 12; color: sh.here ? Theme.accent : Theme.dim; turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[sh.e][index]
                   x: sh.v ? (sh.e === "left" ? 11 : mini.width - 23) : index ? mini.width - 12 : 0; y: sh.v ? (index ? mini.height - 12 : 0) : sh.e === "top" ? 11 : mini.height - 23 }
               }
+              Rectangle { visible: sh.modelData[0] === "frame"; anchors.fill: parent; radius: 8; color: "transparent"; border.width: 5; border.color: sh.here ? Theme.accent : Theme.dim }
               Repeater {
-                model: ({ hug: [[0, 1]], full: [[0, 1]], floating: [[0.04, 0.92]], split: [[0.04, 0.22], [0.4, 0.2], [0.74, 0.22]], island: [[0.27, 0.46]] })[sh.modelData[0]]
+                model: ({ live: [[0.04, 0.2], [0.36, 0.28], [0.76, 0.2]], frame: [[0, 1]], hug: [[0, 1]], full: [[0, 1]], floating: [[0.04, 0.92]], split: [[0.04, 0.22], [0.4, 0.2], [0.74, 0.22]], island: [[0.27, 0.46]] })[sh.modelData[0]]
                 Rectangle {
                   required property var modelData
                   readonly property int t: 11
-                  readonly property int g: sh.modelData[0] === "full" || sh.modelData[0] === "hug" ? 0 : 4
+                  readonly property int g: ["full", "hug", "frame"].includes(sh.modelData[0]) ? 0 : 4
                   color: sh.here ? Theme.accent : Theme.dim; radius: g ? t / 2 : 0
                   width: sh.v ? t : mini.width * modelData[1]; height: sh.v ? mini.height * modelData[1] : t
                   x: sh.v ? (sh.e === "left" ? g : mini.width - t - g) : mini.width * modelData[0]

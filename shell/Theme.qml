@@ -105,6 +105,6 @@ Singleton {
       ? [s(0.18, 0.012), s(0.235, 0.016), s(0.315, 0.024), s(0.6, 0.03), s(0.93, 0.01), s(0.79, 0.02), s(0.82, 0.095), lch(0.82, 0.12, 1.2), lch(0.78, 0.13, 0.4)]
       : [s(0.975, 0.008), s(0.935, 0.014), s(0.875, 0.024), s(0.6, 0.03), s(0.24, 0.02), s(0.43, 0.03), s(0.47, 0.12), lch(0.52, 0.12, 1.1), lch(0.5, 0.18, 0.45)]
   }
-  ColorQuantizer { id: quant; depth: 4; rescaleSize: 96; source: root.source === "wallpaper" && Cfg.o.wall.path ? "file://" + Cfg.o.wall.path : "" }
+  ColorQuantizer { id: quant; depth: 4; rescaleSize: 96; source: root.source === "wallpaper" && Walls.still ? "file://" + Walls.still : "" }
   SystemClock { id: clock; precision: SystemClock.Hours }
 }

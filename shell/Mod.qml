@@ -21,7 +21,7 @@ Item {
   readonly property int t: Cfg.o.bar.size
   readonly property int cell: Math.min(t - 10, 44)   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
-  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command })
+  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command, island, shelf, mirror, ai })
   readonly property bool flat: Cfg.o.bar.style === "full" || Cfg.o.bar.style === "hug"
   readonly property bool vivid: Cfg.o.look.colorful
   readonly property bool shown: ld.item?.shown ?? true
@@ -290,6 +290,20 @@ Item {
       Txt { visible: !root.vertical && text; text: cp.out; width: Math.min(implicitWidth, 240); step: -1; weight: Font.Medium; color: cp.ink }
     }
   }
+
+  // The live island. It belongs in the middle of the "Live" bar, but works in any.
+  Component { id: island; Island { bar: root.bar; cell: root.cell } }
+  Component {
+    id: shelf
+    Pill {
+      id: sf
+      panel: "shelf"; shown: Shelf.count > 0 || root.bar.panel === "shelf"; spacing: root.vertical ? 0 : 6; fill: root.vivid ? Theme.primaryC : Theme.card; rest: root.vivid ? Theme.primaryInk : Theme.fg
+      Icon { name: "inventory_2"; on: Shelf.count > 0; size: root.ic - 2; color: sf.ink }
+      Txt { text: Shelf.count; step: -1; weight: Font.Bold; color: sf.ink }
+    }
+  }
+  Component { id: mirror; Pill { id: mp; panel: "mirror"; pad: 0; Icon { name: "photo_camera_front"; size: root.ic; color: mp.ink } } }
+  Component { id: ai; Pill { id: aip; panel: "ai"; pad: 0; Icon { name: "auto_awesome"; size: root.ic; color: aip.ink } } }
 
   // Small tools. Add your own: [icon, what it does].
   Component {

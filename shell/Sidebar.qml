@@ -55,23 +55,9 @@ Item {
     }
     Box {
       Layout.fillHeight: true; Layout.minimumHeight: 60
-      ListView {
-        id: list
-        anchors { fill: parent; margins: 8; bottomMargin: 52 }
-        clip: true; spacing: 3; boundsBehavior: Flickable.StopAtBounds
-        model: ScriptModel { values: Notifs.all.slice().reverse() }
-        delegate: Notif {
-          required property var modelData
-          required property int index
-          n: modelData; width: ListView.view.width; color: critical ? Theme.badC : Theme.high
-          topLeftRadius: index === 0 ? 16 : 5; topRightRadius: topLeftRadius
-          bottomLeftRadius: index === ListView.view.count - 1 ? 16 : 5; bottomRightRadius: bottomLeftRadius
-        }
-        remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(160) } }
-        displaced: Transition { Move { property: "y"; base: 280 } }
-      }
+      NotifList { id: list; past: tools.past; anchors { fill: parent; margins: 8; bottomMargin: 52 } }
       Column {
-        visible: !Notifs.count && parent.height > 170
+        visible: !list.count && parent.height > 170
         anchors { centerIn: parent; verticalCenterOffset: -20 }
         spacing: 10
         MShape { anchors.horizontalCenter: parent.horizontalCenter; size: 84; color: Theme.high; Icon { anchors.centerIn: parent; name: "notifications_active"; size: 40; color: Theme.dim } }
@@ -80,14 +66,16 @@ Item {
       RowLayout {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; leftMargin: 16 }
         spacing: 3
-        Txt { Layout.fillWidth: true; text: Notifs.count === 1 ? "1 notification" : Notifs.count + " notifications"; step: -1; color: Theme.dim }
-        Btn { h: 36; on: Cfg.o.notif.dnd; icon: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; text: "Quiet"; onClicked: Cfg.toggle("notif.dnd") }
-        Btn { h: 36; icon: "clear_all"; text: "Clear"; enabled: Notifs.count > 0; onClicked: Notifs.clear() }
+        Txt { Layout.fillWidth: true; text: tools.past ? "Earlier" : Notifs.count === 1 ? "1 notification" : Notifs.count + " notifications"; step: -1; color: Theme.dim }
+        Btn { h: 36; on: tools.past; icon: "history"; Accessible.name: "Earlier notifications"; onClicked: tools.past = !tools.past }
+        Btn { h: 36; on: Cfg.o.notif.dnd; icon: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; Accessible.name: "Quiet"; onClicked: Cfg.toggle("notif.dnd") }
+        Btn { h: 36; icon: "clear_all"; text: "Clear"; enabled: list.count > 0; onClicked: tools.past ? Notifs.forget() : Notifs.clear() }
       }
     }
     Box {
       id: tools
       property string tab: "calendar"
+      property bool past: false
       implicitHeight: 316
       RowLayout {
         anchors { fill: parent; margins: 10 }

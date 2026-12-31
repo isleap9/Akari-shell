@@ -12,6 +12,8 @@ Singleton {
   id: root
   readonly property var o: Cfg.o
   function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
+  // What song is this? Records eight seconds of what the PC plays and asks Shazam through songrec.
+  function listen() { sh("command -v songrec >/dev/null || { notify-send -a Capture 'Install songrec to find songs'; exit; }; notify-send -a Capture 'Listening…'; f=$(mktemp --suffix=.wav); timeout 8 pw-record -P '{ stream.capture.sink=true }' \"$f\"; r=$(songrec audio-file-to-recognized-song \"$f\"); rm -f \"$f\"; s=$(printf %s \"$r\" | jq -r '.track | select(.) | .title + \" by \" + .subtitle'); [ -n \"$s\" ] && notify-send -a Capture \"$s\" || notify-send -a Capture 'No match for that song'") }
   // Drag over something on screen: its text, or what its QR code says, goes to the clipboard.
   function grab(what) {
     const tool = what === "code" ? "zbarimg" : "tesseract", read = what === "code" ? "zbarimg -q --raw -" : "tesseract - - -l " + q(Cfg.o.record.lang) + " 2>/dev/null"
@@ -71,12 +73,13 @@ Singleton {
   function nodeName(n) { return n ? n.description || n.nickname || n.name : "" }
 
   // ---- load ----
+  property bool watch: false      // someone besides the bar wants these numbers
   property real cpu: 0
   property real mem: 0
   property var last: [0, 0]
   Timer {
     interval: 2000; repeat: true; triggeredOnStart: true
-    running: o.bar.start.concat(o.bar.center, o.bar.end).includes("stats")
+    running: root.watch || o.bar.start.concat(o.bar.center, o.bar.end).includes("stats")
     onTriggered: { stat.reload(); info.reload() }
   }
   FileView { id: stat; path: "/proc/stat"; onLoaded: {
@@ -104,11 +107,14 @@ Singleton {
   // ---- idle and lock ----
   property bool awake: false
   Process { id: idle; running: Cfg.ready && !root.awake && idleFile.done; command: ["hypridle", "-c", Cfg.dir + "/hypridle.conf"] }
-  function lock() { sh("pidof hyprlock || hyprlock -c " + q(Cfg.dir + "/hyprlock.conf")) }
+  property bool locked: false           // the shell's own lock screen is up (Lock.qml)
+  property bool canLock: false          // it loaded, so it can be used
+  readonly property string hyprlock: "pidof hyprlock || hyprlock -c " + q(Cfg.dir + "/hyprlock.conf")
+  function lock() { if (canLock && o.lock.app === "shell") locked = true; else sh(hyprlock) }
   FileView { id: idleFile; property bool done: false; printErrors: false; onSaved: { idle.running = false; done = true; idle.running = Qt.binding(() => Cfg.ready && !root.awake) } }
   FileView { id: lockFile; printErrors: false }
   function writeIdle() {
-    const i = o.idle, L = "pidof hyprlock || hyprlock -c " + Cfg.dir + "/hyprlock.conf"
+    const i = o.idle, L = "qs -c akari ipc call shell lock || pidof hyprlock || hyprlock -c " + Cfg.dir + "/hyprlock.conf"
     let t = "general {\n  lock_cmd = " + L + "\n  before_sleep_cmd = loginctl lock-session\n}\n"
     const rule = (min, on, off) => { if (min) t += "listener {\n  timeout = " + min * 60 + "\n  on-timeout = " + on + "\n" + (off ? "  on-resume = " + off + "\n" : "") + "}\n" }
     rule(i.lock, "loginctl lock-session")
@@ -120,7 +126,7 @@ Singleton {
   function writeLock() {
     const c = (x) => "rgb(" + hex(x) + ")"
     lockFile.path = Cfg.dir + "/hyprlock.conf"
-    lockFile.setText("background {\n  path = " + (o.wall.path || "screenshot") + "\n  blur_passes = 3\n  blur_size = 6\n  brightness = 0.6\n}\n"
+    lockFile.setText("background {\n  path = " + (Walls.still || "screenshot") + "\n  blur_passes = 3\n  blur_size = 6\n  brightness = 0.6\n}\n"
       + "label {\n  text = $TIME\n  color = " + c(Theme.p[4]) + "\n  font_size = 110\n  font_family = " + o.fonts.ui + " Bold\n  position = 0, 160\n  halign = center\n  valign = center\n}\n"
       + "input-field {\n  size = 320, 56\n  rounding = -1\n  outline_thickness = 2\n  outer_color = " + c(Theme.p[6]) + "\n  inner_color = " + c(Theme.p[0]) + "\n  font_color = " + c(Theme.p[4]) + "\n  placeholder_text = Password\n  position = 0, -40\n  halign = center\n  valign = center\n}\n")
   }
@@ -134,8 +140,8 @@ Singleton {
   FileView { id: loginFile; printErrors: false; onSaved: root.sh("chmod 644 " + root.loginDir + "/login.conf") }
   function writeLogin() {
     if (!login || !Cfg.ready) return
-    const p = Theme.p, l = o.login, pic = l.wall && o.wall.path, s = (v) => "\"" + String(v).replace(/[\\"\n]/g, "") + "\""
-    if (pic) sh("install -m644 " + q(o.wall.path) + " " + loginDir + "/wallpaper.new && mv " + loginDir + "/wallpaper.new " + loginDir + "/wallpaper")
+    const p = Theme.p, l = o.login, pic = l.wall && Walls.still, s = (v) => "\"" + String(v).replace(/[\\"\n]/g, "") + "\""
+    if (pic) sh("install -m644 " + q(Walls.still) + " " + loginDir + "/wallpaper.new && mv " + loginDir + "/wallpaper.new " + loginDir + "/wallpaper")
     loginFile.path = loginDir + "/login.conf"
     loginFile.setText("[General]\n" + [["background", pic ? "file://" + loginDir + "/wallpaper" : ""], ["blur", l.blur], ["dim", l.dim], ["greeting", l.greeting], ["clock", o.bar.clock.replace(":ss", "")],
       ["font", o.fonts.ui], ["radius", o.look.radius], ["bg", p[0]], ["card", p[1]], ["ctl", p[2]], ["fg", p[4]], ["dimText", p[5]], ["accent", p[6]], ["ink", Theme.preset && !Theme.dark ? "#ffffff" : p[0]], ["bad", p[8]]].map((x) => x[0] + "=" + s(x[1])).join("\n") + "\n")
@@ -181,7 +187,7 @@ Singleton {
     touchpad = { tap_to_click = ${t.tap}, natural_scroll = ${t.natural}, disable_while_typing = ${t.typing} },
   },
   cursor = { hide_on_key_press = ${o.pointer.hideTyping}, inactive_timeout = ${o.pointer.hideAfter} },
-  misc = { vrr = ${o.displays.vrr}, disable_hyprland_logo = true, disable_splash_rendering = true, font_family = ${J(o.fonts.ui)} },
+  misc = { vrr = ${o.displays.vrr}, disable_hyprland_logo = true, disable_splash_rendering = true, allow_session_lock_restore = true, font_family = ${J(o.fonts.ui)} },
 })`)
     if (t.swipe) add("hl.gesture({ fingers = " + t.swipe + ", direction = \"horizontal\", action = \"workspace\" })")
     const speed = { spring: 1, smooth: 1.3, snappy: 0.6 }[w.anim] || 1, S = (n) => (n * speed).toFixed(1)
@@ -296,6 +302,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   Timer { id: fontsT; interval: 500; onTriggered: { root.writeFonts(); root.writeApps(); root.writeLock() } }
   Timer { id: pointT; interval: 300; onTriggered: root.writePointer() }
   Timer { id: idleT; interval: 500; onTriggered: root.writeIdle() }
+  Connections { target: Walls; function onStillChanged() { root.writeLock(); loginT.restart() } }
   Connections {
     target: Cfg
     function onReadyChanged() { hypr.restart(); idleT.restart(); paint.restart(); root.refreshMonitors() }

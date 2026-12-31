@@ -13,7 +13,7 @@ Item {
   required property var bar
   property string name
   property real rise: 0
-  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray })
+  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, notice, shelf, mirror, ai })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -56,6 +56,24 @@ Item {
   }
 
   Component { id: calendar; Dash { bar: root.bar } }        // called calendar so existing shortcuts keep working
+  Component { id: shelf; ShelfPanel { bar: root.bar } }
+  Component { id: ai; Chat { bar: root.bar } }
+  Component { id: mirror; Item { implicitWidth: 560; implicitHeight: 420; ClippingRectangle { anchors { fill: parent; margins: 14 } radius: 26; color: Theme.card; Loader { anchors.fill: parent; source: "Mirror.qml" } } } }
+  // A notification on the live island.
+  Component {
+    id: notice
+    Item {
+      id: nt
+      readonly property var n: Notifs.popups[0] ?? null
+      property var kept: n                 // so it doesn't blank out while closing
+      onNChanged: if (n) kept = n
+      implicitWidth: Cfg.o.notif.width + 40; implicitHeight: card.implicitHeight + 8
+      Notif { id: card; x: 6; width: parent.width - 12; n: nt.kept; popup: true; color: "transparent"; onClosed: Notifs.hide(nt.kept) }
+      Txt { visible: Notifs.popups.length > 1; anchors { right: parent.right; bottom: parent.bottom; margins: 16 } text: (Notifs.popups.length - 1) + " more"; step: -3; weight: Font.Bold; color: Theme.dim }
+      HoverHandler { id: hov }
+      Timer { running: !!nt.n && !hov.hovered && !card.critical; interval: Cfg.o.notif.time * 1000; onTriggered: Notifs.hide(nt.n) }
+    }
+  }
   Component { id: keys; Binds { bar: root.bar } }
 
   Component {
@@ -150,7 +168,7 @@ Item {
       function run(a) { Sys.sh("sleep 0.6; " + Schema.ACTIONS.find((x) => x.a === a).cmd) }      // after the panel has closed
       items: [["screenshot_region", "Area", () => run("shotArea")], ["select_window", "Window", () => run("shotWindow")],
         ["screenshot_monitor", "Screen", () => run("shotScreen")], ["colorize", "Colour", () => run("colorPick")],
-        ["text_fields", "Text", () => Sys.grab("text")], ["qr_code_scanner", "QR code", () => Sys.grab("code")]].concat(Recorder.on ? [["stop_circle", "Stop", () => Recorder.stop(), true]]
+        ["text_fields", "Text", () => Sys.grab("text")], ["qr_code_scanner", "QR code", () => Sys.grab("code")], ["music_cast", "Song", () => Sys.listen()]].concat(Recorder.on ? [["stop_circle", "Stop", () => Recorder.stop(), true]]
         : [["videocam", "Record", () => Recorder.start(false, root.bar.screen.name)], ["crop_free", "Record area", () => Recorder.start(true)]])
     }
   }
