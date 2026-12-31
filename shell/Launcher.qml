@@ -39,6 +39,7 @@ Item {
 
   // ---- groups ----
   property string group: ""
+  property bool alt: false
   readonly property var groups: [["", "All", []], ["games", "Games", ["Game"]], ["web", "Internet", ["Network"]], ["code", "Code", ["Development"]], ["media", "Media", ["AudioVideo", "Audio", "Video", "Graphics"]], ["office", "Office", ["Office"]], ["system", "System", ["System", "Settings", "Utility"]]]
     .filter((g) => !g[0] || all.some((a) => a.categories.some((x) => g[2].includes(x))))
   readonly property var shownApps: { const g = c.groups ? groups.find((x) => x[0] === group) : null; return g && g[0] ? all.filter((a) => a.categories.some((x) => g[2].includes(x))) : all }
@@ -52,6 +53,28 @@ Item {
     appList.positionViewAtIndex(i, ListView.Contain)
   }
   function resetApps() { grid.currentIndex = 0; appList.currentIndex = 0 }
+  function move(by) {
+    if (listing) {
+      if (!results.length) return
+      list.currentIndex = Math.max(0, Math.min(results.length - 1, list.currentIndex + by))
+      list.positionViewAtIndex(list.currentIndex, ListView.Contain)
+    } else if (kind === "emoji") {
+      if (!results.length) return
+      if (by > 0) faces.moveCurrentIndexDown(); else faces.moveCurrentIndexUp()
+      faces.positionViewAtIndex(faces.currentIndex, GridView.Contain)
+    } else if (listStyle) stepApp(by)
+    else {
+      if (!shownApps.length) return
+      if (by > 0) grid.moveCurrentIndexDown(); else grid.moveCurrentIndexUp()
+      grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
+    }
+  }
+  function pick(i) {
+    if (listing) { if (i >= results.length) return; list.currentIndex = i; go() }
+    else if (kind === "emoji") { if (i >= results.length) return; faces.currentIndex = i; go() }
+    else if (listStyle) { if (i >= shownApps.length) return; appList.currentIndex = i; go() }
+    else { if (i >= shownApps.length) return; grid.currentIndex = i; go() }
+  }
 
   readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay && !(c.hidden ?? []).includes(a.id)).sort((a, b) => {
     if (c.dockFirst) { const p = (x) => Cfg.o.dock.pinned.includes(x.id) ? 0 : 1, d = p(a) - p(b); if (d) return d }
@@ -174,6 +197,16 @@ Item {
     Component.onCompleted: { text = root.q; input.forceActiveFocus() }
     onEdited: (t) => { root.q = t; list.currentIndex = 0; faces.currentIndex = 0 }
     readonly property var area: root.kind === "emoji" ? faces : grid
+    input.onActiveFocusChanged: if (!input.activeFocus) root.alt = false
+    input.Keys.onPressed: (e) => {
+      const a = (e.modifiers & Qt.AltModifier) !== 0, c = (e.modifiers & Qt.ControlModifier) !== 0
+      if (e.key === Qt.Key_Alt || e.key === Qt.Key_AltGr || a) root.alt = true
+      else root.alt = false
+      if (a && e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { root.pick(e.key - Qt.Key_1); e.accepted = true; return }
+      if (c && (e.key === Qt.Key_J || e.key === Qt.Key_N)) { root.move(1); e.accepted = true; return }
+      if (c && (e.key === Qt.Key_K || e.key === Qt.Key_P)) { root.move(-1); e.accepted = true; return }
+    }
+    input.Keys.onReleased: (e) => { if (e.key === Qt.Key_Alt || e.key === Qt.Key_AltGr) root.alt = false }
     input.Keys.onDownPressed: root.listing ? list.incrementCurrentIndex() : root.kind === "emoji" ? faces.moveCurrentIndexDown() : root.listStyle ? root.stepApp(1) : grid.moveCurrentIndexDown()
     input.Keys.onUpPressed: root.listing ? list.decrementCurrentIndex() : root.kind === "emoji" ? faces.moveCurrentIndexUp() : root.listStyle ? root.stepApp(-1) : grid.moveCurrentIndexUp()
     input.Keys.onLeftPressed: (e) => { if (root.listing || (root.listStyle && root.kind !== "emoji")) e.accepted = false; else area.moveCurrentIndexLeft() }
@@ -240,6 +273,7 @@ Item {
       AppIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 15; size: root.c.size; icon: app.modelData.icon; scale: am.pressed ? 0.88 : app.here ? 1.08 : 1; Behavior on scale { Move { base: 260 } } }
       Txt { visible: root.c.names; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4; bottomMargin: 6 } horizontalAlignment: Text.AlignHCenter; text: app.modelData.name; step: -2; weight: app.here ? Font.Bold : Font.Normal }
       Icon { visible: root.pinned(app.modelData) && am.containsMouse; name: "keep"; on: true; size: 14; color: Theme.dim; anchors { right: parent.right; top: parent.top; margins: 10 } }
+      KeyNum { visible: root.alt && app.index < 9; n: app.index + 1; anchors { top: parent.top; left: parent.left; topMargin: 6; leftMargin: 6 } z: 2 }
       MouseArea {
         id: am
         anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor
@@ -272,6 +306,7 @@ Item {
         anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 12 }
         width: root.c.size; height: root.c.size
         AppIcon { anchors.centerIn: parent; size: root.c.size; icon: appRow.modelData.icon; scale: rowMa.pressed ? 0.88 : appRow.here ? 1.06 : 1; Behavior on scale { Move { base: 260 } } }
+        KeyNum { visible: root.alt && appRow.index < 9; n: appRow.index + 1; anchors { left: parent.left; top: parent.top; leftMargin: -7; topMargin: -7 } z: 2 }
       }
       Column {
         anchors { left: rowLead.right; right: keep.left; leftMargin: 14; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -306,6 +341,7 @@ Item {
       width: faces.cellWidth; height: faces.cellHeight
       Text { anchors.centerIn: parent; text: face.modelData.emoji ?? ""; font.pixelSize: 28 }
       Txt { visible: !face.modelData.emoji; x: 8; anchors.verticalCenter: parent.verticalCenter; text: face.modelData.name; color: Theme.dim; width: faces.width - 16 }
+      KeyNum { visible: root.alt && face.index < 9; n: face.index + 1; anchors { left: parent.left; top: parent.top; leftMargin: 2; topMargin: 2 } z: 2 }
       MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: faces.currentIndex = face.index; onClicked: root.run(face.modelData) }
     }
   }
@@ -340,6 +376,7 @@ Item {
           Txt { width: parent.width; visible: text; text: row.modelData.sub ?? ""; step: -3; color: Theme.dim }
         }
         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: list.currentIndex = row.index; onClicked: root.run(row.modelData) }
+        KeyNum { visible: root.alt && row.index < 9; n: row.index + 1; anchors { left: parent.left; top: parent.top; leftMargin: 2; topMargin: 2 } z: 2 }
       }
     }
     Rectangle {
