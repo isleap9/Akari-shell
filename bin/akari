@@ -239,12 +239,13 @@ declare -A panel_help=(
   [sound]="Sound levels"
   [battery]="Battery"
   [layout]="Keyboard layout"
+  [locks]="Caps lock and Num lock"
   [window]="Window info"
   [levels]="Brightness and volume"
   [notices]="Notifications drawer"
   [tools]="Quick tools"
 )
-panel_order=(launcher controls calendar media session overview capture keys shelf mirror ai net blue sound battery layout window levels notices tools)
+panel_order=(launcher controls calendar media session overview capture keys shelf mirror ai net blue sound battery layout locks window levels notices tools)
 
 cmd_panel() {
   if (($# == 0)); then
@@ -284,11 +285,11 @@ cmd_launcher() {
 }
 
 cmd_dashboard() {
-  if (($# > 1)); then usage_error "usage: akari dashboard [today|perf|media]"; fi
+  if (($# > 1)); then usage_error "usage: akari dashboard [today|perf|media|weather]"; fi
   case ${1:-} in
     "") shell_ipc panel calendar ;;
-    today | perf | media) shell_ipc dash "$1" ;;
-    *) usage_error "usage: akari dashboard [today|perf|media]" ;;
+    today | perf | media | weather) shell_ipc dash "$1" ;;
+    *) usage_error "usage: akari dashboard [today|perf|media|weather]" ;;
   esac
 }
 
@@ -313,53 +314,70 @@ cmd_lock() {
 }
 
 declare -A page_help=(
+  [style]="Wallpaper & style"
+  [wallpapers]="Wallpapers"
+  [colours]="Colours"
+  [fonts]="Fonts"
+  [looks]="Saved looks"
+  [desktop]="Desktop widgets"
   [network]="Network"
-  [bluetooth]="Bluetooth"
+  [bluetooth]="Connected devices"
+  [sound]="Audio"
+  [mixer]="App volumes"
   [displays]="Displays"
-  [sound]="Sound"
+  [input]="Input"
   [pointer]="Mouse and pointer"
   [keyboard]="Keyboard"
   [keybinds]="Keybinds"
-  [fonts]="Fonts"
-  [appearance]="Appearance"
-  [looks]="Saved looks"
-  [wallpaper]="Wallpaper"
-  [desktop]="Desktop widgets"
-  [lock]="Lock screen"
-  [login]="Login screen"
-  [bar]="Bar"
-  [dock]="Dock"
-  [notifications]="Notifications"
-  [windows]="Windows"
   [power]="Power"
+  [lock]="Lock and login"
+  [updates]="Updates"
+  [panels]="Panels"
+  [bar]="Bar"
+  [barSpaces]="Workspaces"
+  [barTitle]="Window title"
+  [barTray]="System tray"
+  [barStatus]="Status icons"
+  [barClock]="Clock"
+  [dock]="Dock"
   [launcher]="App launcher"
-  [apps]="Default apps"
-  [capture]="Capture"
-  [assistant]="Assistant"
-  [weather]="Weather"
-  [date]="Date and time"
+  [windows]="Windows"
+  [apps]="Apps"
+  [services]="Services"
+  [notifications]="Notifications"
+  [region]="Language & region"
   [about]="About"
 )
-page_order=(network bluetooth displays sound pointer keyboard keybinds fonts appearance looks wallpaper desktop lock login bar dock notifications windows power launcher apps capture assistant weather date about)
+page_order=(style wallpapers colours fonts looks desktop network bluetooth sound mixer displays input pointer keyboard keybinds power lock updates panels bar barSpaces barTitle barTray barStatus barClock dock launcher windows apps services notifications region about)
+# Ids from before the pages were regrouped (OLD in Places.js). They still jump to the right page.
+declare -A page_alias=([appearance]=1 [wallpaper]=1 [login]=1 [capture]=1 [assistant]=1 [weather]=1 [date]=1)
 
 cmd_pages() {
   if (($#)); then usage_error "usage: akari pages"; fi
-  need_shell
   local p
   for p in "${page_order[@]}"; do printf '  %-14s %s\n' "$p" "${page_help[$p]}"; done
 }
 
 cmd_settings() {
-  if (($# > 1)); then usage_error "usage: akari settings [page]"; fi
+  if (($# > 1)); then usage_error "usage: akari settings [page|key]"; fi
   if (($# == 0)); then
     shell_ipc settings
     return 0
   fi
   local id=$1
-  if [[ ! $id =~ ^[a-z]+$ ]] || [[ -z ${page_help[$id]:-} ]]; then
-    die "no Settings page called '$id' (run 'akari pages' to list them)"
+  if [[ -n ${page_help[$id]:-} || -n ${page_alias[$id]:-} ]]; then
+    shell_ipc page "$id"
+    return 0
   fi
-  shell_ipc page "$id"
+  if [[ $id =~ ^[a-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$ ]]; then
+    local raw
+    raw=$(shell_ipc get "$id")
+    if [[ $raw != undefined ]]; then
+      shell_ipc page "$id"
+      return 0
+    fi
+  fi
+  die "no Settings page or setting called '$id' (run 'akari pages' for pages, 'akari keys' for settings)"
 }
 
 cmd_tray() {
@@ -667,10 +685,10 @@ PANELS
   panel [name]             Toggle a panel (list them without a name)
   close                    Close the open panel
   launcher [mode]          Open the launcher (clipboard or emoji mode)
-  dashboard [today|perf|media]  Open the dashboard, on a tab
+  dashboard [today|perf|media|weather]  Open the dashboard, on a tab
   controls                 Toggle quick settings
   overview                 Toggle the workspace overview
-  settings [page]          Toggle Settings, or jump to a page
+  settings [page|key]      Toggle Settings, or jump to a page or setting
   pages                    List Settings pages
   tray <id>                Open a tray item's menu
   arrange                  Toggle desktop widget arranging
