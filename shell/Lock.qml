@@ -1,12 +1,13 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Services.Pam
 import Quickshell.Services.UPower
 
-// The shell's own lock screen. The compositor keeps the session covered even if the shell stops.
+// The shell's own lock screen. The login screen (sddm/Main.qml) looks the same: change both. The compositor keeps the session covered even if the shell stops.
 // If this file can't load (Quickshell built without PAM), Sys.lock() uses hyprlock instead.
 Scope {
   id: root
@@ -14,6 +15,8 @@ Scope {
   property string note: ""
   property bool wrong: false
   readonly property bool busy: pam.active
+  property string who: Quickshell.env("USER") ?? ""      // or your real name, if the account has one
+  Process { running: true; command: ["sh", "-c", "getent passwd \"$(id -u)\" | cut -d: -f5 | cut -d, -f1"]; stdout: StdioCollector { onStreamFinished: if (text.trim()) root.who = text.trim() } }
   Component.onCompleted: Sys.canLock = true
   Component.onDestruction: Sys.canLock = false
   function submit() { if (pam.active || !typed) return; note = ""; wrong = false; if (!pam.start()) { note = "Couldn't check the password"; wrong = true } }
@@ -45,6 +48,7 @@ Scope {
         SystemClock { id: now; precision: SystemClock.Minutes }
 
         Column {
+          id: top
           anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * 0.13 + (1 - page.t) * 40 }
           opacity: page.t
           Row {
@@ -67,10 +71,30 @@ Scope {
           }
         }
 
+        // You, as on the dashboard. Left out when the screen is too low for it.
+        Column {
+          id: me
+          visible: page.height >= 700
+          anchors.horizontalCenter: parent.horizontalCenter
+          y: Math.max(page.height * 0.13 + top.height + 24, page.height / 2 - 30); spacing: 14; opacity: page.t
+          Item {
+            anchors.horizontalCenter: parent.horizontalCenter; width: 112; height: 112
+            Form { anchors.fill: parent; kind: "pill"; color: Theme.ctl }
+            Icon { visible: face.status !== Image.Ready; anchors.centerIn: parent; name: "person"; on: true; size: 63; color: Theme.dim }
+            Item { id: cut; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true; Form { anchors.fill: parent; crisp: false; kind: "pill"; color: "black" } }
+            Image { id: face; anchors.fill: parent; visible: false; cache: false; source: Sys.face; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(224, 224); asynchronous: true }
+            MultiEffect { visible: face.status === Image.Ready; anchors.fill: parent; source: face; maskEnabled: true; maskSource: cut; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+          }
+          Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter; width: whoT.implicitWidth + 36; height: whoT.implicitHeight + 16; radius: height / 2; color: Theme.bg
+            Txt { id: whoT; anchors.centerIn: parent; text: root.who; step: 2; weight: Font.Bold }
+          }
+        }
+
         // Password: one Material shape for each letter.
         Rectangle {
           id: field
-          anchors { horizontalCenter: parent.horizontalCenter; top: parent.verticalCenter; topMargin: 90 }
+          anchors { horizontalCenter: parent.horizontalCenter; top: me.visible ? me.bottom : parent.verticalCenter; topMargin: me.visible ? 14 : 90 }
           width: Math.max(300, Math.min(560, dots.implicitWidth + 130)); height: 68; radius: 34; color: root.wrong ? Theme.badC : Theme.bg
           Behavior on width { Move { base: 260 } }
           Behavior on color { ColorAnimation { duration: Theme.ms(200) } }

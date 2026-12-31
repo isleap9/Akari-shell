@@ -4,6 +4,7 @@ Item {
   id: root
   required property var bar
   readonly property var items: [
+    ["lock", "Lock", () => Sys.lock()],
     ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff")],
     [], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")], ["cached", "Restart", () => Sys.sh("systemctl reboot")]]
   readonly property bool flat: bar.pod && !bar.vertical
