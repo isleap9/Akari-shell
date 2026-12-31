@@ -39,7 +39,6 @@ Along {
   Component.onDestruction: if (counted) Locks.users--
 
   Latch { name: "keyboard_capslock"; on: root.c.locks && Locks.caps }
-  Latch { name: "looks_one"; on: root.c.locks && Locks.num }
   Sign { visible: root.c.sound; name: Sys.muted ? "no_sound" : Sys.volume >= 0.5 ? "volume_up" : Sys.volume > 0 ? "volume_down" : "volume_mute"; on: true; Spot { bar: root.bar; to: "sound"; active: root.hovers } }
   Sign { visible: root.c.mic && !!root.mic; name: root.mic && !root.mic.muted && root.mic.volume > 0 ? "mic" : "mic_off"; on: true; Spot { bar: root.bar; to: "sound"; active: root.hovers } }
   Txt { visible: root.c.layout && Sys.layouts.length > 0; text: (Sys.layouts[Sys.layoutNow] ?? "").toLowerCase(); font.family: Cfg.o.fonts.mono; step: -1; color: root.ink; Spot { bar: root.bar; to: "layout"; active: root.hovers } }

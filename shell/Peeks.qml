@@ -85,7 +85,7 @@ Item {
   }
   Component {
     id: locks
-    ColumnLayout { spacing: 8; Say { text: "Caps lock " + (Locks.caps ? "enabled" : "disabled") } Say { text: "Num lock " + (Locks.num ? "enabled" : "disabled") } }
+    Say { text: "Caps lock " + (Locks.caps ? "enabled" : "disabled") }
   }
   // How much of the plans of Claude Code and OpenCode is used.
   Component {

@@ -189,7 +189,7 @@ var PAGES = [
       sw("tray.popouts", "Menus on hover", true, "Show an icon's menu when you point at it") ] },
     { n: "Status icons", rows: [
       sw("status.background", "Background", true, "Draw a pill behind the icons"),
-      sw("status.locks", "Caps lock and num lock", true, "Only while one of them is on"),
+      sw("status.locks", "Caps lock", true, "Only while it is on"),
       sw("status.sound", "Volume", false),
       sw("status.mic", "Microphone", false),
       sw("status.layout", "Keyboard layout", false),
