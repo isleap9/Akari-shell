@@ -27,10 +27,10 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 Start the official [Arch ISO](https://archlinux.org/download) in UEFI mode, with Secure Boot off, connect to the internet, and run:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/isleap9/Akari-shell/main/install.sh)
+bash <(curl -L https://isleap9.github.io/akari)
 ```
 
-It asks for the disk, keyboard, time zone, language, account, encryption and extra apps, shows what it will do, and starts once you type the name of the disk. Then it runs by itself until you restart into the login screen.
+That short link only loads [`install.sh`](install.sh) from this repo. It asks for the disk, keyboard, time zone, language, account, encryption and extra apps, shows what it will do, and starts once you type the name of the disk. Then it runs by itself until you restart into the login screen.
 
 - **Disk:** it uses the free space on a disk and leaves the rest alone, or erases the whole disk. To install beside Windows on one disk, first shrink its partition in Windows' Disk Management and leave at least 30 GB empty.
 - **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
