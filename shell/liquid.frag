@@ -13,6 +13,8 @@ layout(std140, binding = 0) uniform buf {
   vec4 area;       // width and height of the window, the drawers' own corner radius (0 = round_), the island's (0 = a frame)
   vec4 hole;       // the frame's opening, or the island itself: left, top, right, bottom
   vec4 d0; vec4 d1; vec4 d2; vec4 d3; vec4 d4; vec4 d5; vec4 d6; vec4 d7;      // drawers, the same way
+  vec4 lamp;       // the glow's colour and strength
+  vec4 beam;       // distance from the frame's bar: normal x, y, offset (0 = everywhere), and how far the glow reaches
 };
 
 float slab(vec2 p, vec4 r, float rad) {
@@ -61,6 +63,8 @@ void main() {
   float w = max(fwidth(d), 0.0001);
   float body = clamp(0.5 - d / w, 0.0, 1.0);
   float dark = d < 16.0 ? shade * pow(1.0 - clamp(d / 16.0, 0.0, 1.0), 2.0) * (1.0 - body) : 0.0;
+  float far = 1.0 - clamp(d / beam.w, 0.0, 1.0), along = clamp((dot(p, beam.xy) + beam.z) / (beam.w * 3.0), 0.0, 1.0);
+  float shine = min(0.29 - dark, lamp.a * far * far * (1.0 - along) * (1.0 - body));
   float a = color.a * body;
-  fragColor = vec4(color.rgb * a, a + dark) * qt_Opacity;
+  fragColor = vec4(color.rgb * a + lamp.rgb * shine, a + dark + shine) * qt_Opacity;
 }

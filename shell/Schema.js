@@ -90,6 +90,7 @@ var PAGES = [
       sw("look.blur", "Blur behind", true, "Shows when opacity is under 100%"),
       rg("look.gap", "Spacing", 10, 4, 20, " px"),
       pk("look.shape", "Icon shapes", "cookie", [["cookie", "Cookie"], ["clover", "Clover"], ["sunny", "Sunny"], ["burst", "Burst"], ["circle", "Circle"]], "Behind the launcher, album art and notifications"),
+      pk("look.lamp", "Lamplight", "soft", [["off", "Off"], ["soft", "Soft"], ["bright", "Bright"]], "A glow around the bar that brightens when something happens"),
       sw("look.colorful", "Colourful widgets", true, "Off keeps the bar to one accent"),
       sw("look.border", "Thin outline", true, "Around panels and popups"),
       sw("look.ripple", "Ripples", true, "The wave when you press something") ] },

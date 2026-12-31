@@ -16,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
   vec4 line; vec4 glow;                  // outline, and the shadow's colour
   vec4 trim;                             // outline width, shadow reach, how round pieces melt together, 1 = the bar stands upright
   vec4 wall;                             // a line at the edge of the screen the pieces flare out to: normal x, y, offset, 1 = on
+  vec4 lamp; vec4 beam;                  // the glow, as in liquid.frag
 };
 
 float slab(vec2 p, vec4 r, float rad) {
@@ -94,8 +95,10 @@ void main() {
   float body = clamp(0.5 - d / w, 0.0, 1.0);
   float edge = trim.x > 0.0 ? body * clamp(0.5 + (d + trim.x) / w, 0.0, 1.0) * line.a : 0.0;
   float dark = d < trim.y ? shade * pow(1.0 - clamp(d / trim.y, 0.0, 1.0), 2.0) * (1.0 - body) : 0.0;
+  float far = 1.0 - clamp(d / beam.w, 0.0, 1.0), along = clamp((dot(p, beam.xy) + beam.z) / (beam.w * 3.0), 0.0, 1.0);
+  float shine = min(0.29 - dark, lamp.a * far * far * (1.0 - along) * (1.0 - body));
   float a = col.a * body;
   vec4 o = vec4(col.rgb * a, a);
   o = o * (1.0 - edge) + vec4(line.rgb, 1.0) * edge;
-  fragColor = (o + vec4(glow.rgb * dark, dark)) * qt_Opacity;
+  fragColor = (o + vec4(glow.rgb * dark + lamp.rgb * shine, dark + shine)) * qt_Opacity;
 }

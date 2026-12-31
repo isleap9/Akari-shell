@@ -434,8 +434,9 @@ PanelWindow {
     }
     readonly property var drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout]
     Loader { anchors.fill: parent; sourceComponent: win.form ? formed : liquid }
-    Component { id: liquid; Liquid { bar: win; drops: stage.drops } }
-    Component { id: formed; Formed { bar: win; drops: stage.drops } }
+    Lamp { id: lantern; bar: win }
+    Component { id: liquid; Liquid { bar: win; drops: stage.drops; glower: lantern } }
+    Component { id: formed; Formed { bar: win; drops: stage.drops; glower: lantern } }
     // The drawers.
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
     Spill { id: dashboard; bar: win; part: "dashboard"; edge: win.pod ? win.edge : "top"; reach: 854; open: win.panel === "dashboard" }
