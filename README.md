@@ -152,7 +152,7 @@ Inside a session, type `/akari-theme` in Claude Code or `@akari-theme` in OpenCo
 
 ![The login screen](screenshots/login.png)
 
-The installer makes SDDM the login manager, with a theme that follows your colours and wallpaper. Change it in Settings > Login screen, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours and wallpaper to `/var/lib/akari`.
+The installer makes SDDM the login manager, with a theme that looks like the lock screen and follows your colours, wallpaper and picture. Change it in Settings > Login screen, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours, the wallpaper and your picture (`~/.face`) to `/var/lib/akari`.
 
 To go back to another one, for example greetd: `sudo systemctl enable --force greetd`.
 
@@ -172,7 +172,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.local/state/akari/colors.json` | The full Material palette, for your own templates and scripts |
 | `~/.local/share/easyeffects/output/akari.json` | The equaliser, once you turn it on |
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
-| `/var/lib/akari/` | Colours and wallpaper for the login screen |
+| `/var/lib/akari/` | Colours, wallpaper and your picture for the login screen |
 | `~/.config/gtk-3.0/settings.ini` | Dark or light for older GTK apps. They only get the shell's full colours with `adw-gtk-theme` installed |
 | `~/.config/gtk-3.0/akari.css`, `gtk-4.0/akari.css`, `kitty/akari.conf` | App colours, and Thunar's cards and see-through background |
 | `~/.config/gtk-3.0/bookmarks` | Thunar's sidebar. The standard folders are added once, when it is missing or empty |

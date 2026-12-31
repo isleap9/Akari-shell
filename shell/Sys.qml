@@ -125,6 +125,7 @@ Singleton {
   property string face: ""               // ~/.face, or empty when there is none
   FileView { id: faceFile; path: Cfg.home + "/.face"; printErrors: false; onLoaded: { root.face = ""; root.face = "file://" + path } onLoadFailed: root.face = "" }
   function pickFace() { if (!facePick.running) facePick.running = true }
+  onFaceChanged: loginT.restart()
   // An earlier picture is kept as ~/.face.old.
   Process {
     id: facePick
@@ -166,7 +167,7 @@ Singleton {
   }
 
   // ---- login screen (SDDM) ----
-  // SDDM can't read your home folder, so colours and wallpaper are copied to a folder install.sh made for it.
+  // SDDM can't read your home folder, so colours, wallpaper and your picture are copied to a folder install.sh made for it.
   readonly property string loginDir: "/var/lib/akari"
   property bool login: false
   Process { running: true; command: ["test", "-w", root.loginDir]; onExited: (code) => { root.login = code === 0; if (root.login) loginT.restart() } }
@@ -176,9 +177,13 @@ Singleton {
     if (!login || !Cfg.ready) return
     const p = Theme.p, l = o.login, pic = l.wall && Walls.still, s = (v) => "\"" + String(v).replace(/[\\"\n]/g, "") + "\""
     if (pic) sh("install -m644 " + q(Walls.still) + " " + loginDir + "/wallpaper.new && mv " + loginDir + "/wallpaper.new " + loginDir + "/wallpaper")
+    const mine = loginDir + "/face"
+    sh(face ? "install -m644 " + q(face.slice(7)) + " " + mine + ".new && mv " + mine + ".new " + mine : "rm -f " + mine)
     loginFile.path = loginDir + "/login.conf"
     loginFile.setText("[General]\n" + [["background", pic ? "file://" + loginDir + "/wallpaper" : ""], ["blur", l.blur], ["dim", l.dim], ["greeting", l.greeting], ["clock", o.bar.clock.replace(":ss", "")],
-      ["font", o.fonts.ui], ["radius", o.look.radius], ["bg", p[0]], ["card", p[1]], ["ctl", p[2]], ["fg", p[4]], ["dimText", p[5]], ["accent", p[6]], ["ink", Theme.ink], ["bad", p[8]]].map((x) => x[0] + "=" + s(x[1])).join("\n") + "\n")
+      ["font", o.fonts.ui], ["shape", o.look.shape], ["user", Quickshell.env("USER")], ["face", face ? "file://" + mine : ""], ["bg", p[0]], ["card", p[1]], ["ctl", p[2]], ["fg", p[4]], ["dimText", p[5]], ["accent", p[6]], ["ink", Theme.ink], ["bad", p[8]],
+      ["primaryC", Theme.all.primaryContainer], ["primaryInk", Theme.primaryInk], ["secondC", Theme.all.secondaryContainer], ["secondInk", Theme.secondInk], ["third", Theme.third],
+      ["thirdC", Theme.all.tertiaryContainer], ["thirdInk", Theme.thirdInk], ["badC", Theme.badC], ["badInk", Theme.badInk]].map((x) => x[0] + "=" + s(x[1])).join("\n") + "\n")
   }
 
   // ---- Hyprland ----
@@ -692,7 +697,7 @@ ${tr("background-color, color")}}
       if (is("idle.")) idleT.restart()
       if (is("theme.") || key === "look.opacity") paint.restart()
       if (is("wall.path")) root.writeLock()
-      if (["login.", "wall.path", "bar.clock", "look.radius", "fonts.ui"].some(is)) loginT.restart()
+      if (["login.", "wall.path", "bar.clock", "look.shape", "fonts.ui"].some(is)) loginT.restart()
       if (key === "night.temp" && root.night) root.sh("hyprctl hyprsunset temperature " + root.o.night.temp)
       if (key === "icons.apps") root.gset("icon-theme", root.o.icons.apps)
       if (key === "apps.browser") root.sh("xdg-settings set default-web-browser " + root.q(root.o.apps.browser))

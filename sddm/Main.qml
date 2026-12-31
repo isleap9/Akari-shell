@@ -1,24 +1,43 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
+import "Forms.js" as Forms      // a link to the shell's own; install.sh copies the file
 
-// The login screen. SDDM provides sddm, userModel, sessionModel, keyboard, config and primaryScreen.
+// The login screen, made to look like the shell's lock screen (Lock.qml). SDDM provides sddm, userModel, sessionModel, keyboard, config and primaryScreen.
 Rectangle {
   id: root
   width: 1920; height: 1080
   color: config.bg
 
   readonly property string family: Qt.fontFamilies().includes(config.font) ? config.font : text0.name
-  readonly property int radius0: Number(config.radius)
   property int userIndex: Math.max(0, userModel.lastIndex)
   property int sessionIndex: -1
   property bool busy: false
   property string message: ""
+  property bool wrong: false
   readonly property var users: people.items
   readonly property var sessions: sess.items
   readonly property var user: users[userIndex] ?? null
   // userModel lists nobody on some setups; then the name is typed.
   readonly property bool typed: users.length === 0
   readonly property string login: typed ? name.text : user?.name ?? ""
+
+  // Your picture is the one from the dashboard. The shell copies only its own user's, so others get the plain icon.
+  readonly property string face: config.face && login === config.user ? config.face : ""
+
+  // SDDM opens a window for every screen on an X server without a window manager. Nobody gives this one the keyboard
+  // there, and SDDM itself asks before the window is up, so typing went nowhere until a click. So ask until we have it.
+  // On mirrored screens the windows lie on top of each other, so this one also goes to the front for the first moments.
+  readonly property bool awake: Window.active
+  property int asked: 0
+  Timer { interval: 100; repeat: true; triggeredOnStart: true; running: primaryScreen && root.asked < (root.awake ? 20 : 100); onTriggered: { root.asked++; root.Window.window?.raise(); if (!root.awake) root.Window.window?.requestActivate() } }
+  onAwakeChanged: if (awake) { asked = 0; toField() }
+  function toField() { (typed && !name.text ? name : pass).forceActiveFocus() }
+  // Letters typed while a button has the focus still go to the password.
+  Keys.onPressed: (e) => {
+    if (!primaryScreen || busy || !e.text || e.text < " " || e.text === "\x7f" || e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) return
+    toField(); (name.activeFocus ? name : pass).insert((name.activeFocus ? name : pass).length, e.text); e.accepted = true
+  }
 
   FontLoader { id: text0; source: "fonts/GoogleSans.ttf" }
   FontLoader { id: icons; source: "fonts/MaterialSymbolsRounded.ttf" }
@@ -45,43 +64,63 @@ Rectangle {
   }
   function submit() {
     if (busy || !login) return
-    busy = true; message = ""
+    busy = true; message = ""; wrong = false
     sddm.login(login, pass.text, Math.max(0, sessionIndex))
   }
   Connections {
     target: sddm
     function onLoginSucceeded() { leave.start() }
-    function onLoginFailed() { root.busy = false; root.message = "That didn't work. Try again"; pass.text = ""; shake.restart(); pass.forceActiveFocus() }
+    function onLoginFailed() { root.busy = false; root.message = "That didn't work. Try again"; root.wrong = true; pass.text = ""; shake.restart(); pass.forceActiveFocus() }
     function onInformationMessage(message) { root.message = message }
   }
 
   component T: Text { property int weight: Font.Normal; readonly property bool axis: root.family === text0.name; color: config.fg; font.family: root.family; font.weight: axis ? Font.Normal : weight; font.variableAxes: axis ? ({ wght: weight }) : ({}); renderType: Text.NativeRendering; font.pixelSize: 15; textFormat: Text.PlainText; elide: Text.ElideRight }
-  component I: Text { property int size: 22; color: config.fg; font.family: icons.name; font.pixelSize: size; font.variableAxes: ({ FILL: 1, wght: 400, opsz: 24, GRAD: 0 }); renderType: Text.NativeRendering; textFormat: Text.PlainText }
-  component Pill: Rectangle {
-    id: pill
+  component I: Text { property int size: 22; property bool on: true; color: config.fg; font.family: icons.name; font.pixelSize: size; font.variableAxes: ({ FILL: on ? 1 : 0, wght: 400, opsz: 24, GRAD: 0 }); renderType: Text.NativeRendering; textFormat: Text.PlainText }
+  // An outline from its distances to the middle, clockwise from the top.
+  component Outline: Shape {
+    property var reach: []
+    property color color
+    preferredRendererType: Shape.CurveRenderer
+    ShapePath {
+      strokeWidth: -1; fillColor: color
+      PathPolyline { path: { const n = reach.length, out = []; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI, r = reach[i % n]; out.push(Qt.point(width / 2 + width * r * Math.sin(a), height / 2 - height * r * Math.cos(a))) } return out } }
+    }
+  }
+  component Form: Outline { property string kind: "pill"; reach: Forms.radii(kind) }
+  // The same shapes as MShape.qml.
+  component Cookie: Outline {
+    property string kind: config.shape
+    reach: { const s = ({ cookie: [9, 0.055], clover: [4, 0.13], sunny: [8, 0.085], burst: [12, 0.07], circle: [9, 0] })[kind] ?? [9, 0.055], out = []; for (let i = 0; i < 144; i++) out.push((1 - s[1] + s[1] * Math.cos(s[0] * i / 72 * Math.PI)) / 2); return out }
+  }
+  component Knob: Rectangle {
+    id: knob
     property string icon
     property string label
     property bool solid: false
-    readonly property color tone: solid ? config.ink : config.fg
+    property bool danger: false
+    readonly property color tone: danger ? config.badInk : solid ? config.ink : config.secondInk
     signal clicked()
-    implicitHeight: 44; implicitWidth: label ? row.implicitWidth + 32 : 44
-    radius: tap.pressed ? 14 : height / 2
-    color: solid ? config.accent : hov.hovered || activeFocus ? config.ctl : "transparent"
-    border.width: activeFocus ? 2 : 0; border.color: config.accent
+    implicitHeight: 52; implicitWidth: label ? row.implicitWidth + 40 : height
+    radius: tap.pressed ? height * 0.22 : height / 2
+    color: danger ? config.badC : solid ? config.accent : config.secondC
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
+    Accessible.name: label
     Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
     Keys.onSpacePressed: clicked()
-    Behavior on radius { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
     Behavior on color { ColorAnimation { duration: 160 } }
+    Rectangle { anchors.fill: parent; radius: parent.radius; color: knob.tone; opacity: tap.pressed ? 0.12 : hov.hovered ? 0.08 : 0 }
+    Rectangle { anchors { fill: parent; margins: -3 } radius: parent.radius + 3; color: "transparent"; border.width: 2; border.color: config.accent; visible: knob.activeFocus }
     Row {
       id: row
       anchors.centerIn: parent; spacing: 8
-      I { visible: pill.icon; text: pill.icon; color: pill.tone; anchors.verticalCenter: parent.verticalCenter }
-      T { visible: pill.label; text: pill.label; color: pill.tone; weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+      I { visible: knob.icon; text: knob.icon; size: knob.label ? 22 : Math.round(knob.height * 0.52); on: hov.hovered || knob.solid; color: knob.tone; anchors.verticalCenter: parent.verticalCenter }
+      T { visible: knob.label; text: knob.label; color: knob.tone; weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
     }
     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
-    TapHandler { id: tap; onTapped: pill.clicked() }
+    TapHandler { id: tap; onTapped: knob.clicked() }
   }
 
   Image {
@@ -100,86 +139,121 @@ Rectangle {
 
   Item {
     id: stage
-    anchors.fill: parent
+    readonly property real fit: Math.min(1, root.height / 760)      // smaller on a small screen
+    width: root.width / fit; height: root.height / fit; scale: fit; transformOrigin: Item.TopLeft
     visible: primaryScreen
     NumberAnimation on opacity { from: 0; to: 1; duration: 500; easing.type: Easing.OutCubic }
     NumberAnimation { id: leave; target: stage; property: "opacity"; to: 0; duration: 220 }
+    TapHandler { onTapped: root.toField() }
 
-    Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const d = new Date(); time.text = Qt.formatTime(d, config.clock); date.text = Qt.formatDate(d, "dddd d MMMM") } }
+    // The time, in two Material shapes.
+    Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const d = new Date(); clock.parts = Qt.formatTime(d, config.clock).replace(/ ?[ap]m/i, "").split(":"); day.text = Qt.formatDate(d, "dddd d MMMM") } }
     Column {
-      anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * 0.16 }
-      T { id: time; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 132; weight: Font.Bold; font.features: ({ tnum: 1 }) }
-      T { id: date; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 22; weight: Font.Medium }
-    }
-
-    // The island: who you are, and your password.
-    Rectangle {
-      id: island
-      width: 400; height: body.implicitHeight + 40
-      anchors.horizontalCenter: parent.horizontalCenter
-      y: parent.height * 0.56
-      radius: root.radius0; color: config.bg
-      Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-      transform: Translate { id: nudge }
-      SequentialAnimation {
-        id: shake
-        NumberAnimation { target: nudge; property: "x"; to: 14; duration: 60 }
-        NumberAnimation { target: nudge; property: "x"; to: -12; duration: 80 }
-        NumberAnimation { target: nudge; property: "x"; to: 0; duration: 320; easing.type: Easing.OutElastic }
-      }
-      Column {
-        id: body
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
-        spacing: 14
-        Row {
-          visible: !root.typed
-          spacing: 14
-          Rectangle { width: 48; height: 48; radius: 24; color: config.accent; T { anchors.centerIn: parent; text: (root.user?.real || root.user?.name || "?").charAt(0).toUpperCase(); font.pixelSize: 22; weight: Font.Bold; color: config.ink } }
-          Column {
-            anchors.verticalCenter: parent.verticalCenter
-            T { width: 180; text: root.user?.real || root.user?.name || ""; font.pixelSize: 18; weight: Font.Bold }
-            T { width: 180; visible: text; text: config.greeting || ""; font.pixelSize: 13; color: config.dimText }
-          }
-          Pill { visible: root.users.length > 1; anchors.verticalCenter: parent.verticalCenter; label: "Switch"; icon: "group"; onClicked: { root.userIndex = (root.userIndex + 1) % root.users.length; pass.text = ""; pass.forceActiveFocus() } }
-        }
-        Rectangle {
-          visible: root.typed
-          width: parent.width; height: 52; radius: 26; color: config.card
-          TextInput { id: name; anchors { fill: parent; leftMargin: 20; rightMargin: 20 } verticalAlignment: TextInput.AlignVCenter; color: config.fg; font.family: root.family; font.pixelSize: 15; clip: true; activeFocusOnTab: true; onAccepted: pass.forceActiveFocus(); T { visible: !name.text; anchors.fill: parent; verticalAlignment: Text.AlignVCenter; text: "User name"; color: config.dimText } }
-        }
-        Rectangle {
-          width: parent.width; height: 52; radius: 26; color: config.card
-          border.width: pass.activeFocus ? 2 : 0; border.color: root.message && !root.busy ? config.bad : config.accent
-          TextInput {
-            id: pass
-            anchors { fill: parent; leftMargin: 20; rightMargin: 60 }
-            verticalAlignment: TextInput.AlignVCenter; clip: true; focus: true; activeFocusOnTab: true
-            color: config.fg; font.family: root.family; font.pixelSize: 16
-            selectionColor: config.accent; selectedTextColor: config.ink
-            echoMode: TextInput.Password; passwordCharacter: "●"; font.letterSpacing: text ? 3 : 0
-            enabled: !root.busy
-            onAccepted: root.submit()
-            T { visible: !pass.text; anchors.fill: parent; verticalAlignment: Text.AlignVCenter; text: "Password"; color: config.dimText; font.letterSpacing: 0 }
-          }
-          Pill { anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } solid: true; icon: root.busy ? "more_horiz" : "arrow_forward"; Accessible.name: "Log in"; onClicked: root.submit() }
-        }
-        T { visible: text; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; font.pixelSize: 13; text: root.message || (keyboard.capsLock ? "Caps Lock is on" : ""); color: root.message ? config.bad : config.dimText }
-      }
-    }
-
-    Rectangle {
-      anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 }
-      width: tools.implicitWidth + 12; height: 56; radius: 28; color: config.bg
+      id: top
+      anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * 0.13 }
+      spacing: 18
       Row {
-        id: tools
-        anchors.centerIn: parent; spacing: 4
-        Pill { visible: root.sessions.length > 0; icon: "desktop_windows"; label: root.sessions[root.sessionIndex]?.name ?? ""; onClicked: root.sessionIndex = (root.sessionIndex + 1) % root.sessions.length }
-        Pill { visible: keyboard.layouts.length > 1; icon: "keyboard"; label: keyboard.layouts[keyboard.currentLayout]?.shortName ?? ""; onClicked: keyboard.currentLayout = (keyboard.currentLayout + 1) % keyboard.layouts.length }
-        Pill { visible: sddm.canSuspend; icon: "bedtime"; Accessible.name: "Sleep"; onClicked: sddm.suspend() }
-        Pill { visible: sddm.canReboot; icon: "restart_alt"; Accessible.name: "Restart"; onClicked: sddm.reboot() }
-        Pill { visible: sddm.canPowerOff; icon: "power_settings_new"; Accessible.name: "Shut down"; onClicked: sddm.powerOff() }
+        id: clock
+        property var parts: ["", ""]
+        anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
+        Repeater {
+          model: 2
+          Item {
+            required property int index
+            width: 220; height: 220
+            Cookie { anchors.fill: parent; color: parent.index ? config.thirdC : config.primaryC; rotation: parent.index ? -40 : 40 }
+            T { anchors.centerIn: parent; text: (clock.parts[parent.index] ?? "").padStart(2, "0"); font.pixelSize: 108; weight: Font.Bold; color: parent.index ? config.thirdInk : config.primaryInk }
+          }
+        }
       }
+      Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter; width: day.implicitWidth + 40; height: 46; radius: 23; color: config.bg
+        T { id: day; anchors.centerIn: parent; font.pixelSize: 17; weight: Font.DemiBold }
+      }
+    }
+
+    // Who you are, and your password.
+    Column {
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: Math.max(top.y + top.height + 24, parent.height / 2 - 30)
+      spacing: 14
+      Item {
+        visible: !root.typed
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 112; height: 112
+        Form { anchors.fill: parent; color: config.ctl }
+        I { visible: face.status !== Image.Ready; anchors.centerIn: parent; text: "person"; size: 63; color: config.dimText }
+        Item { id: cut; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true; Form { anchors.fill: parent; preferredRendererType: Shape.GeometryRenderer; color: "black" } }
+        Image { id: face; anchors.fill: parent; visible: false; source: root.face; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(224, 224) }
+        MultiEffect { visible: face.status === Image.Ready; anchors.fill: parent; source: face; maskEnabled: true; maskSource: cut; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+      }
+      Rectangle {
+        visible: !root.typed
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: who.implicitWidth + 36; height: who.implicitHeight + 16; radius: Math.min(height / 2, 23); color: config.bg
+        Column {
+          id: who
+          anchors.centerIn: parent
+          T { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 360); text: root.user?.real || root.user?.name || ""; font.pixelSize: 17; weight: Font.Bold }
+          T { visible: text; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 360); text: config.greeting || ""; font.pixelSize: 13; color: config.dimText }
+        }
+      }
+      Rectangle {
+        visible: root.typed
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 300; height: 56; radius: 28; color: config.bg
+        TextInput { id: name; anchors { fill: parent; leftMargin: 24; rightMargin: 24 } horizontalAlignment: TextInput.AlignHCenter; verticalAlignment: TextInput.AlignVCenter; color: config.fg; font.family: root.family; font.pixelSize: 15; clip: true; activeFocusOnTab: true; onAccepted: pass.forceActiveFocus(); T { visible: !name.text; anchors.centerIn: parent; text: "User name"; color: config.dimText } }
+      }
+      // One Material shape for each letter.
+      Rectangle {
+        id: field
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.max(300, Math.min(560, dots.implicitWidth + 130)); height: 68; radius: 34; color: root.wrong ? config.badC : config.bg
+        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 200 } }
+        transform: Translate { id: nudge }
+        SequentialAnimation { id: shake; loops: 2; NumberAnimation { target: nudge; property: "x"; to: 12; duration: 50 } NumberAnimation { target: nudge; property: "x"; to: -12; duration: 90 } NumberAnimation { target: nudge; property: "x"; to: 0; duration: 50 } }
+        I { x: 22; anchors.verticalCenter: parent.verticalCenter; text: root.busy ? "hourglass_top" : "lock"; color: root.wrong ? config.badInk : config.dimText }
+        T { visible: !pass.text; anchors.centerIn: parent; text: root.busy ? "Checking…" : "Password"; color: root.wrong ? config.badInk : config.dimText }
+        Item {
+          anchors { fill: parent; leftMargin: 56; rightMargin: 66 }
+          clip: true
+          Row {
+            id: dots
+            x: Math.min((parent.width - width) / 2, parent.width - width); anchors.verticalCenter: parent.verticalCenter; spacing: 6
+            Repeater {
+              model: pass.length
+              Cookie { required property int index; width: 20; height: 20; kind: ["cookie", "clover", "sunny", "burst", "circle"][index * 7 % 5]; color: [config.accent, config.third, config.fg][index % 3]; scale: 0; Component.onCompleted: scale = 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } }
+            }
+          }
+        }
+        TextInput {
+          id: pass
+          width: 1; height: 1; opacity: 0; focus: true; activeFocusOnTab: true
+          echoMode: TextInput.Password; readOnly: root.busy
+          onTextEdited: { root.wrong = false; root.message = "" }
+          onAccepted: root.submit()
+          Keys.onEscapePressed: text = ""
+        }
+        Knob { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } height: 48; solid: pass.length > 0; icon: "arrow_forward"; Accessible.name: "Log in"; onClicked: root.submit() }
+      }
+      T { anchors.horizontalCenter: parent.horizontalCenter; text: root.message || (keyboard.capsLock ? "Caps Lock is on" : ""); color: "#ffffff"; weight: Font.Medium }
+    }
+
+    Row {
+      anchors { left: parent.left; bottom: parent.bottom; margins: 32 }
+      spacing: 8
+      Knob { visible: root.sessions.length > 0; icon: "desktop_windows"; label: root.sessions[root.sessionIndex]?.name ?? ""; onClicked: root.sessionIndex = (root.sessionIndex + 1) % root.sessions.length }
+      Knob { visible: keyboard.layouts.length > 1; icon: "keyboard"; label: (keyboard.layouts[keyboard.currentLayout]?.shortName ?? "").toUpperCase(); onClicked: keyboard.currentLayout = (keyboard.currentLayout + 1) % keyboard.layouts.length }
+      Knob { visible: root.users.length > 1; icon: "group"; label: "Switch user"; onClicked: { root.userIndex = (root.userIndex + 1) % root.users.length; pass.text = ""; root.message = ""; root.wrong = false; pass.forceActiveFocus() } }
+    }
+    Row {
+      anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
+      spacing: 8
+      Knob { visible: sddm.canSuspend; icon: "bedtime"; Accessible.name: "Sleep"; onClicked: sddm.suspend() }
+      Knob { visible: sddm.canReboot; icon: "restart_alt"; Accessible.name: "Restart"; onClicked: sddm.reboot() }
+      Knob { visible: sddm.canPowerOff; danger: true; icon: "power_settings_new"; Accessible.name: "Shut down"; onClicked: sddm.powerOff() }
     }
   }
-  Component.onCompleted: { if (primaryScreen) (typed ? name : pass).forceActiveFocus() }
+  Component.onCompleted: if (primaryScreen) toField()
 }

@@ -232,7 +232,7 @@ theme=/usr/share/sddm/themes/akari
 if command -v sddm >/dev/null; then
   echo "Setting up the login screen. This needs your password."
   sudo install -d "$theme/fonts"
-  sudo install -m644 "$here/sddm/Main.qml" "$here/sddm/metadata.desktop" "$here/sddm/theme.conf" "$theme/"
+  sudo install -m644 "$here/sddm/Main.qml" "$here/sddm/metadata.desktop" "$here/sddm/theme.conf" "$here/sddm/Forms.js" "$theme/"
   for f in GoogleSans MaterialSymbolsRounded; do if [ -s "$fonts/$f.ttf" ]; then sudo install -m644 "$fonts/$f.ttf" "$theme/fonts/"; fi; done
   # The shell writes its colours and wallpaper here, because SDDM can't read your home folder.
   sudo install -d -m755 -o "$(id -un)" -g "$(id -gn)" /var/lib/akari
