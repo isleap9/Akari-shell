@@ -36,6 +36,10 @@ Item {
         readonly property color ink: here ? Theme.accent : Theme.dim
         readonly property real wide: Math.max(24, name.implicitWidth)
         x: index * head.each; width: head.each; height: 44
+        Accessible.role: Accessible.PageTab
+        Accessible.name: tab.modelData[2]
+        Accessible.selected: tab.here
+        Accessible.onPressAction: root.go(tab.index)
         Rectangle { anchors { fill: parent; topMargin: -5; bottomMargin: -5 } radius: 12; color: "transparent"; clip: true; Ripple { area: tm; ink: tab.here ? Theme.accent : Theme.fg } }
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: tab.modelData[1]; on: tab.here; size: 24; color: tab.ink }
         Say { id: name; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom } text: tab.modelData[2]; color: tab.ink }

@@ -37,7 +37,7 @@ Singleton {
     const x = new XMLHttpRequest()
     x.onreadystatechange = () => {
       if (x.readyState !== XMLHttpRequest.DONE) return
-      try { if (x.status !== 200) throw x.status; then(JSON.parse(x.responseText)); root.error = "" }
+      try { if (x.status !== 200) throw x.status; const data = JSON.parse(x.responseText); root.error = ""; then(data) }
       catch (e) { root.error = "Couldn't get the weather"; again.restart() }
     }
     x.open("GET", url); x.send()

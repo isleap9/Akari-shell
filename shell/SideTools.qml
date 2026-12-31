@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 
 // Calendar, to-do, timer and notes, for both sidebars.
 Item {
@@ -18,6 +17,10 @@ Item {
           required property var modelData
           readonly property bool here: root.tab === modelData[0]
           width: 60; height: 56
+          Accessible.role: Accessible.PageTab
+          Accessible.name: tb.modelData[2]
+          Accessible.selected: tb.here
+          Accessible.onPressAction: root.tab = tb.modelData[0]
           Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: tb.here ? 56 : 40; height: 32; radius: 16; color: tb.here ? Theme.secondC : "transparent"; Behavior on width { Move { base: 260 } } Icon { anchors.centerIn: parent; name: tb.modelData[1]; on: tb.here; color: tb.here ? Theme.secondInk : Theme.dim } Ripple { area: tabM } }
           Txt { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom } text: tb.modelData[2]; step: -4; weight: tb.here ? Font.Bold : Font.Medium; color: tb.here ? Theme.fg : Theme.dim }
           MouseArea { id: tabM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.tab = tb.modelData[0] }
@@ -39,9 +42,12 @@ Item {
           width: nf.width; height: Math.max(implicitHeight, nf.height); wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
           color: Theme.fg; selectionColor: Theme.accent; selectedTextColor: Theme.ink; selectByMouse: true
           font.family: Theme.font; font.pixelSize: Theme.size - 1
+          function flush() { if (text !== Cfg.o.notes) Cfg.set("notes", text) }
           Component.onCompleted: { text = Cfg.o.notes; cursorPosition = length; forceActiveFocus() }
-          onTextChanged: if (text !== Cfg.o.notes) Cfg.set("notes", text)
+          Component.onDestruction: flush()
+          onTextChanged: if (text !== Cfg.o.notes) noteWait.restart()
           onCursorRectangleChanged: { const y = cursorRectangle.y, b = y + cursorRectangle.height; if (y < nf.contentY) nf.contentY = y; else if (b > nf.contentY + nf.height) nf.contentY = b - nf.height }
+          Timer { id: noteWait; interval: 500; onTriggered: note.flush() }
         }
         Txt { visible: !note.length; text: "Write anything. It saves by itself."; color: Theme.dim; step: -1 }
       }

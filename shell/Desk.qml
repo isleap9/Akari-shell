@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
 // The widgets on the wallpaper. Each is { id, t: kind, x, y, s }: x and y from 0 to 1 across the free space, s is the scale.
 Singleton {
   id: root

@@ -1,6 +1,6 @@
 ---
 name: akari-bar
-description: Invent a new bar (panel, taskbar, status bar) for the Akari desktop shell (Quickshell on Hyprland) from a description - its own silhouette, pieces, corners, colours, outline, size, edge and widgets - and add it to Settings > Bar > Generated bar. Use when the user describes a bar they want, asks for a new or different Akari bar, or wants to change one that was generated. For colours of the whole shell use akari-theme, for the whole desktop akari-look.
+description: Invent a new bar (panel, taskbar, status bar) for the Akari desktop shell (Quickshell on Hyprland) from a description - its own silhouette, pieces, corners, colours, outline, size, edge and widgets - and add it to Settings > Panels > Bar > Generated bar. Use when the user describes a bar they want, asks for a new or different Akari bar, or wants to change one that was generated. For colours of the whole shell use akari-theme, for the whole desktop akari-look.
 ---
 
 # Make an Akari bar

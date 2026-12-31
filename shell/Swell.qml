@@ -3,6 +3,7 @@ import QtQuick.Shapes
 // The frame's slider: a filled part, a tall handle and the rest of the track. `wavy` ripples while `moving`.
 Item {
   id: root
+  property string label
   property real value: 0
   property bool wavy: false
   property bool moving: false
@@ -11,6 +12,9 @@ Item {
   property real round: 12          // of the outer ends
   signal moved(real value)
   implicitHeight: h; implicitWidth: 200
+  Accessible.role: Accessible.Slider
+  Accessible.name: root.label || root.icon || "Slider"
+  Accessible.description: Math.round(root.shown * 100) + "%"
   property real held: 0
   readonly property real part: Math.max(0, Math.min(1, ma.pressed ? held : value || 0))
   property real shown: part

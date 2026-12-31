@@ -1,7 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Widgets
 import Quickshell.Services.Notifications
 
 // Notifications on the frame: one card per app, a line each until you unfold it. A click or a pull down unfolds it,
@@ -15,7 +13,7 @@ Rectangle {
   property bool wide: false
   signal closed()
   function drop() { for (const x of list.slice()) x?.dismiss() }
-  function plain(s) { return (s || "").replace(/<[^>]+>/g, "") }
+  function plain(s) { return Notifs.plain(s) }
   implicitHeight: Math.max(42, col.implicitHeight) + 24
   radius: 16; color: critical && (one || !wide) ? Theme.secondC : Theme.card; clip: true
   Behavior on implicitHeight { Move { base: 440 } }
@@ -25,10 +23,20 @@ Rectangle {
   TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: root.closed() }
   TapHandler { onTapped: root.wide = !root.wide }
 
-  // When each one came, kept with the notification's own list.
-  readonly property date came: new Date()
+  // When each one came, kept by Notifs.qml.
+  readonly property real came: Notifs.at(root.n)
   property string ago: "now"
-  Timer { interval: 30000; repeat: true; running: true; onTriggered: { const m = Math.floor((new Date() - root.came) / 60000); root.ago = m < 1 ? "now" : m < 60 ? m + "m" : Math.floor(m / 60) + "h" } }
+  function age() {
+    const m = Math.floor((Date.now() - root.came) / 60000)
+    if (m < 1) return "now"
+    if (m < 60) return m + "m"
+    const h = Math.floor(m / 60)
+    return h < 24 ? h + "h" : Math.floor(h / 24) + "d"
+  }
+  function updateAge() { root.ago = root.age() }
+  onCameChanged: updateAge()
+  Component.onCompleted: updateAge()
+  Timer { interval: 30000; repeat: true; running: true; onTriggered: root.updateAge() }
 
   FrameFace { x: 12; y: 12 + (root.wide && !root.one ? 28 : 0); n: root.n; Behavior on y { Move { base: 440 } } }
   Column {

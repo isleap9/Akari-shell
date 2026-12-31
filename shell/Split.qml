@@ -17,6 +17,10 @@ Item {
   readonly property color ink: !enabled ? Theme.tint(Theme.fg, 0.38) : tonal ? Theme.secondInk : Theme.ink
   implicitHeight: 36; implicitWidth: left.width + 38
   z: open ? 10 : 0
+  Accessible.role: Accessible.Button
+  Accessible.name: root.text || root.icon || "Button"
+  Accessible.description: root.items.length ? "Opens a menu of choices" : ""
+  Accessible.onPressAction: root.clicked()
   Rectangle {
     id: left
     width: Math.max(root.least, Math.min(root.most, row.implicitWidth + 24)); height: 36; color: root.fill
@@ -36,7 +40,14 @@ Item {
     Behavior on topLeftRadius { Move { base: 300 } }
     Icon { anchors.centerIn: parent; name: "expand_more"; size: 20; color: root.ink; rotation: root.open ? 180 : 0; Behavior on rotation { Move { base: 440 } } }
     SetWave { area: rm; ink: root.ink }
-    MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.open = !root.open }
+    MouseArea {
+      id: rm
+      anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+      Accessible.role: Accessible.Button
+      Accessible.name: (root.text || root.icon || "Button") + " menu"
+      Accessible.onPressAction: root.open = !root.open
+      onClicked: root.open = !root.open
+    }
   }
   Rectangle {
     anchors.right: parent.right; y: root.up ? -height - 8 : 44

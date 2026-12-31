@@ -30,7 +30,7 @@ Singleton {
   Connections { target: Cfg; function onReadyChanged() { root.scan(); root.make() } }
   Process {
     id: find
-    command: ["find", "-L", root.dir, "-maxdepth", "3", "-type", "f", "(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", "-o", "-iname", "*.mp4", "-o", "-iname", "*.webm", "-o", "-iname", "*.mkv", ")"]
+    command: ["find", "-L", root.dir, "-maxdepth", "3", "-type", "f", "(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", "-o", "-iname", "*.mp4", "-o", "-iname", "*.webm", "-o", "-iname", "*.mkv", "-o", "-iname", "*.mov", ")"]
     stdout: StdioCollector { onStreamFinished: { root.files = text.split("\n").filter((f) => f).sort(); if (!Cfg.o.wall.path && root.files.length) Cfg.set("wall.path", root.files[0]) } }
   }
   Timer { interval: Cfg.o.wall.every * 60000; repeat: true; running: Cfg.o.wall.show; onTriggered: root.next() }

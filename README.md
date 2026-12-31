@@ -88,7 +88,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
 - **Capture:** screenshots, screen recording, text and QR codes from anywhere on the screen
 - **Live island:** a bar widget with the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.
-- **Bar:** a frame around the whole screen or a floating island, on any edge, and it animates between them. Panels grow out of it as one shape. The island morphs into its panels, notifications and levels, and can open by pointing, like the frame, if you turn that on. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs, Cockpit) or drag widgets around in Settings > Bar.
+- **Bar:** a frame around the whole screen or a floating island, on any edge, and it animates between them. Panels grow out of it as one shape. The island morphs into its panels, notifications and levels, and can open by pointing, like the frame, if you turn that on. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs, Cockpit) or drag widgets around in Settings > Panels > Bar.
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.
 - **Lock screen:** its own, with your picture, music and one shape for each letter you type. Lock with Super + Shift + L, the power menu, or by being away. Hyprlock is the fallback, and can be chosen instead.
 - **Authentication prompts:** polkit requests are drawn by the shell, with the same shapes, colours and blurred backdrop as the lock screen.
@@ -101,19 +101,19 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Updates:** a bar widget with how many Arch and AUR updates are waiting. Click it to install them, right-click it for the list and a new check.
 - **AI usage:** a bar widget with how much of your Claude Code and OpenCode plans is used. Point at it for every limit and when it starts over.
 - **AI:** ask Claude Code or OpenCode for a theme, a bar, a whole look or any other change, from Settings > AI or a terminal. See [Skills](#skills-for-claude-code-and-opencode).
-- **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Panels > App launcher and Settings > Bar > App launcher.
+- **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Panels > App launcher and Settings > Panels > Bar > App launcher.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
 - **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Pick "Discord space" or "Spotify space" as the action of a shortcut in Settings > Input > Keybinds. From then on, that app always opens in its space.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
-- **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, dashboard, bar, dock, notifications, windows, power, default apps, date and time.
+- **Settings:** network, Bluetooth, displays, sound, input, fonts, colours, wallpaper, desktop widgets, lock and login, dashboard, bar, dock, notifications, windows, power, default apps, date and time.
 - **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Thunar, Kitty, fish, btop, cava, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Thunar also follows the Opacity setting. Reopen Thunar to see new colours and transparency.
-- **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Appearance.
+- **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Wallpaper & style.
 - **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
 
 ## Shortcuts
 
-All of these can be changed in Settings > Keybinds.
+All of these can be changed in Settings > Input > Keybinds.
 
 | Keys | Action |
 |---|---|
@@ -154,7 +154,7 @@ Inside a session, type `/akari-theme` in Claude Code or `@akari-theme` in OpenCo
 
 ![The login screen](screenshots/login.png)
 
-The installer makes SDDM the login manager, with a theme that looks like the lock screen and follows your colours, wallpaper and picture. With more than one screen it is on the largest. Change it in Settings > Login screen, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours, the wallpaper and your picture (`~/.face`) to `/var/lib/akari`.
+The installer makes SDDM the login manager, with a theme that looks like the lock screen and follows your colours, wallpaper and picture. With more than one screen it is on the largest. Change it in Settings > Lock and login, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours, the wallpaper and your picture (`~/.face`) to `/var/lib/akari`.
 
 To go back to another one, for example greetd: `sudo systemctl enable --force greetd`.
 

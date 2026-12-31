@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Io
 // A row with a text field, and a button to browse for a file when `browse` is set.
 SetRow {

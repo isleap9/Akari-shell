@@ -11,12 +11,17 @@ Singleton {
   // Only what makes the look. Nothing personal: no paths, commands, shortcuts, notes, screens or places.
   readonly property var keep: ["bar", "island", "look", "theme", "icons", "motion", "fonts", "desk", "dock", "launcher", "win", "notif"]
   readonly property var never: ["bar.cmd", "bar.cmdClick", "desk.photo", "dock.pinned", "launcher.hidden", "launcher.hero", "launcher.heroImage", "launcher.heroHeight", "notif.dnd", "notif.history"]
-  function file(n) { return dir + "/" + n + ".json" }
-  function clean(n) { return n.replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 40) }
+  function file(n) { return dir + "/" + clean(n) + ".json" }
+  function clean(n) {
+    return String(n ?? "").trim()
+      .replace(/[\/\\\x00-\x1f\x7f]/g, "").trim()
+      .replace(/^\.+/, "").trim()
+      .slice(0, 40)
+  }
   function pack() { const o = {}; for (const k of keep) o[k] = JSON.parse(JSON.stringify(Cfg.o[k])); for (const k of never) { const p = k.split("."); delete o[p[0]][p[1]] } return o }
   function save(name) { const n = clean(name); if (!n) return; out.path = file(n); out.setText(JSON.stringify(pack(), null, 2)) }
-  function use(n) { inn.path = ""; inn.path = file(n) }
-  function drop(n) { Sys.sh("rm -f -- " + Sys.q(file(n))); names = names.filter((x) => x !== n) }
+  function use(n) { const id = clean(n); if (!id) return; inn.path = ""; inn.path = file(id) }
+  function drop(n) { const id = clean(n); if (!id) return; Sys.sh("rm -f -- " + Sys.q(file(id))); names = names.filter((x) => x !== id) }
   function scan() { find.running = true }
   // Some of these end up in config files of other programs, so odd text is refused.
   function fits(key, v) {

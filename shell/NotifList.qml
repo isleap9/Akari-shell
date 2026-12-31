@@ -17,7 +17,7 @@ ListView {
       Column {
         readonly property var d: ld.modelData
         leftPadding: 10; topPadding: 4; bottomPadding: 4
-        Txt { width: ld.width - 20; text: (d.app ? d.app + ", " : "") + (new Date(d.at).toDateString() === new Date().toDateString() ? "" : Qt.formatDate(new Date(d.at), "ddd d MMM") + " ") + Qt.formatTime(new Date(d.at), "HH:mm"); step: -4; color: Theme.dim }
+        Txt { width: ld.width - 20; text: (d.app ? d.app + ", " : "") + (new Date(d.at).toDateString() === new Date().toDateString() ? "" : Qt.formatDate(new Date(d.at), "ddd d MMM") + " ") + Qt.formatTime(new Date(d.at), Cfg.o.bar.clock.replace(":ss", "")); step: -4; color: Theme.dim }
         Txt { width: ld.width - 20; text: d.title; step: -1; weight: Font.DemiBold }
         Txt { width: ld.width - 20; visible: text; text: d.body; step: -2; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 2 }
       }

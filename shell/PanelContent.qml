@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
 import "Schema.js" as Schema

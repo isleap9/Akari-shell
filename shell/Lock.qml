@@ -14,13 +14,15 @@ Scope {
   property string typed: ""
   property string note: ""
   property bool wrong: false
+  property string confirm: ""       // restart or poweroff waiting for a second click
+  Timer { id: disarm; interval: 3000; onTriggered: root.confirm = "" }
   readonly property bool busy: pam.active
   property string who: Quickshell.env("USER") ?? ""      // or your real name, if the account has one
   Process { running: true; command: ["sh", "-c", "getent passwd \"$(id -u)\" | cut -d: -f5 | cut -d, -f1"]; stdout: StdioCollector { onStreamFinished: if (text.trim()) root.who = text.trim() } }
   Component.onCompleted: Sys.canLock = true
   Component.onDestruction: Sys.canLock = false
   function submit() { if (pam.active || !typed) return; note = ""; wrong = false; if (!pam.start()) { note = "Couldn't check the password"; wrong = true } }
-  Connections { target: Sys; function onLockedChanged() { root.typed = ""; root.note = ""; root.wrong = false } }
+  Connections { target: Sys; function onLockedChanged() { root.typed = ""; root.note = ""; root.wrong = false; root.confirm = "" } }
   PamContext {
     id: pam
     config: Cfg.o.lock.pam
@@ -54,7 +56,7 @@ Scope {
           Row {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
             Repeater {
-              model: Qt.formatDateTime(now.date, Cfg.o.bar.clock.replace(":ss", "").replace(" AP", "")).split(":")
+              model: Qt.formatDateTime(now.date, Cfg.o.bar.clock.replace(":ss", "")).replace(/ ?[ap]m/i, "").split(":")
               Item {
                 required property string modelData
                 required property int index
@@ -147,9 +149,25 @@ Scope {
           spacing: 8
           Rectangle { visible: Cfg.o.lock.notifs && Notifs.count > 0; width: nr.implicitWidth + 36; height: 52; radius: 26; color: Theme.bg; Row { id: nr; anchors.centerIn: parent; spacing: 8; Icon { name: "notifications"; on: true; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter } Txt { text: Notifs.count === 1 ? "1 notification" : Notifs.count + " notifications"; step: -1; weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter } } }
           Rectangle { visible: UPower.displayDevice?.isLaptopBattery ?? false; width: 92; height: 52; radius: 26; color: Theme.bg; Txt { anchors.centerIn: parent; text: Math.round((UPower.displayDevice?.percentage ?? 0) * 100) + "%"; weight: Font.Bold } }
-          Btn { h: 52; icon: "bedtime"; Accessible.name: "Sleep"; onClicked: Sys.sh("systemctl suspend") }
-          Btn { h: 52; icon: "restart_alt"; Accessible.name: "Restart"; onClicked: Sys.sh("systemctl reboot") }
-          Btn { h: 52; danger: true; icon: "power_settings_new"; Accessible.name: "Shut down"; onClicked: Sys.sh("systemctl poweroff") }
+          Btn { h: 52; icon: "bedtime"; Accessible.name: "Sleep"; onClicked: { root.confirm = ""; Sys.sh("systemctl suspend") } }
+          Btn {
+            h: 52; on: root.confirm === "reboot"; icon: "restart_alt"
+            text: root.confirm === "reboot" ? "Again?" : ""
+            Accessible.name: root.confirm === "reboot" ? "Click again to restart" : "Restart"
+            onClicked: {
+              if (root.confirm === "reboot") Sys.sh("systemctl reboot")
+              else { root.confirm = "reboot"; disarm.restart() }
+            }
+          }
+          Btn {
+            h: 52; danger: true; on: root.confirm === "poweroff"; icon: "power_settings_new"
+            text: root.confirm === "poweroff" ? "Again?" : ""
+            Accessible.name: root.confirm === "poweroff" ? "Click again to shut down" : "Shut down"
+            onClicked: {
+              if (root.confirm === "poweroff") Sys.sh("systemctl poweroff")
+              else { root.confirm = "poweroff"; disarm.restart() }
+            }
+          }
         }
       }
     }

@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
 // A ten-band equaliser. EasyEffects does the work; this writes a preset called "akari" and loads it.
 Singleton {
   id: root

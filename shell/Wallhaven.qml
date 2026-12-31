@@ -46,6 +46,11 @@ Singleton {
   property string colors: ""               // one Wallhaven colour, without #
   property string seed: ""                 // optional seed for random sorting
   property string apiKey: ""               // from ~/.config/akari/wallhaven.key
+  property bool _filtersLoaded: false
+  readonly property string filterState: JSON.stringify({
+    general, anime, people, sfw, sketchy, sorting, order, topRange, resMode, atleast, resolutions, ratios, colors, seed
+  })
+  onFilterStateChanged: if (_filtersLoaded) filterSave.restart()
 
   readonly property string categories: (general ? "1" : "0") + (anime ? "1" : "0") + (people ? "1" : "0")
   readonly property string purity: (sfw ? "1" : "0") + (sketchy ? "1" : "0") + (nsfw ? "1" : "0")
@@ -109,6 +114,26 @@ Singleton {
     resMode = "atleast"; atleast = "1920x1080"; resolutions = ""
     ratios = ""; colors = ""; seed = ""
   }
+  function loadFilters(text) {
+    let d
+    try { d = JSON.parse(text) } catch (e) { return }
+    if (!d || typeof d !== "object") return
+    const b = (k, fallback) => typeof d[k] === "boolean" ? d[k] : fallback
+    const str = (k, fallback) => typeof d[k] === "string" ? d[k] : fallback
+    general = b("general", general); anime = b("anime", anime); people = b("people", people)
+    if (!general && !anime && !people) general = true
+    sfw = b("sfw", sfw); sketchy = b("sketchy", sketchy); nsfw = false
+    if (!sfw && !sketchy) sfw = true
+    if (sortOptions.some((x) => x[0] === d.sorting)) sorting = d.sorting
+    if (d.order === "asc" || d.order === "desc") order = d.order
+    if (topRanges.some((x) => x[0] === d.topRange)) topRange = d.topRange
+    if (["any", "atleast", "exact"].includes(d.resMode)) resMode = d.resMode
+    if (typeof d.atleast === "string") atleast = d.atleast
+    if (typeof d.resolutions === "string") resolutions = d.resolutions
+    if (typeof d.ratios === "string") ratios = d.ratios
+    if (typeof d.colors === "string") colors = colorOptions.includes(d.colors) ? d.colors : ""
+    if (typeof d.seed === "string") seed = d.seed
+  }
   function check() {
     if (!general && !anime && !people) return "Choose at least one category"
     if (!sfw && !sketchy && !nsfw) return "Choose at least one purity"
@@ -136,7 +161,6 @@ Singleton {
       const sd = String(seed).trim() || (p > 1 ? _metaSeed : "")
       if (sd) params.push("seed=" + encodeURIComponent(sd))
     }
-    if (apiKey) params.push("apikey=" + encodeURIComponent(apiKey))
     return endpoint + "?" + params.join("&")
   }
 
@@ -191,6 +215,7 @@ Singleton {
       root.total = data.meta?.total ?? matches.count
     }
     x.open("GET", urlFor(p))
+    if (apiKey) x.setRequestHeader("X-API-Key", apiKey)
     x.send()
   }
 
@@ -199,6 +224,7 @@ Singleton {
     apiKey = k
     keyNote = ""
     keySave.value = k ? k + "\n" : ""
+    keySave.stdinEnabled = true
     keySave.running = true
   }
   FileView {
@@ -213,8 +239,33 @@ Singleton {
   Process {
     id: keySave
     property string value: ""
-    command: ["sh", "-c", "umask 077; mkdir -p \"$(dirname \"$2\")\"; printf '%s' \"$1\" > \"$2\"", "sh", value, Cfg.dir + "/wallhaven.key"]
+    command: ["sh", "-c", "umask 077; mkdir -p \"$(dirname \"$1\")\"; cat > \"$1\"", "sh", Cfg.dir + "/wallhaven.key"]
+    stdinEnabled: true
+    onStarted: { write(value); stdinEnabled = false }
     onExited: (code) => { if (code !== 0) root.keyNote = "Couldn't save the API key" }
+  }
+  FileView {
+    id: filterFile
+    path: Cfg.dir + "/wallhaven.json"
+    printErrors: false
+    onLoaded: { root.loadFilters(text()); root._filtersLoaded = true }
+    onLoadFailed: root._filtersLoaded = true
+  }
+  Timer {
+    id: filterSave; interval: 300
+    onTriggered: {
+      if (filterWrite.running) { filterSave.restart(); return }
+      filterWrite.value = root.filterState
+      filterWrite.stdinEnabled = true
+      filterWrite.running = true
+    }
+  }
+  Process {
+    id: filterWrite
+    property string value: ""
+    command: ["sh", "-c", "umask 077; mkdir -p \"$(dirname \"$1\")\"; cat > \"$1\"", "sh", Cfg.dir + "/wallhaven.json"]
+    stdinEnabled: true
+    onStarted: { write(value); stdinEnabled = false }
   }
 
   // Save the full picture next to the other wallpapers, and hand back its path once it is whole.

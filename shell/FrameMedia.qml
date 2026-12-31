@@ -1,9 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
-import QtQuick.Effects
-import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Mpris
 
 // The Media tab of the frame's dashboard: the cover in a ring of sound, controls and lyrics.
@@ -50,15 +46,21 @@ Item {
     Say { Layout.fillWidth: true; text: md.p?.trackAlbum || "Unknown album"; pt: 16; weight: Font.Medium; color: Theme.second }
     RowLayout {
       Layout.topMargin: 32; Layout.fillWidth: true; spacing: 8
-      Mid { Layout.preferredWidth: end.implicitWidth; text: md.clock(md.p?.position); weight: Font.Medium; color: Theme.dim }
-      Swell { id: seek; Layout.fillWidth: true; wavy: true; moving: md.playing; live: false; enabled: md.p?.canSeek ?? false; value: (md.p?.position ?? 0) / Math.max(1, md.p?.length ?? 1); onMoved: (v) => md.p.position = v * md.p.length }
-      Mid { id: end; text: md.clock(md.p?.length); weight: Font.Medium; color: Theme.dim }
+      Mid { Layout.preferredWidth: end.implicitWidth; text: md.clock(md.p?.position); pt: 14; weight: Font.Medium; color: Theme.fg }
+      Swell { id: seek; Layout.fillWidth: true; label: "Seek"; wavy: true; moving: md.playing; live: false; enabled: md.p?.canSeek ?? false; value: (md.p?.position ?? 0) / Math.max(1, md.p?.length ?? 1); onMoved: (v) => md.p.position = v * md.p.length }
+      Mid { id: end; text: md.clock(md.p?.length); pt: 14; weight: Font.Medium; color: Theme.dim }
     }
     RowLayout {
       Layout.topMargin: 20; Layout.fillWidth: true; spacing: 4
       Pad { Layout.preferredHeight: 48; implicitWidth: 43; tone: "tonal"; icon: "shuffle"; on: md.p?.shuffle ?? false; enabled: md.p?.shuffleSupported ?? false; onClicked: md.p.shuffle = !md.p.shuffle }
       FramePlay { Layout.fillWidth: true; size: 32 }
       Pad { Layout.preferredHeight: 48; implicitWidth: 43; tone: "tonal"; icon: md.p?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"; on: !!md.p && md.p.loopSupported && md.p.loopState !== MprisLoopState.None; enabled: md.p?.loopSupported ?? false; onClicked: md.p.loopState = md.p.loopState === MprisLoopState.None ? MprisLoopState.Track : md.p.loopState === MprisLoopState.Track ? MprisLoopState.Playlist : MprisLoopState.None }
+    }
+    RowLayout {
+      Layout.topMargin: 12; Layout.fillWidth: true; spacing: 8
+      Icon { Layout.alignment: Qt.AlignVCenter; size: 22; color: Theme.dim; name: !md.p?.volumeSupported || md.p.volume < 0.005 ? "volume_off" : md.p.volume < 0.5 ? "volume_down" : "volume_up" }
+      Swell { Layout.fillWidth: true; h: 24; label: "Player volume"; enabled: md.p?.volumeSupported ?? false; value: md.p?.volume ?? 0; onMoved: (v) => { if (md.p) md.p.volume = v } }
+      Mid { Layout.preferredWidth: 46; text: Math.round((md.p?.volume ?? 0) * 100) + "%"; pt: 14; weight: Font.Medium; color: Theme.dim }
     }
   }
   // Lyrics, and which player.

@@ -16,6 +16,26 @@ Singleton {
     return [...by].map(([app, list]) => ({ app: app, list: list }))
   }
   property var popups: []
+  // When each waiting notification came, so its card can show its real age.
+  property var arrived: []         // [{ n, at }]
+  function stamp(n) {
+    if (!n || arrived.some((x) => x.n === n)) return
+    arrived = arrived.concat([{ n: n, at: Date.now() }]).slice(-200)
+  }
+  function at(n) { return arrived.find((x) => x.n === n)?.at ?? Date.now() }
+  // Text from notifications: tags gone, then entities decoded once.
+  function plain(s) {
+    const named = { nbsp: " ", quot: '"', apos: "'", lt: "<", gt: ">", amp: "&" }
+    const code = (n) => n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ""
+    return String(s ?? "").replace(/<[^>]*>/g, "")
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+        if (e[0] === "#") {
+          const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))
+          return code(n)
+        }
+        return named[e.toLowerCase()] ?? m
+      })
+  }
   property bool listed: false      // quick settings is open and already shows them
   property string on: ""        // the screen in use when the first popup came; the rest join it there
   function hide(n) { popups = popups.filter((x) => x !== n) }
@@ -30,7 +50,7 @@ Singleton {
   property var past: []
   readonly property string file: (Quickshell.env("XDG_STATE_HOME") || Cfg.home + "/.local/state") + "/akari/notifications.json"
   function forget() { past = []; store.restart() }
-  function remember(n) { if (!Cfg.o.notif.history || n.transient) return; past = [{ app: n.appName, title: n.summary, body: (n.body || "").replace(/<[^>]+>/g, "").slice(0, 300), at: Date.now() }].concat(past).slice(0, 80); store.restart() }
+  function remember(n) { if (!Cfg.o.notif.history || n.transient) return; past = [{ app: n.appName, title: n.summary, body: root.plain(n.body).slice(0, 300), at: Date.now() }].concat(past).slice(0, 80); store.restart() }
   Timer { id: store; interval: 1500; onTriggered: { log.setText(JSON.stringify(root.past)) } }
   Process { running: true; command: ["sh", "-c", "umask 077; mkdir -p \"$(dirname \"$1\")\"; [ -e \"$1\" ] || echo '[]' > \"$1\"", "sh", root.file]; onExited: log.path = root.file }
   FileView { id: log; printErrors: false; onLoaded: { try { if (!root.past.length) root.past = JSON.parse(text()) } catch (e) {} } }
@@ -40,6 +60,7 @@ Singleton {
     keepOnReload: true; actionsSupported: true; bodySupported: true; imageSupported: true; persistenceSupported: true
     onNotification: (n) => {
       n.tracked = true
+      root.stamp(n)
       if (!n.lastGeneration) root.remember(n)
       const critical = n.urgency === NotificationUrgency.Critical, full = Hyprland.focusedWorkspace?.hasFullscreen ?? false
       if (!critical && (Cfg.o.notif.dnd || Sys.game || (Cfg.o.notif.fullscreen && full))) return

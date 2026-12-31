@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 
@@ -10,6 +9,9 @@ Item {
   id: root
   required property var bar
   readonly property var files: Walls.files
+  // Only the cards around the current place are built; 283 files made the carousel heavy.
+  readonly property int firstCard: files.length ? Math.max(0, Math.floor(pos) - 2) : 0
+  readonly property int lastCard: files.length ? Math.min(files.length - 1, Math.ceil(pos) + 2) : -1
   readonly property real maxW: Math.max(320, bar.width - bar.inset("left") - bar.inset("right") - 48)
   readonly property real maxH: Math.max(280, bar.height - bar.inset("top") - bar.inset("bottom") - 48)
   implicitWidth: Math.min(1160, maxW)
@@ -340,16 +342,17 @@ Item {
     }
 
     Repeater {
-      model: root.files
+      model: Math.max(0, root.lastCard - root.firstCard + 1)
       Item {
         id: card
-        required property string modelData
         required property int index
-        readonly property real offset: index - root.pos
+        readonly property int at: root.firstCard + index
+        readonly property string path: root.files[at] ?? ""
+        readonly property real offset: at - root.pos
         readonly property real dist: Math.abs(offset)
         readonly property bool near: dist < 2 && !root.haven
-        readonly property bool here: index === root.index && !root.haven
-        readonly property bool hovered: ma.containsMouse
+        readonly property bool here: at === root.index && !root.haven
+        readonly property bool hovered: cardMa.containsMouse
         width: root.cardW; height: root.cardH + 30
         x: stage.width / 2 + offset * root.step - width / 2
         y: (stage.height - height) / 2
@@ -371,7 +374,7 @@ Item {
             active: card.near
             sourceComponent: thumbComp
             onLoaded: {
-              item.path = Qt.binding(() => card.modelData)
+              item.path = Qt.binding(() => card.path)
               item.active = Qt.binding(() => card.near)
               item.wantW = Qt.binding(() => root.cardW)
             }
@@ -389,19 +392,19 @@ Item {
           anchors { top: face.bottom; topMargin: 9; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 }
           horizontalAlignment: Text.AlignHCenter
           elide: Text.ElideMiddle
-          text: card.modelData.split("/").pop()
+          text: card.path.split("/").pop()
           pt: 11
           weight: card.here ? Font.Medium : Font.Normal
           color: card.here ? Theme.fg : Theme.dim
         }
         MouseArea {
-          id: ma
+          id: cardMa
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
           onPressed: (e) => root.dragBegin(mapToItem(null, e.x, e.y).x)
           onPositionChanged: (e) => { if (pressed) root.dragTo(mapToItem(null, e.x, e.y).x) }
-          onReleased: root.dragEnd(card.index)
+          onReleased: root.dragEnd(card.at)
           onCanceled: root.dragCancel()
           onWheel: (e) => { root.wheelBy(e); e.accepted = true }
         }
@@ -493,7 +496,7 @@ Item {
           required property int index
           readonly property bool busy: Wallhaven.savingId === wid
           readonly property bool here: hv.activeFocus && hv.currentIndex === index
-          readonly property bool hovered: ma.containsMouse
+          readonly property bool hovered: havenMa.containsMouse
           width: hv.cellWidth; height: hv.cellHeight
 
           ClippingRectangle {
@@ -553,7 +556,7 @@ Item {
             color: wc.hovered || wc.here ? Theme.fg : Theme.dim
           }
           MouseArea {
-            id: ma
+            id: havenMa
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor

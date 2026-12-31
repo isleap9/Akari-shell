@@ -11,6 +11,10 @@ RowLayout {
   property string tail
   signal picked()
   Layout.fillWidth: true; Layout.rightMargin: 4; spacing: 8
+  Accessible.role: Accessible.Button
+  Accessible.name: lk.label + (lk.tail ? ", " + lk.tail : "")
+  Accessible.description: lk.busy ? "Connecting" : lk.on ? "Connected" : "Not connected"
+  Accessible.onPressAction: lk.picked()
   Icon { name: lk.icon; size: 20; color: lk.on ? Theme.accent : Theme.dim }
   Icon { visible: lk.lock; name: "lock"; size: 20 }
   Say { Layout.fillWidth: true; Layout.leftMargin: 4; text: lk.label; pt: 14; weight: lk.on ? Font.Medium : Font.Normal; color: lk.on ? Theme.accent : Theme.fg }

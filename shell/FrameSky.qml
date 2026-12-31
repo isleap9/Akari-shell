@@ -1,10 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
-import QtQuick.Effects
-import Quickshell
-import Quickshell.Io
-import Quickshell.Services.Mpris
 
 // The Weather tab of the frame's dashboard.
 Item {

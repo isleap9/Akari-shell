@@ -5,8 +5,12 @@ Item {
   property real value: 0
   property real to: 1
   property string icon
+  property string label
   signal moved(real value)
   implicitWidth: 30; implicitHeight: 150
+  Accessible.role: Accessible.Slider
+  Accessible.name: root.label || root.icon || "Level"
+  Accessible.description: Math.round(root.shown * 100) + "%"
   property real shown: Math.max(0, Math.min(1, value / to))
   Behavior on shown { enabled: !ma.pressed; NumberAnimation { duration: Theme.ms(400); easing.type: Easing.OutCubic } }
   onValueChanged: if (ready) busy.restart()

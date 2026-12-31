@@ -1,0 +1,27 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm git
+      - uses: actions/checkout@v4
+      - name: Install checks
+        run: pacman -S --needed --noconfirm bash shellcheck qt6-declarative quickshell
+      - name: Bash syntax
+        run: bash -n install.sh bin/akari bin/xdg-terminal-exec arch/apps.sh arch/setup.sh arch/ui.sh
+      - name: Shellcheck errors
+        run: shellcheck --shell=bash --severity=error install.sh bin/akari bin/xdg-terminal-exec arch/apps.sh arch/setup.sh arch/ui.sh
+      - name: QML lint errors
+        run: |
+          lint=qmllint
+          if [ -x /usr/lib/qt6/bin/qmllint ]; then lint=/usr/lib/qt6/bin/qmllint; fi
+          "$lint" --max-warnings -1 -I shell shell/*.qml
+          "$lint" --max-warnings -1 -I sddm sddm/*.qml

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Networking
 import Quickshell.Bluetooth
 
@@ -29,6 +28,11 @@ GridLayout {
       color: d.on ? Theme.accent : Theme.high
       opacity: d.off ? 0.45 : 1
       readonly property color ink: d.on ? Theme.ink : Theme.fg
+      Accessible.role: Accessible.CheckBox
+      Accessible.name: tile.d.n
+      Accessible.description: tile.d.s
+      Accessible.checked: tile.d.on
+      Accessible.onPressAction: if (!tile.d.off) tile.d.go()
       Behavior on radius { Move { base: 300 } }
       Behavior on color { ColorAnimation { duration: Theme.ms(200) } }
       Ripple { area: tm; ink: tile.ink }

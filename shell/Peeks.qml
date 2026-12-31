@@ -77,9 +77,9 @@ Item {
       Head { text: "Output device" }
       Repeater { model: ScriptModel { values: Sys.sinks } FrameRadio { required property var modelData; label: Sys.nodeName(modelData); on: modelData === Sys.sink; onPicked: Sys.useSink(modelData) } }
       Head { Layout.topMargin: 12; text: Sys.muted ? "Volume (muted)" : "Volume (" + Math.round(Sys.volume * 100) + "%)" }
-      Swell { Layout.fillWidth: true; h: 36; value: Sys.volume / Sys.maxVolume; onMoved: (v) => Sys.setVolume(v * Sys.maxVolume) }
+      Swell { Layout.fillWidth: true; h: 36; label: "Volume"; value: Sys.volume / Sys.maxVolume; onMoved: (v) => Sys.setVolume(v * Sys.maxVolume) }
       Head { visible: !!Sys.mic?.audio; Layout.topMargin: 12; text: Sys.mic?.audio?.muted ? "Microphone (muted)" : "Microphone (" + Math.round((Sys.mic?.audio?.volume ?? 0) * 100) + "%)" }
-      Swell { visible: !!Sys.mic?.audio; Layout.fillWidth: true; h: 36; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
+      Swell { visible: !!Sys.mic?.audio; Layout.fillWidth: true; h: 36; label: "Microphone"; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
       More { to: "sound" }
     }
   }
@@ -231,9 +231,9 @@ Item {
       readonly property var screen: Bright.screens.find((s) => s.name === root.bar.screen?.name) ?? null
       Component.onCompleted: Bright.look()
       spacing: 12
-      Level { icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume; onMoved: (v) => Sys.setVolume(v) }
-      Level { visible: !!Sys.mic?.audio; icon: Sys.mic?.audio?.muted ? "mic_off" : "mic"; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
-      Level { visible: !!lv.screen; icon: "brightness_medium"; value: lv.screen?.v ?? 0; onMoved: (v) => Bright.set(lv.screen.id, v) }
+      Level { label: "Volume"; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume; onMoved: (v) => Sys.setVolume(v) }
+      Level { visible: !!Sys.mic?.audio; label: "Microphone"; icon: Sys.mic?.audio?.muted ? "mic_off" : "mic"; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
+      Level { visible: !!lv.screen; label: "Brightness"; icon: "brightness_medium"; value: lv.screen?.v ?? 0; onMoved: (v) => Bright.set(lv.screen.id, v) }
     }
   }
   Component {

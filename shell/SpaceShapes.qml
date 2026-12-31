@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import Quickshell.Hyprland
 // Workspaces as shapes: a dot when empty, a square when used, and a new Material shape for the one in use, each followed
 // by icons for its windows. The marker stretches from the old one to the new one.

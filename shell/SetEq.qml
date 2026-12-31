@@ -34,7 +34,7 @@ ColumnLayout {
             Keys.onUpPressed: bd.put(bd.v + 1)
             Keys.onDownPressed: bd.put(bd.v - 1)
             Rectangle { anchors { fill: parent; margins: -3 } radius: 10; color: "transparent"; visible: hold.activeFocus; border.width: 2; border.color: Theme.accent }
-            Swell { anchors.centerIn: parent; width: 140; rotation: -90; h: 12; value: (bd.v + 12) / 24; onMoved: (v) => bd.put(v * 24 - 12) }
+            Swell { anchors.centerIn: parent; width: 140; rotation: -90; h: 12; label: bd.hz + " hertz"; value: (bd.v + 12) / 24; onMoved: (v) => bd.put(v * 24 - 12) }
           }
           Say { anchors.horizontalCenter: parent.horizontalCenter; text: bd.hz; pt: 11; color: Theme.dim }
         }

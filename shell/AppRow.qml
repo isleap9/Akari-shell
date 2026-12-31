@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Wayland
 
 // Pinned and running apps. Left click: open or focus. Middle: new window. Right: pin or unpin.

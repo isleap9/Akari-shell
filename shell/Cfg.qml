@@ -76,6 +76,7 @@ Singleton {
   function load(text) {
     try {
       const mine = JSON.parse(text)
+      if (!mine || typeof mine !== "object" || Array.isArray(mine)) throw new Error("settings.json has to be an object")
       const now = merge(Schema.defaults(), mine)
       now.bar.style = shape(now.bar.style)
       now.look.preset = shape(now.look.preset)
@@ -87,8 +88,9 @@ Singleton {
       if (now.apps.files === "org.kde.dolphin.desktop") now.apps.files = "thunar.desktop"
       now.keys = now.keys.map((k) => k.a === "custom" && /^dolphin(\s|$)/.test(k.c || "") ? Object.assign({}, k, { c: k.c.replace(/^dolphin/, "thunar") }) : k)
       o = now; changed("")
+      return true
     }
-    catch (e) { console.warn("settings.json isn't valid JSON, keeping the last good settings:", e) }
+    catch (e) { console.warn("settings.json isn't valid JSON, keeping the last good settings:", e); return false }
   }
   function reset() { o = Schema.defaults(); save.restart(); changed("") }
   function path(p) { return p.replace(/^~/, home) }
@@ -106,9 +108,27 @@ Singleton {
     onFileChanged: reload()
     onLoaded: {
       const t = text()
-      if (t && t !== root.written) root.load(t)
+      if ((t === "" || t !== root.written) && !root.load(t)) {
+        // Keep the broken file before anything can save the defaults over it.
+        rescue.backup = file.path + ".broken-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss")
+        rescue.running = true
+        return
+      }
       root.ready = true
     }
     onLoadFailed: { if (path) { root.ready = true; save.restart() } }
   }
+  Process {
+    id: rescue
+    property string backup: ""
+    command: ["cp", "--", file.path, backup]
+    onExited: (code) => {
+      notice.command = ["notify-send", "-a", "Settings", "settings.json isn't valid JSON",
+        code === 0 ? "It was copied to " + backup.split("/").pop() + " and the defaults are in use."
+          : "Couldn't back it up; check the file before letting the shell save."]
+      notice.running = true
+      root.ready = true
+    }
+  }
+  Process { id: notice; command: [] }
 }

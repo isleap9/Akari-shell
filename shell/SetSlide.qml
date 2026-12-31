@@ -42,7 +42,7 @@ SetBox {
       }
       Item {
         Layout.fillWidth: true; implicitHeight: 24
-        Swell { anchors.fill: parent; h: 24; round: 8; value: (root.value - root.from) / (root.to - root.from); onMoved: (v) => { root.quiet = true; root.forceActiveFocus(); root.put(root.from + v * (root.to - root.from)) } }
+        Swell { anchors.fill: parent; h: 24; round: 8; label: root.title; value: (root.value - root.from) / (root.to - root.from); onMoved: (v) => { root.quiet = true; root.forceActiveFocus(); root.put(root.from + v * (root.to - root.from)) } }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: (e) => root.nudge(e.angleDelta.y > 0 ? 1 : -1) }
       }
     }
