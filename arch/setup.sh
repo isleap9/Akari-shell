@@ -188,7 +188,7 @@ if yes "Encrypt the disk? It then asks for a password at every start"; then
   if yes "Use the same password for that?" y; then key="$pass"; else secret key "Disk password"; fi
 fi
 
-say "Extras"
+say "Extras, which install by themselves after the first start"
 apps=no; games=no
 if yes "Chrome, VS Code, Discord, Spotify, Thunar and Firefox?" y; then apps=yes; fi
 if yes "Steam, Wine and what games need?" y; then games=yes; fi
@@ -202,7 +202,7 @@ cat <<TEXT
   Boot menu: Limine, with snapshots, and Windows if there is one on any disk
   System:    $lang, keyboard $keymap, $zone
   Account:   $user on $host
-  Extras:    apps $apps, games $games
+  Extras:    apps $apps, games $games, after the first start
   Packages:  Arch's own, some apps from the AUR, and the Limine tools from CachyOS's repository
 
 TEXT
@@ -211,7 +211,9 @@ ask a "Type ${b}${disk#/dev/}${n} to start, anything else to stop"
 
 # ============================== from here on it runs by itself ==============================
 exec > >(tee -a "$log") 2>&1
-trap 'rm -f "$root/etc/sudoers.d/zz-akari-install"' EXIT
+SECONDS=0
+images_again() { :; }   # redefined once there is something to undo
+trap 'rm -f "$root/etc/sudoers.d/zz-akari-install"; images_again' EXIT
 
 stage="the package keys"; say "Getting ready"
 timedatectl set-ntp true || true
@@ -219,6 +221,7 @@ for _ in {1..90}; do   # the ISO makes its keys in the background
   if [ "$(systemctl show -P ActiveState pacman-init.service)" != activating ]; then break; fi
   sleep 1
 done
+sed -i -E 's/^#?ParallelDownloads.*/ParallelDownloads = 12/' /etc/pacman.conf
 pacman -Sy --noconfirm --needed archlinux-keyring
 
 stage="the partitions"; say "Preparing $disk"
@@ -318,6 +321,16 @@ in_root pacman-key --add /root/cachyos.gpg
 in_root pacman-key --lsign-key 882DCFE48E2051D48E2562ABF3B607488DB35A47
 rm "$root/root/cachyos.gpg"
 if [ "$games" = yes ]; then sed -i '/^#\[multilib\]/,/^#Include/s/^#//' "$root/etc/pacman.conf"; fi
+sed -i -E 's/^#?ParallelDownloads.*/ParallelDownloads = 12/' "$root/etc/pacman.conf"
+# While this runs, pacman doesn't make the boot image after every other package. It is made once, further down.
+install -d "$root/etc/akari-no-image"
+ln -sf /dev/null "$root/etc/akari-no-image/90-mkinitcpio-install.hook"
+sed -i 's|^\[options\]|&\nHookDir = /etc/pacman.d/hooks/\nHookDir = /etc/akari-no-image/|' "$root/etc/pacman.conf"
+images_again() {
+  if [ ! -e "$root/etc/pacman.conf" ]; then return; fi
+  sed -i -E '/^HookDir = \/etc\/(pacman.d\/hooks|akari-no-image)\/$/d' "$root/etc/pacman.conf"
+  rm -rf "$root/etc/akari-no-image"
+}
 cat >> "$root/etc/pacman.conf" <<'TEXT'
 
 # Keep this one last: then it only gives packages that Arch itself doesn't have.
@@ -359,7 +372,7 @@ term_palette_bright: 49454f;f2b8b5;b5ccba;e7c08e;b0c6ff;d0bcff;a5d0da;ffffff
 TEXT
 [ -s "$root/etc/machine-id" ] || in_root systemd-machine-id-setup
 in_root pacman -Syu --noconfirm --needed linux linux-firmware sof-firmware limine limine-mkinitcpio-hook limine-snapper-sync snapper yay
-in_root limine-update      # entries and fallback, whatever order the hooks ran in
+in_root limine-update      # the boot image, its entry and the fallback loader
 in_root limine-install     # and the firmware's boot list
 grep -qE '^ *(kernel_)?cmdline:.*subvol=/@' "$root/boot/limine.conf"
 starts=yes
@@ -392,8 +405,32 @@ as_user git clone -b "$branch" "$repo" "$place"
 echo "$user ALL=(ALL:ALL) NOPASSWD: ALL" > "$root/etc/sudoers.d/zz-akari-install"
 chmod 440 "$root/etc/sudoers.d/zz-akari-install"
 desktop=ok
-as_user AKARI_AUTO=1 AKARI_APPS="$apps" AKARI_GAMES="$games" bash "$place/install.sh" || desktop=failed
+as_user AKARI_AUTO=1 AKARI_APPS="$apps" AKARI_GAMES="$games" AKARI_LATER="/home/$user/.akari-later" bash "$place/install.sh" || desktop=failed
 rm -f "$root/etc/sudoers.d/zz-akari-install"
+images_again
+# Only the NVIDIA driver changes what belongs in the boot image.
+if in_root pacman -Qq nvidia-utils >/dev/null 2>&1; then in_root limine-mkinitcpio; fi
+
+stage="the apps for later"
+if [ -s "$home/.akari-later" ]; then
+  install -Dm644 "$home/.akari-later" "$root/var/lib/akari-apps/packages"
+  install -Dm755 "$here/arch/apps.sh" "$root/usr/local/lib/akari/apps.sh"
+  cat > "$root/etc/systemd/system/akari-apps.service" <<TEXT
+[Unit]
+Description=Install the apps picked during the Akari installation
+ConditionPathExists=/var/lib/akari-apps/packages
+
+[Service]
+ExecStart=/usr/local/lib/akari/apps.sh $user
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target
+TEXT
+  in_root systemctl enable akari-apps.service
+fi
+rm -f "$home/.akari-later"
 
 stage="the snapshots"; say "Turning on snapshots"
 in_root snapper --no-dbus -c root create-config /
@@ -409,7 +446,7 @@ umount -R "$root" || umount -Rl "$root"
 if [ "$crypt" = yes ]; then cryptsetup close akari || true; fi
 
 if [ "$desktop" = ok ]; then
-  say "Done. Take the stick out and restart: $user can log in right away."
+  say "Done in $((SECONDS / 60)) min $((SECONDS % 60)) s. Take the stick out and restart: $user can log in right away."
 else
   say "Arch is installed and starts, but the desktop didn't finish."
   echo "Restart, log in as $user, connect with nmtui, and run: bash ~/$place/install.sh"

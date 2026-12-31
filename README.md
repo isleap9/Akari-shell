@@ -36,6 +36,7 @@ That short link only loads [`install.sh`](install.sh) from this repo. It asks fo
 - **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
 - **Snapshots:** Btrfs with Snapper. Every pacman run makes one, and the boot menu can start them. `limine-snapper-restore` makes the one you started permanent.
 - **Repositories:** Arch's own, plus CachyOS's as the last one, so it only gives packages that Arch doesn't have (the Limine tools and `yay`).
+- **Apps and games:** what you picked installs by itself after the first start, while you already use the desktop. A notification tells you when it is done, and `journalctl -fu akari-apps` shows how far it is.
 - **Also:** optional disk encryption, compressed swap in memory, and drivers for AMD, Intel and NVIDIA.
 
 ### On an Arch you already have

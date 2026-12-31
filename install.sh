@@ -25,6 +25,7 @@ fi
 if [ -d /run/archiso ] && [ -z "${AKARI_AUTO:-}" ]; then exec bash "$here/arch/setup.sh"; fi
 
 # arch/setup.sh has asked everything already, and sets AKARI_AUTO=1, AKARI_APPS and AKARI_GAMES.
+# Apps and games then only go on the list AKARI_LATER, and arch/apps.sh installs them after the first start.
 auto="${AKARI_AUTO:-}"
 quiet=(); if [ "$auto" ]; then quiet=(--noconfirm); fi
 sure() {   # sure "Question" [answer when nobody is there]
@@ -59,13 +60,14 @@ else
 fi
 
 # --- apps, gaming and driver --- (optional: what the default shortcuts and dock open, Steam, and NVIDIA)
-get=()
+get=(); later=()
 offer() {   # offer "Name" answer package...: asks only about what is missing
   local name="$1" answer="$2" miss; shift 2
   mapfile -t miss < <(pacman -T "$@" || true)
   if ((${#miss[@]} == 0)); then return; fi
   echo "$name: ${miss[*]}"
-  if sure "Install these too?" "$answer"; then get+=("${miss[@]}"); fi
+  if ! sure "Install these too?" "$answer"; then return; fi
+  if [ "${AKARI_LATER:-}" ] && [ "$name" != "NVIDIA driver" ]; then later+=("${miss[@]}"); else get+=("${miss[@]}"); fi
 }
 multilib() { grep -q '^\[multilib\]' /etc/pacman.conf; }
 has_gpu() {   # has_gpu 0x10de: is there a graphics card from this maker
@@ -104,21 +106,18 @@ if command -v pacman >/dev/null; then
     mapfile -t drv < <(driver)
     offer "NVIDIA driver" yes "${drv[@]}"
   fi
-  if ((${#get[@]})); then
+  if ((${#later[@]})); then printf '%s\n' "${later[@]}" > "$AKARI_LATER"; fi
+  if ((${#get[@]})) && [ "$auto" ]; then   # only the driver is left, and that isn't in the AUR
+    sudo pacman -Syu --needed --noconfirm "${get[@]}" || echo "That didn't install. Later: sudo pacman -Syu --needed ${get[*]}"
+  elif ((${#get[@]})); then
     echo "This updates the whole system too, and some apps come from the AUR."
     if ! command -v yay >/dev/null; then
       echo "Installing yay, for the AUR"
       tmp="$(mktemp -d)"
-      if ! { sudo pacman -Syu --needed "${quiet[@]}" git base-devel && git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" && (cd "$tmp/yay-bin" && makepkg -si "${quiet[@]}"); }; then echo "Couldn't install yay."; fi
+      if ! { sudo pacman -Syu --needed git base-devel && git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" && (cd "$tmp/yay-bin" && makepkg -si); }; then echo "Couldn't install yay."; fi
       rm -rf "$tmp"
     fi
-    if [ "$auto" ]; then   # one by one, so a single broken package doesn't take the others with it
-      repo_pkgs=(); aur=(); failed=()
-      for p in "${get[@]}"; do if pacman -Si "$p" >/dev/null 2>&1; then repo_pkgs+=("$p"); else aur+=("$p"); fi; done
-      if ((${#repo_pkgs[@]})); then sudo pacman -Syu --needed --noconfirm "${repo_pkgs[@]}" || failed+=("${repo_pkgs[@]}"); fi
-      for p in "${aur[@]}"; do yay -S --needed --noconfirm --answerdiff None --answerclean None "$p" || failed+=("$p"); done
-      if ((${#failed[@]})); then echo "These didn't install. Later: yay -Syu --needed ${failed[*]}"; fi
-    elif ! command -v yay >/dev/null || ! yay -Syu --needed "${get[@]}"; then
+    if ! command -v yay >/dev/null || ! yay -Syu --needed "${get[@]}"; then
       echo "That didn't finish, so the rest goes on without it. Later: yay -Syu --needed ${get[*]}"
     fi
   fi
