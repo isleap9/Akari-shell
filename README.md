@@ -85,7 +85,7 @@ All of these can be changed in Settings > Keybinds.
 | Super + Shift + L | Lock |
 | Super + R | Restart the shell |
 
-Workspaces (Super with 1 to 0, Shift to move a window there), mouse binds, brightness and media keys are in `hyprland.lua`.
+Workspaces (Super with 1 to 0, Shift to move a window there), mouse binds, brightness and media keys are in `~/.config/hypr/modules/`.
 
 ## Skills for Claude Code and OpenCode
 
@@ -113,7 +113,8 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | File | What's in it |
 |---|---|
 | `~/.config/akari/settings.json` | Your settings. You can edit it by hand and changes show up live |
-| `~/.config/hypr/akari.lua` | Screens, input, look and shortcuts. Loaded by `hyprland.lua` |
+| `~/.config/hypr/akari.lua`, `akari/` | Written by the settings: `monitors`, `pointer`, `look`, `input`, `animations`, `rules`, `binds` and `autostart`. Loaded by `hyprland.lua` |
+| `~/.config/hypr/hyprland.lua`, `modules/`, `custom.lua` | Copied once by the installer, then yours. `hyprland.lua` only loads the others, one line each |
 | `~/.config/akari/hypridle.conf`, `hyprlock.conf` | Idle and lock screen |
 | `~/.config/akari/looks/` | Looks you saved |
 | `~/.config/akari/themes/`, `bars/` | Themes and generated bars, one JSON file each |
@@ -134,7 +135,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/fish/completions/akari.fish` | Link to fish completions for `akari`, when you use fish |
 | `~/.local/share/color-schemes/Akari.colors` | Colours for Dolphin and other KDE apps. Selected in `~/.config/kdeglobals` unless you already chose a scheme |
 
-Put your own Hyprland lines at the bottom of `~/.config/hypr/hyprland.lua`. They win over the settings app.
+Put your own Hyprland lines in `~/.config/hypr/custom.lua`. It is loaded last, so they win over the settings app. If your `hyprland.lua` is still one file, the bottom of that works too.
 
 ## Changing it
 

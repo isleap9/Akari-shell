@@ -357,7 +357,7 @@ var EXTRA = {
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
   "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"], "launcher.hidden": [],
-  // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/hyprland.lua.
+  // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/modules.
   "keys": [
     { k: "SUPER + T", a: "terminal" }, { k: "SUPER + Q", a: "close" },
     { k: "SUPER + B", a: "custom", c: "google-chrome-stable" }, { k: "SUPER + C", a: "custom", c: "code" },

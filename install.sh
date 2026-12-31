@@ -115,9 +115,29 @@ fi
 
 # --- Hyprland --- (left alone once this config is in place, so your own lines stay)
 hl="$conf/hypr/hyprland.lua"
-if ! grep -qs 'require("akari")' "$hl"; then
-  if [ -e "$hl" ] || [ -L "$hl" ]; then keep "$hl"; fi
-  cp "$here/hypr/hyprland.lua" "$hl"
+# True for a hyprland.lua from an earlier version of this repo that nobody has edited.
+untouched() {
+  local c mine
+  mine="$(git -C "$here" hash-object "$hl" 2>/dev/null)" || return 1
+  for c in $(git -C "$here" rev-list HEAD -- hypr/hyprland.lua 2>/dev/null); do
+    if [ "$(git -C "$here" rev-parse "$c:hypr/hyprland.lua" 2>/dev/null)" = "$mine" ]; then return 0; fi
+  done
+  return 1
+}
+if ! grep -qs 'require("modules\.' "$hl"; then
+  if grep -qs 'require("akari")' "$hl" && ! untouched; then
+    echo "Your hyprland.lua has lines of your own, so it stays one file. To split it: move it away, run this again, and put your lines in $conf/hypr/custom.lua."
+  else
+    if [ -e "$hl" ] || [ -L "$hl" ]; then keep "$hl"; fi
+    cp "$here/hypr/hyprland.lua" "$hl"
+  fi
+fi
+if grep -q 'require("modules\.' "$hl"; then
+  mkdir -p "$conf/hypr/modules"
+  for f in "$here"/hypr/modules/*.lua "$here/hypr/custom.lua"; do
+    to="$conf/hypr/${f#"$here/hypr/"}"
+    [ -e "$to" ] || cp "$f" "$to"
+  done
 fi
 [ -e "$conf/hypr/akari.lua" ] || echo "-- Written by Akari's settings." > "$conf/hypr/akari.lua"
 

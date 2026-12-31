@@ -24,15 +24,16 @@ Find the right setting with `akari describe` and a prefix (none lists everything
 |---|---|
 | `~/.config/akari/settings.json` | All settings. Written by the shell, so use `akari set` |
 | `~/.config/akari/themes/`, `bars/`, `looks/` | The user's own themes, generated bars and saved looks |
-| `~/.config/hypr/hyprland.lua` | The user's own Hyprland config. Their lines go at the bottom and win over the shell's |
-| `~/.config/hypr/akari.lua`, `~/.config/akari/hypridle.conf`, `hyprlock.conf`, `~/.config/kitty/akari.conf` | Written by the shell. Edits are lost: change the setting behind them |
+| `~/.config/hypr/custom.lua` | The user's own Hyprland lines. Loaded last, so they win over the shell's. If it isn't there, `hyprland.lua` is still one file and their lines go at its bottom |
+| `~/.config/hypr/hyprland.lua`, `modules/` | The user's too: `hyprland.lua` loads the other files, `modules/` has environment, autostart, workspace, mouse and media keys |
+| `~/.config/hypr/akari.lua`, `~/.config/hypr/akari/`, `~/.config/akari/hypridle.conf`, `hyprlock.conf`, `~/.config/kitty/akari.conf` | Written by the shell. Edits are lost: change the setting behind them |
 | `~/.config/quickshell/akari` | A link to the shell's source. Read it to understand something, but don't edit it for a customisation |
 
 ## Rules
 
 - Say what a setting was before you change it, so the user can go back. Before bigger changes, copy `settings.json` to a new name next to it.
 - Shortcuts are the `keys` setting, a list of `{ "k": "SUPER + T", "a": "terminal" }`. Change them only when asked, keep all the others, and tell the user if the keys were taken. `akari panel keys` shows them all.
-- Copy `hyprland.lua` before editing it. It is Lua: comments are `--` and dispatchers are `hl.dsp.*`. Look things up at https://wiki.hypr.land, because older examples use another syntax. Afterwards run `hyprctl reload` and `hyprctl configerrors`, and fix what it reports.
+- Copy a Hyprland file before editing it. It is Lua: comments are `--` and dispatchers are `hl.dsp.*`. Look things up at https://wiki.hypr.land, because older examples use another syntax. Afterwards run `hyprctl reload` and `hyprctl configerrors`, and fix what it reports.
 - Don't install packages, use sudo or change the login screen without asking. Show the command instead.
 - Never print or copy `~/.config/akari/ai.key`.
 - Don't lock the screen, start a recording or restart the shell unless that is what the user asked for or agreed to.

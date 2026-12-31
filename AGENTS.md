@@ -18,13 +18,13 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `shell/shell.qml`: entry point and IPC. `shell/` is flat, so every file sees every type.
 - `Schema.js`: every setting, its default and its label, plus themes, widgets and shortcut actions. Start here.
 - `Cfg.qml`: the settings store. Read `Cfg.o.bar.size`, write `Cfg.set("bar.size", 52)`.
-- `Theme.qml`: colours, type, motion. `Scheme.js`: makes the Material colours. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua`.
+- `Theme.qml`: colours, type, motion. `Scheme.js`: makes the Material colours. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua` and the files it loads from `akari/`, one for each `file(...)` in `lua()`.
 - `Bar.qml`: the bar, as a frame or an island, and the drawers that grow from it. `Mod.qml`: bar widgets. `PanelContent.qml`: panels.
 - `Launcher.qml` and `Spaces.qml`: search and the workspace overview. `FrameSide.qml`: quick settings. `DeskClock.qml`: the wallpaper clock.
 - `Prefs.qml`: the settings window. `Places.js`: which page shows which setting, and where the old page ids went. `Set*.qml`: its pieces, with the custom blocks listed in `SetParts.qml`.
 - `skills/`: skills for Claude Code and OpenCode, linked into `~/.claude/skills` by `akari skills install`. `bin/akari`: the command line tool they use.
 - `sddm/`: the login screen theme, copied to `/usr/share/sddm/themes/akari`. `Sys.writeLogin()` feeds it through `/var/lib/akari`.
-- `hypr/hyprland.lua`: copied once to `~/.config/hypr` by `install.sh`.
+- `hypr/`: copied once to `~/.config/hypr` by `install.sh`. `hyprland.lua` only loads `modules/`, then `akari`, then `custom.lua`, which is the user's. A new module needs a `require` line there, and Hyprland stops reading a file at a `require` of something missing.
 
 ## Conventions
 

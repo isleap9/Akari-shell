@@ -7,7 +7,7 @@ import Quickshell.Services.Pipewire
 import "Schema.js" as Schema
 
 // Turns settings into real system changes. Nothing here overwrites your own files (a new ~/.face keeps the old one):
-// Hyprland reads ~/.config/hypr/akari.lua, everything else lives in ~/.config/akari.
+// Hyprland reads ~/.config/hypr/akari.lua and the files in akari/ that it loads, everything else lives in ~/.config/akari.
 Singleton {
   id: root
   readonly property var o: Cfg.o
@@ -191,16 +191,23 @@ Singleton {
       : a.app ? "gtk-launch " + (o.apps[a.app] || (a.app === "files" ? "org.kde.dolphin" : "firefox")).replace(/\.desktop$/, "") : custom || "true"
     return "hl.dsp.exec_cmd(" + J(cmd) + ")"
   }
+  // The files in ~/.config/hypr/akari, by name, in the order akari.lua loads them.
   function lua() {
-    const J = JSON.stringify, w = o.win, m = o.mouse, k = o.keyboard, t = o.touchpad, g = game, out = []
-    const add = (s) => out.push(s)
-    add("-- Written by Akari's settings. Change things there, or put your own lines in hyprland.lua.")
+    const J = JSON.stringify, w = o.win, m = o.mouse, k = o.keyboard, t = o.touchpad, g = game, files = {}
+    let out
+    const add = (s) => out.push(s), file = (name) => { out = files[name] = [] }
+    file("monitors")
     for (const [name, d] of Object.entries(o.displays.each)) {
       if (d.off) { add("hl.monitor({ output = " + J(name) + ", disabled = true })"); continue }
       add("hl.monitor({ output = " + J(name) + ", mode = " + J(d.mode || "preferred") + ", position = " + J(d.x === undefined ? "auto" : d.x + "x" + d.y) + ", scale = " + (d.scale || 1) + ", transform = " + (d.transform || 0) + " })")
     }
+    file("pointer")
     if (o.pointer.theme) add("hl.env(\"XCURSOR_THEME\", " + J(o.pointer.theme) + ")\nhl.env(\"HYPRCURSOR_THEME\", " + J(o.pointer.theme) + ")")
     add("hl.env(\"XCURSOR_SIZE\", \"" + o.pointer.size + "\")\nhl.env(\"HYPRCURSOR_SIZE\", \"" + o.pointer.size + "\")")
+    add(`hl.config({
+  cursor = { hide_on_key_press = ${o.pointer.hideTyping}, inactive_timeout = ${o.pointer.hideAfter} },
+})`)
+    file("look")
     add(`hl.config({
   general = {
     layout = ${J(w.layout)}, gaps_in = ${g ? 0 : w.gapIn}, gaps_out = ${g ? 0 : w.gapOut}, border_size = ${w.border},
@@ -212,7 +219,10 @@ Singleton {
     shadow = { enabled = ${w.shadow && !g}, range = 24, render_power = 3, color = "rgba(00000055)" },
     blur = { enabled = ${w.blur && !g}, size = ${w.blurSize}, passes = 3 },
   },
-  animations = { enabled = ${w.anim !== "off" && !g} },
+  misc = { vrr = ${o.displays.vrr}, disable_hyprland_logo = true, disable_splash_rendering = true, allow_session_lock_restore = true, font_family = ${J(o.fonts.ui)} },
+})`)
+    file("input")
+    add(`hl.config({
   input = {
     kb_layout = ${J(layouts.join())}, kb_variant = ${J(k.variant + (k.variant && layouts[1] ? "," : ""))}, kb_options = ${J([layouts[1] ? k.toggle : "", k.options].filter((x) => x).join())},
     repeat_rate = ${k.rate}, repeat_delay = ${k.delay}, numlock_by_default = ${k.numlock},
@@ -220,21 +230,25 @@ Singleton {
     scroll_factor = ${m.scroll.toFixed(1)}, left_handed = ${m.left}, follow_mouse = ${m.focus},
     touchpad = { tap_to_click = ${t.tap}, natural_scroll = ${t.natural}, disable_while_typing = ${t.typing} },
   },
-  cursor = { hide_on_key_press = ${o.pointer.hideTyping}, inactive_timeout = ${o.pointer.hideAfter} },
-  misc = { vrr = ${o.displays.vrr}, disable_hyprland_logo = true, disable_splash_rendering = true, allow_session_lock_restore = true, font_family = ${J(o.fonts.ui)} },
 })`)
     if (t.swipe) add("hl.gesture({ fingers = " + t.swipe + ", direction = \"horizontal\", action = \"workspace\" })")
+    file("animations")
+    add(`hl.config({
+  animations = { enabled = ${w.anim !== "off" && !g} },
+})`)
     const speed = { spring: 1, smooth: 1.3, snappy: 0.6 }[w.anim] || 1, S = (n) => (n * speed).toFixed(1)
     add(`hl.curve("akari", { type = "bezier", points = { {0.2, 1}, {0.3, 1} } })
 hl.curve("akariSpring", { type = "spring", mass = 1, stiffness = 210, damping = 21 })
 hl.animation({ leaf = "windows", enabled = true, speed = ${S(4.5)}, ${w.anim === "spring" ? "spring = \"akariSpring\"" : "bezier = \"akari\""}, style = "popin 85%" })
 hl.animation({ leaf = "fade", enabled = true, speed = ${S(3)}, bezier = "akari" })
 hl.animation({ leaf = "border", enabled = true, speed = ${S(5)}, bezier = "akari" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = ${S(5)}, bezier = "akari", style = ${J(w.spaces)} })
-hl.layer_rule({ name = "akari", match = { namespace = "akari.*" }, no_anim = true, blur = ${o.look.blur && o.look.opacity < 100 && !g}, ignore_alpha = 0.3 })
+hl.animation({ leaf = "workspaces", enabled = true, speed = ${S(5)}, bezier = "akari", style = ${J(w.spaces)} })`)
+    file("rules")
+    add(`hl.layer_rule({ name = "akari", match = { namespace = "akari.*" }, no_anim = true, blur = ${o.look.blur && o.look.opacity < 100 && !g}, ignore_alpha = 0.3 })
 hl.layer_rule({ name = "bar-wave", match = { namespace = "bar-wave-akari" }, no_anim = true })
 hl.window_rule({ name = "akari-picture", match = { title = "^Choose your picture$" }, float = true, center = true, size = "900 600" })
 hl.window_rule({ name = "akari-settings", match = { class = "^org.quickshell$", title = "^Settings$" }, float = true, center = true })`)
+    file("binds")
     for (const b of o.keys) { const a = action(b.a, b.c); if (b.k && a) add("hl.bind(" + J(b.k) + ", " + a + ")") }
     // On release, and Hyprland itself skips it when Super was used for a shortcut, a drag or scrolling.
     if (o.launcher.tap) add("hl.bind(\"SUPER + SUPER_L\", " + action("launcher") + ", { release = true, non_consuming = true })")
@@ -242,12 +256,24 @@ hl.window_rule({ name = "akari-settings", match = { class = "^org.quickshell$", 
     add(`hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l ${o.sound.boost ? 1.5 : 1} @DEFAULT_AUDIO_SINK@ ${step}%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ ${step}%-"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })`)
+    file("autostart")
     if (o.apps.startup.trim()) add("hl.on(\"hyprland.start\", function()\n" + o.apps.startup.split(";").filter((c) => c.trim()).map((c) => "  hl.exec_cmd(" + J(c.trim()) + ")").join("\n") + "\nend)")
-    return out.join("\n\n") + "\n"
+    const head = "-- Written by Akari's settings. Change things there, or put your own lines in custom.lua.", texts = {}
+    for (const name in files) texts["akari/" + name] = [head, ...files[name]].join("\n\n") + "\n"
+    texts.akari = head + "\n" + Object.keys(files).map((name) => "require(\"akari." + name + "\")").join("\n") + "\n"
+    return texts
   }
-  property string luaNow: ""
-  Timer { id: hypr; interval: 400; onTriggered: { const t = root.lua(); if (t !== root.luaNow) { root.luaNow = t; luaFile.path = Cfg.conf + "/hypr/akari.lua"; luaFile.setText(t) } } }
-  FileView { id: luaFile; printErrors: false; onSaved: { root.sh("hyprctl reload"); later.restart() } }
+  property var luaNow: ({})
+  // Writes only what changed, and akari.lua last, so it never loads a file that isn't there yet.
+  Timer { id: hypr; interval: 400; onTriggered: {
+    if (luaWrite.running) { restart(); return }
+    const now = root.lua(), changed = Object.keys(now).filter((n) => now[n] !== root.luaNow[n])
+    if (!changed.length) return
+    root.luaNow = now
+    luaWrite.command = ["sh", "-c", 'cd "$1" && mkdir -p akari || exit; shift; while [ $# -gt 1 ]; do printf %s "$2" > "$1.lua.new" && mv -f "$1.lua.new" "$1.lua" || exit; shift 2; done; hyprctl reload', "sh", Cfg.conf + "/hypr"].concat(...changed.map((n) => [n, now[n]]))
+    luaWrite.running = true
+  } }
+  Process { id: luaWrite; onExited: (code) => { if (code) root.luaNow = {}; later.restart() } }
   Timer { id: later; interval: 700; onTriggered: root.refreshMonitors() }
 
   // ---- fonts, pointer, icons, app colours ----
