@@ -8,8 +8,8 @@ ColumnLayout {
   Component.onCompleted: Presets.scan()
   SetRow {
     first: true; last: true; air: 28; icon: "add"
-    title: "Save the look you have now"; hint: "Shape, colours, fonts, widgets and windows. Nothing personal goes in"
-    SetInput { id: nm; hint: "Name"; Layout.preferredWidth: Math.min(180, root.width / 3); onReturned: sv.clicked() }
+    title: "Save this look"; hint: "Everything but personal things"
+    SetInput { id: nm; hint: "Name"; Layout.preferredWidth: Math.min(180, root.width / 3.5); onReturned: sv.clicked() }
     SetTap { id: sv; text: "Save"; enabled: Presets.clean(nm.text) !== ""; onClicked: { if (!enabled) return; Presets.save(nm.text); nm.clear() } }
   }
   SetHead { visible: Presets.names.length > 0; text: "Yours" }

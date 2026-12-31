@@ -27,7 +27,7 @@ Item {
       Icon { visible: root.icon; name: root.icon; on: true; size: 20; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
       Say { text: root.text; family: root.family; width: Math.min(implicitWidth, root.most - (root.icon ? 52 : 24)); color: root.ink; anchors.verticalCenter: parent.verticalCenter }
     }
-    Ripple { area: lm; ink: root.ink }
+    SetWave { area: lm; ink: root.ink }
     MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
   }
   Rectangle {
@@ -35,7 +35,7 @@ Item {
     topRightRadius: 18; bottomRightRadius: 18; topLeftRadius: root.open ? 18 : 6; bottomLeftRadius: topLeftRadius
     Behavior on topLeftRadius { Move { base: 300 } }
     Icon { anchors.centerIn: parent; name: "expand_more"; size: 20; color: root.ink; rotation: root.open ? 180 : 0; Behavior on rotation { Move { base: 440 } } }
-    Ripple { area: rm; ink: root.ink }
+    SetWave { area: rm; ink: root.ink }
     MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.open = !root.open }
   }
   Rectangle {

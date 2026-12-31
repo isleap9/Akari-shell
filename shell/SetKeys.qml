@@ -30,8 +30,8 @@ ColumnLayout {
           SetInput { id: combo; Layout.fillWidth: key.tight; Layout.preferredWidth: 210; name: "Keys"; value: key.d.k; hint: "SUPER + T"; onAccepted: (t) => { t = t.toUpperCase().split("+").map((x) => x.trim()).filter((x) => x).join(" + "); if (t !== key.d.k) root.edit(key.index, "k", t); else input.text = t } }
           Say { visible: key.clash; text: "Used twice"; pt: 11; color: Theme.bad; Layout.leftMargin: 8 }
         }
-        SetChoice { Layout.alignment: Qt.AlignRight; Layout.column: key.tight ? 0 : 2; Layout.row: key.tight ? 1 : 0; name: "Action"; options: root.acts; value: key.d.a; onPicked: (v) => root.edit(key.index, "a", v) }
-        Item { Layout.fillWidth: true; Layout.column: 1; Layout.row: key.tight ? 1 : 0; implicitHeight: 36; SetInput { visible: key.own; anchors.fill: parent; name: "Command"; value: key.d.c ?? ""; hint: "Command"; onAccepted: (t) => root.edit(key.index, "c", t) } }
+        SetChoice { Layout.alignment: key.tight ? Qt.AlignLeft : Qt.AlignRight; Layout.column: key.tight ? 0 : 2; Layout.row: key.tight ? 1 : 0; name: "Action"; options: root.acts; value: key.d.a; onPicked: (v) => root.edit(key.index, "a", v) }
+        Item { visible: key.own || !key.tight; Layout.fillWidth: true; Layout.column: key.tight ? 0 : 1; Layout.columnSpan: key.tight ? 2 : 1; Layout.row: key.tight ? 2 : 0; implicitHeight: 36; SetInput { visible: key.own; anchors.fill: parent; name: "Command"; value: key.d.c ?? ""; hint: "Command"; onAccepted: (t) => root.edit(key.index, "c", t) } }
         SetTap { Layout.column: key.tight ? 1 : 3; Layout.row: 0; Layout.alignment: Qt.AlignRight; icon: "delete"; label: "Remove " + key.d.k; tone: "text"; ink: Theme.bad; pad: 4; toggle: true; onClicked: Cfg.set("keys", Cfg.o.keys.filter((x, j) => j !== key.index)) }
       }
     }

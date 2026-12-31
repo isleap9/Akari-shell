@@ -63,7 +63,7 @@ FocusScope {
           Behavior on topLeftRadius { Ease {} }
           Behavior on bottomLeftRadius { Ease {} }
           Behavior on color { ColorAnimation { duration: Theme.ms(300) } }
-          activeFocusOnTab: here || (index === 0 && root.searching)       // one Tab stop, arrows inside
+          activeFocusOnTab: here || activeFocus || (index === 0 && root.searching)       // one Tab stop, arrows inside
           Accessible.role: Accessible.PageTab; Accessible.name: modelData.n; Accessible.description: modelData.s; Accessible.selected: here; Accessible.onPressAction: root.go(modelData.id)
           Keys.onUpPressed: { const n = list.itemAt(index - 1); if (n) n.forceActiveFocus(); else input.forceActiveFocus() }
           Keys.onDownPressed: list.itemAt(index + 1)?.forceActiveFocus()

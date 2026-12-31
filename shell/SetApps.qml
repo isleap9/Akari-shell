@@ -3,11 +3,13 @@ import Quickshell
 // The list of apps inside a SetPop. options: [[desktop id, name], ...].
 FocusScope {
   id: root
+  focus: true
   property var options: []
   property var value
   property string empty: "No apps for this are installed"
   signal picked(var value)
-  SetInput { id: q; visible: root.options.length > 7; width: parent.width; icon: "search"; hint: "Search"; focus: visible; input.focus: true; input.Keys.onDownPressed: list.incrementCurrentIndex(); input.Keys.onUpPressed: list.decrementCurrentIndex(); onReturned: if (list.count) root.picked(list.model[Math.max(0, list.currentIndex)][0]) }
+  onActiveFocusChanged: if (activeFocus && q.visible && !q.input.activeFocus && !list.activeFocus) q.input.forceActiveFocus()
+  SetInput { id: q; visible: root.options.length > 7; width: parent.width; icon: "search"; hint: "Search"; input.Keys.onDownPressed: list.incrementCurrentIndex(); input.Keys.onUpPressed: list.decrementCurrentIndex(); onReturned: if (list.count) root.picked(list.model[Math.max(0, list.currentIndex)][0]) }
   Say { visible: !list.count; anchors.centerIn: parent; width: parent.width - 24; text: root.options.length ? "No matches" : root.empty; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.secondInk }
   ListView {
     id: list

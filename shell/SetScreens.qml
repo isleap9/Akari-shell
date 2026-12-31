@@ -9,21 +9,22 @@ ColumnLayout {
   property string sel: ""
   property var before: null
   property int secs: 0
+  property bool touched: false         // keeps your changes when Hyprland reports in
   readonly property var mons: Sys.monitors
   readonly property var m: mons.find((x) => x.name === sel) ?? null
   readonly property var d: draft[sel] ?? null
   readonly property bool dirty: JSON.stringify(draft) !== JSON.stringify(live())
   Component.onCompleted: { Sys.refreshMonitors(); sync() }
-  onMonsChanged: if (!secs) sync()
+  onMonsChanged: if (!secs && !touched) sync()
   function live() {
     const out = {}
     for (const x of mons) out[x.name] = { mode: x.width + "x" + x.height + "@" + x.refreshRate.toFixed(2), scale: x.scale || 1, transform: x.transform, x: x.x, y: x.y, off: !!x.disabled }
     return out
   }
-  function sync() { draft = live(); if (!m && mons.length) sel = (mons.find((x) => x.focused) ?? mons[0]).name }
-  function edit(k, v) { const n = Object.assign({}, draft); n[sel] = Object.assign({}, n[sel]); n[sel][k] = v; draft = n }
+  function sync() { touched = false; draft = live(); if (!m && mons.length) sel = (mons.find((x) => x.focused) ?? mons[0]).name }
+  function edit(k, v) { const n = Object.assign({}, draft); n[sel] = Object.assign({}, n[sel]); n[sel][k] = v; draft = n; touched = true }
   function sizeOf(e) { const p = (e?.mode ?? "1920x1080@60").split(/[x@]/).map(Number), t = (e?.transform ?? 0) % 2; return { w: (t ? p[1] : p[0]) / (e?.scale || 1), h: (t ? p[0] : p[1]) / (e?.scale || 1) } }
-  function apply() { before = Cfg.o.displays.each; const was = Object.keys(before).length ? before : live(); before = was; Cfg.set("displays.each", draft); secs = 15 }
+  function apply() { touched = false; before = Cfg.o.displays.each; const was = Object.keys(before).length ? before : live(); before = was; Cfg.set("displays.each", draft); secs = 15 }
   function keep() { secs = 0; before = null }
   function revert() { secs = 0; Cfg.set("displays.each", before); before = null }
   Component.onDestruction: if (secs) Cfg.set("displays.each", before)
@@ -103,7 +104,7 @@ ColumnLayout {
             n[modelData] = Object.assign({}, n[modelData], { x: Math.round(best[0]), y: Math.round(best[1]) })
             const mx = Math.min(...map.on.map((q) => n[q].x)), my = Math.min(...map.on.map((q) => n[q].y))
             for (const q of map.on) n[q] = Object.assign({}, n[q], { x: n[q].x - mx, y: n[q].y - my })
-            dp.draft = n
+            dp.draft = n; dp.touched = true
           } else dp.draft = Object.assign({}, dp.draft)
         }
       }

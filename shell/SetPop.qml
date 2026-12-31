@@ -40,7 +40,7 @@ SetRow {
           d1: Qt.vector4d(mix(bx, 16), mix(by, 16), mix(bx + 29, 16 + pop.w), mix(by + 29, 16 + pop.h))
         }
       }
-      contentItem: Item {
+      contentItem: FocusScope {
         focus: true
         Keys.onEscapePressed: pop.shut()
         Item {
