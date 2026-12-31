@@ -53,7 +53,7 @@ var PAGES = [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets", body: [
-    { hero: "bar", finds: [["Ready-made layout", "Frame or Island"], ["Generated bar", "Made with Claude Code or OpenCode"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
+    { hero: "bar", finds: [["Ready-made layout", "Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs or Cockpit"], ["Generated bar", "Made with Claude Code or OpenCode"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
     { n: "Components", links: ["barLauncher", "barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },
     { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Drawers" }, { from: "bar", g: "Live island widget" }, { from: "bar", g: "Your own widget" } ] },
   { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Background, icon colour", body: [{ from: "bar", g: "App launcher", n: "" }] },

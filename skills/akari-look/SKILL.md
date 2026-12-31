@@ -19,7 +19,7 @@ You make one by changing settings on the running shell and then saving the resul
    akari describe motion.
    ```
    Do the same for `bar.`, `island.`, `icons.`, `fonts.`, `desk.`, `dock.`, `win.` and `notif.` as far as you need them. Stay inside the ranges shown: the shell doesn't refuse a number outside them.
-4. Start from a layout: `akari preset frame` (a frame around the screen) or `akari preset island` (a floating island). There are no other bar shapes. `akari set bar.edge top` moves it (`top`, `bottom`, `left`, `right`).
+4. Start from a layout: `akari preset frame` (a frame around the screen) or `akari preset island` (a floating island). `akari preset` lists the others, such as `pills`, `notch` and `blades`. For a bar that is none of these, use the akari-bar skill. `akari set bar.edge top` moves it (`top`, `bottom`, `left`, `right`).
 5. Colours: use a theme from `akari theme list`, or make one with the akari-theme skill.
 6. Change settings with `akari set <key> <value>`. It says so when a key or type is wrong.
 7. If you can view images and `grim` is there, say that you're taking a picture of the screen, take one with `grim <temporary file>`, look, and delete it. Otherwise ask the user how it looks. Fix what doesn't fit.

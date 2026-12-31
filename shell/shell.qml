@@ -66,6 +66,7 @@ ShellRoot {
     function get(key: string): string { return JSON.stringify(Cfg.get(key)) }
     // Your own theme files, read again. The answer is what was known before that.
     function themes(): string { Themes.scan(); const o = {}; for (const k in Themes.all) o[k] = Themes.all[k][0]; return JSON.stringify(o) }
+    function presets(): string { const o = {}; for (const k in Schema.PRESETS) o[k] = Schema.PRESETS[k][0]; return JSON.stringify(o) }
     // Generated bars, read again. The answer is what was known before that.
     function bars(): string { Bars.scan(); const o = {}; for (const k in Bars.all) o[k] = Bars.all[k].name; return JSON.stringify(o) }
     function checkBar(text: string): string { return Bars.check(text).join("\n") }

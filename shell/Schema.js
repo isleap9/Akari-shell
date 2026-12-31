@@ -144,6 +144,10 @@ var PAGES = [
     { n: "Shape", rows: [
       rg("bar.size", "Thickness", 60, 32, 96, " px"),
       rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "", { when: "bar.style=island" }),
+      rg("bar.length", "Shortest length", 0, 0, 100, "%", "Of the screen. 0 fits its widgets", { when: "bar.style=island" }),
+      pk("bar.place", "Place", "center", [["start", "Start"], ["center", "Middle"], ["end", "End"]], "Along its edge", { when: "bar.style=island" }),
+      rg("bar.space", "Space between the parts", 0, 0, 200, " px", "", { when: "bar.style=island" }),
+      rg("bar.air", "Space between widgets", 4, 0, 24, " px"),
       rg("bar.radius", "Roundness", 25, 0, 48, " px"),
       rg("bar.rim", "Frame thickness", 10, 4, 30, " px", "", { when: "bar.style=frame" }),
       sw("bar.hover", "Open by pointing", true, "Its edges and icons react to the pointer", { when: "bar.style=frame" }),
@@ -311,7 +315,7 @@ var PAGES = [
 
 // Settings that have their own editors instead of a row.
 var EXTRA = {
-  "bar.style": "frame", "bar.edge": "left",
+  "bar.style": "frame", "bar.edge": "left", "bar.form": {},
   "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"],
   "look.preset": "frame", "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "tray.hiddenIcons": [], "tray.iconSubs": [],
@@ -340,7 +344,15 @@ var EXTRA = {
 // One-click layouts for Settings > Bar. Whatever you had before is kept as "Before".
 var PRESETS = {
   frame: ["Frame", { "bar.style": "frame", "bar.edge": "left", "bar.size": 60, "bar.radius": 25, "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"], "bar.spaces": "shapes", "bar.minSpaces": 5, "bar.date": "", "bar.controls": "sidebar" }],
-  island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "sidebar" }]
+  island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "sidebar" }],
+  // These have a form (see Bars.qml): pieces drawn in place of the plain frame or island.
+  pills: ["Pills", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 23, "bar.gap": 8, "bar.length": 96, "bar.space": 0, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"on": "start", "grow": [4, 4]}, {"on": "center", "grow": [4, 4]}, {"on": "end", "grow": [4, 4]}], "line": {"color": "faint", "width": 1}}}],
+  notch: ["Notch", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 23, "bar.gap": 0, "bar.length": 0, "bar.space": 20, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"edge": true, "grow": [10, 10]}]}}],
+  blades: ["Neon Blades", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 6, "bar.gap": 8, "bar.length": 70, "bar.space": 0, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"on": "start", "slant": 14, "grow": [14, 14], "radius": 4, "fill": "primaryC"}, {"on": "center", "slant": 14, "grow": [14, 14], "radius": 4}, {"on": "end", "slant": 14, "grow": [14, 14], "radius": 4, "fill": "secondC"}], "line": {"color": "accent", "width": 2}, "glow": "accent"}}],
+  beads: ["Beads", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 23, "bar.gap": 8, "bar.length": 90, "bar.space": 0, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"cross": [0.44, 0.56], "radius": 3, "fill": "ctl"}, {"on": "start", "grow": [4, 4], "fill": "card"}, {"on": "center", "grow": [4, 4], "fill": "card"}, {"on": "end", "grow": [4, 4], "fill": "card"}], "melt": 14}}],
+  ticket: ["Ticket", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 16, "bar.gap": 8, "bar.length": 0, "bar.space": 40, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"grow": [16, 16], "radius": 14, "corner": "scoop", "fill": "primaryC", "fade": "thirdC"}], "line": {"color": "accent", "width": 1.5}}}],
+  tabs: ["Tabs", {"bar.style": "frame", "bar.edge": "top", "bar.size": 46, "bar.radius": 22, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"on": "start", "edge": true, "grow": [8, 8]}, {"on": "center", "edge": true, "grow": [8, 8]}, {"on": "end", "edge": true, "grow": [8, 8]}], "melt": 20}}],
+  cockpit: ["Cockpit", {"bar.style": "island", "bar.edge": "bottom", "bar.size": 46, "bar.radius": 23, "bar.gap": 0, "bar.length": 0, "bar.space": 20, "bar.place": "start", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"edge": true, "corner": "cut", "radius": 16, "grow": [14, 14]}, {"on": "center", "cross": [0.88, 1.2], "radius": 6, "grow": [-60, -60], "cut": true}], "line": {"color": "third", "width": 2}}}]
 }
 var BAR_STYLES = [["frame", "Frame"], ["island", "Island"]]
 var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces", "view_carousel"], ["apps", "Apps", "apps"],

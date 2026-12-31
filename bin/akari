@@ -434,8 +434,6 @@ cmd_bar_style() {
   esac
 }
 
-declare -A preset_label=([frame]="Frame" [island]="Island" [before]="Before")
-
 preset_saved() {
   local saved
   saved=$(shell_ipc get saved)
@@ -447,31 +445,26 @@ preset_saved() {
 }
 
 cmd_preset() {
-  if (($# == 0)) || [[ ${1:-} == list ]]; then
-    if (($# > 1)); then usage_error "usage: akari preset [frame|island|before]"; fi
-    need_shell
-    local cur p mark
-    cur=$(current_string look.preset)
-    for p in frame island; do
-      if [[ $p == "$cur" ]]; then mark='*'; else mark=' '; fi
-      printf '  %s %-6s %s\n' "$mark" "$p" "${preset_label[$p]}"
-    done
-    if preset_saved; then
-      if [[ $cur == before ]]; then mark='*'; else mark=' '; fi
-      printf '  %s %-6s %s\n' "$mark" before "${preset_label[before]}"
-    fi
-    return 0
-  fi
-  if (($# > 1)); then usage_error "usage: akari preset [frame|island|before]"; fi
-  local id=$1
+  if (($# > 1)); then usage_error "usage: akari preset [list | <name> | before]"; fi
+  need_jq
+  need_shell
+  local id=${1:-list} cur name mark
   case $id in
-    frame | island) shell_ipc preset "$id" ;;
+    list)
+      cur=$(current_string look.preset)
+      while IFS=$'\t' read -r id name; do
+        if [[ $id == "$cur" ]]; then mark='*'; else mark=' '; fi
+        printf '  %s %-8s %s\n' "$mark" "$id" "$name"
+      done < <(shell_ipc presets | jq -r 'to_entries[] | [.key, .value] | @tsv'; if preset_saved; then printf 'before\tBefore\n'; fi)
+      ;;
     before)
-      need_shell
       if ! preset_saved; then die "there's no previous layout saved yet"; fi
       shell_ipc preset before
       ;;
-    *) die "unknown layout '$id' (frame, island or before)" ;;
+    *)
+      if ! shell_ipc presets | jq -e --arg p "$id" 'has($p)' >/dev/null; then die "unknown layout '$id' (run 'akari preset' to list them)"; fi
+      shell_ipc preset "$id"
+      ;;
   esac
 }
 

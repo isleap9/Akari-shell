@@ -130,9 +130,7 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-s
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a island -d "Island"
 
 # preset
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a frame -d "Frame"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a island -d "Island"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a before -d "The layout you had before"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a "(akari preset list 2>/dev/null | string replace -rf '^[ *]+(\S+)\s+(.*)\$' '\$1\t\$2')"
 
 # theme
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a "(akari theme list 2>/dev/null | string replace -rf '^[ *]+(\S+)\s+(.*)\$' '\$1\t\$2')"

@@ -103,15 +103,16 @@ Item {
       if (grow <= 0 || front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
       const thin = Math.max(-6, Math.min(10, lead * 0.3)), i = bar.isle, near = push + front + lead
       const p = a0 + thin + Math.min(0, sway), q = a1 - thin + Math.max(0, sway)
-      return edge === "top" ? Qt.vector4d(p, i.y, q, i.y + i.height + near) : edge === "bottom" ? Qt.vector4d(p, i.y - near, q, i.y + i.height)
-        : edge === "left" ? Qt.vector4d(i.x, p, i.x + i.width + near, q) : Qt.vector4d(i.x - near, p, i.x + i.width, q)
+      const thin2 = (sideways ? i.width : i.height) * (1 - bar.fuse)      // a bar in pieces is still flowing together behind it
+      return edge === "top" ? Qt.vector4d(p, i.y + thin2, q, i.y + i.height + near) : edge === "bottom" ? Qt.vector4d(p, i.y - near, q, i.y + i.height - thin2)
+        : edge === "left" ? Qt.vector4d(i.x + thin2, p, i.x + i.width + near, q) : Qt.vector4d(i.x - near, p, i.x + i.width - thin2, q)
     }
     if (front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
     const back = hidden + 24, f = front + lead, thin = align === "fill" ? 0 : Math.max(-6, Math.min(10, lead * 0.3))
     const a = bar.inset(sideways ? "top" : "left"), z = a + (sideways ? roomH : roomW), len = sideways ? h : w
     const from = along2 - a < 0.5 || align === "start" ? a - back : along2 + thin + Math.min(0, sway), p2 = along2 + len
     const to = z - p2 < 0.5 || align === "end" || align === "fill" ? z + back : p2 - thin + Math.max(0, sway)
-    const base = bar.inset(edge) + push
+    const low = bar.drawn(edge), base = low + (bar.inset(edge) - low) * Math.max(0, Math.min(1, grow)) + push
     return edge === "top" ? Qt.vector4d(from, base - back, to, base + f) : edge === "bottom" ? Qt.vector4d(from, bar.height - base - f, to, bar.height - base + back)
       : edge === "left" ? Qt.vector4d(base - back, from, base + f, to) : Qt.vector4d(bar.width - base - f, from, bar.width - base + back, to)
   }

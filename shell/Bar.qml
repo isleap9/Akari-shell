@@ -35,6 +35,30 @@ PanelWindow {
   property real thick: ringed && away ? rim : t                 // a hidden bar shrinks into the frame
   Behavior on thick { Move { base: 400 } }
   function inset(e) { return pod ? (edge === e ? m + t : m) : edge === e ? thick : rim }          // how far the frame reaches in from an edge
+  // A generated bar can have a form (see Bars.qml): pieces that take the place of the frame's bar or the island. While something
+  // is open on the bar's edge they flow together into the plain shape (`fuse`), so the drawers work the same for every form.
+  readonly property var form: Bars.formOf(c.form)
+  readonly property bool whole: !form || (pod ? stretch > 0 || telling : [popout, dashboard, finder, power, levels, sidebar, tools, notices].some((s) => s.open && s.edge === edge))
+  property real joined: whole ? 1 : 0
+  Behavior on joined { enabled: !!win.form; Move { base: 440 } }
+  readonly property real fuse: Math.max(0, Math.min(1, joined))
+  readonly property bool walled: !!form && pod && form.pieces.some((p) => p.edge)
+  function drawn(e) { return form && ringed && e === edge ? rim + (thick - rim) * fuse : inset(e) }      // how far the frame is drawn in from an edge
+  readonly property var bits: form ? form.pieces.map(bit) : []
+  function bit(p) {
+    const row = ({ start: row0, center: row1, end: row2 })[p.on], f = fuse, mix = (a, b) => a + (b - a) * f
+    const all = vertical ? [slab.y, slab.height] : [slab.x, slab.width]
+    if (row && !(row.any && row.opacity > 0)) return null
+    const base = p.on === "screen" ? [0, len] : row ? [(vertical ? row.y : row.x) - row.pad, row.len * row.opacity] : all
+    let a = base[0] + base[1] * p.span[0] - p.grow[0], z = base[0] + base[1] * p.span[1] + p.grow[1], lo = p.edge ? -60 : m + thick * p.cross[0], hi = m + thick * p.cross[1]
+    if (p.cut) { const i = (a + z) / 2, j = (lo + hi) / 2; a = mix(a, i); z = mix(z, i); lo = mix(lo, j); hi = mix(hi, j) }
+    else { a = mix(a, all[0]); z = mix(z, all[0] + all[1]); lo = mix(lo, walled || ringed ? -60 : m); hi = mix(hi, m + thick) }
+    const paint = (role) => { const x = Bars.fill(role), y = Theme.glass, o = (form.opacity ?? Theme.opacity * 100) / 100; return Qt.rgba(mix(x.r, y.r), mix(x.g, y.g), mix(x.b, y.b), mix(o, y.a)) }
+    return {
+      r: edge === "top" ? Qt.vector4d(a, lo, z, hi) : edge === "bottom" ? Qt.vector4d(a, height - hi, z, height - lo) : edge === "left" ? Qt.vector4d(lo, a, hi, z) : Qt.vector4d(width - hi, a, width - lo, z),
+      s: Qt.vector4d(mix(p.radius ?? c.radius, pod ? r : c.radius), ["round", "cut", "scoop"].indexOf(p.corner), p.cut ? 1 : 0, mix(p.slant, 0)), a: paint(p.fill), b: paint(p.fade ?? p.fill)
+    }
+  }
   function dist(e, x, y) { return e === "left" ? x : e === "right" ? width - x : e === "top" ? y : height - y }
   readonly property real melt: pod ? Math.min(22, t / 2) : 22                                 // how round the joints between frame and drawers are
   readonly property int m: pod ? c.gap : 0
@@ -376,10 +400,12 @@ PanelWindow {
 
     // Where the three rows of widgets start along the bar, and where the bar itself starts and how long it is.
     readonly property var plan: {
-      const L = win.len, a = win.shrunk ? 0 : row0.len, b = row1.len, c = win.shrunk ? 0 : row2.len, own = a + b + c
+      const L = win.len, a = win.shrunk ? 0 : row0.len, b = row1.len, c = win.shrunk ? 0 : row2.len
+      const g = win.ringed || win.shrunk ? 0 : win.c.space, g0 = a && b ? g : 0, g1 = b && c || a && c ? g : 0, room = L - win.m * 2
+      const own = Math.min(room, Math.max(a + b + c + g0 + g1, win.ringed || win.shrunk ? 0 : room * win.c.length / 100))
       if (win.ringed) return { own: own, at: [0, Math.max(a + 8, Math.min((L - b) / 2, L - c - 8 - b)), L - c], bg: [0, L] }
-      const w = Math.max(own, win.stretch), x = (L - w) / 2
-      return { own: own, at: [x, Math.max(x + a, Math.min((L - b) / 2, x + w - c - b)), x + w - c], bg: [x, w] }
+      const w = Math.max(own, win.stretch), x = win.c.place === "center" ? (L - w) / 2 : win.c.place === "start" ? win.m : L - win.m - w
+      return { own: own, at: [x, Math.max(x + a + g0, Math.min(x + (w - b) / 2, x + w - c - b - (b && c ? g : 0))), x + w - c], bg: [x, w] }
     }
 
     // The bar's own place. Liquid.qml draws it.
@@ -394,7 +420,10 @@ PanelWindow {
       Behavior on width { Move { base: 480 } }
       Behavior on height { Move { base: 480 } }
     }
-    Liquid { anchors.fill: parent; bar: win; drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout] }
+    readonly property var drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout]
+    Loader { anchors.fill: parent; sourceComponent: win.form ? formed : liquid }
+    Component { id: liquid; Liquid { bar: win; drops: stage.drops } }
+    Component { id: formed; Formed { bar: win; drops: stage.drops } }
     // The drawers.
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
     Spill { id: dashboard; bar: win; part: "calendar"; edge: win.pod ? win.edge : "top"; reach: 854; open: win.panel === "calendar" }
@@ -413,7 +442,7 @@ PanelWindow {
       readonly property bool gone: (i !== 1 && win.shrunk)
       readonly property real len: names.length ? (win.vertical ? grid.implicitHeight : grid.implicitWidth) + (any ? pad * 2 : 0) : 0
       readonly property bool any: (win.vertical ? grid.implicitHeight : grid.implicitWidth) > 0
-      readonly property int pad: win.pod && i === 1 && Cfg.o.bar.start.concat(Cfg.o.bar.end).length ? 2 : 6
+      readonly property int pad: win.pod && !win.form && i === 1 && Cfg.o.bar.start.concat(Cfg.o.bar.end).length ? 2 : 6
       readonly property real at: stage.plan.at[i] + pad
       readonly property real cross: win.far ? win.across - win.m - win.thick : win.m + win.thick - win.t      // slides out with a hiding frame
       x: win.vertical ? cross : at; y: win.vertical ? at : cross
@@ -426,7 +455,7 @@ PanelWindow {
       Along {
         id: grid
         vertical: win.vertical
-        spacing: 4
+        spacing: win.c.air
         Repeater { model: mods.names; Mod { required property string modelData; name: modelData; bar: win } }
       }
     }

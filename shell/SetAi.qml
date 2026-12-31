@@ -12,7 +12,7 @@ ColumnLayout {
 
   SetEmpty { visible: root.looked && !root.agents.length; first: true; last: root.last; icon: "smart_toy"; text: "Install Claude Code or OpenCode to use this" }
   Repeater {
-    model: root.agents.length ? [["theme", "palette", "Make a theme", "Colours from a mood, a picture or a name", "e.g. foggy pines"], ["look", "style", "Make a whole look", "Bar, shapes, fonts, motion and colours", "e.g. calm and square"], ["bar", "toolbar", "Make a bar", "Shape, edge, size and widgets. It lands in Panels, Bar", "e.g. slim, on top"], ["ask", "auto_fix_high", "Change something", "Anything in the shell, or find out what's wrong", "e.g. hide the dock"]] : []
+    model: root.agents.length ? [["theme", "palette", "Make a theme", "Colours from a mood, a picture or a name", "e.g. foggy pines"], ["look", "style", "Make a whole look", "Bar, shapes, fonts, motion and colours", "e.g. calm and square"], ["bar", "toolbar", "Make a bar", "Describe any shape. It lands in Panels, Bar", "e.g. neon blades"], ["ask", "auto_fix_high", "Change something", "Anything in the shell, or find out what's wrong", "e.g. hide the dock"]] : []
     SetRow {
       id: row
       required property var modelData

@@ -52,12 +52,12 @@ Singleton {
   }
   // Switches the bar to a ready-made layout and remembers the one you had.
   function preset(id) { dress(id === "before" ? o.saved : Schema.PRESETS[id][1], id) }
-  // `to` is a layout's settings. What a generated bar changes beyond the usual ones is put back when the next layout comes.
+  // `to` is a layout's settings. What a layout changes beyond the usual ones is put back when the next layout comes.
   function dress(to, id) {
     const usual = Object.keys(Schema.PRESETS.frame[1]), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), was = {}, extra = {}
     for (const k of usual.concat(Object.keys(o.extra), Object.keys(to))) was[k] = get(k)
     for (const k in o.extra) if (same(get(k), o.extra[k][1])) set(k, o.extra[k][0])      // unless you changed it yourself since
-    if (id.startsWith("gen:")) for (const k in to) if (!usual.includes(k)) extra[k] = [get(k), to[k]]
+    if (id !== "before") for (const k in to) if (!usual.includes(k)) extra[k] = [get(k), to[k]]
     for (const k in to) if (!same(get(k), to[k])) set(k, k === "bar.style" ? shape(to[k]) : to[k])
     set("extra", extra); set("saved", was); set("look.preset", id)
   }
