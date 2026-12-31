@@ -46,9 +46,9 @@ Item {
     Say { Layout.fillWidth: true; text: md.p?.trackAlbum || "Unknown album"; pt: 16; weight: Font.Medium; color: Theme.second }
     RowLayout {
       Layout.topMargin: 32; Layout.fillWidth: true; spacing: 8
-      Mid { Layout.preferredWidth: end.implicitWidth; text: md.clock(md.p?.position); pt: 14; weight: Font.Medium; color: Theme.fg }
+      Mid { id: now; Layout.alignment: Qt.AlignVCenter; Layout.preferredWidth: Math.max(now.implicitWidth, end.implicitWidth); text: md.clock(md.p?.position); pt: 16; weight: Font.Medium; color: Theme.fg }
       Swell { id: seek; Layout.fillWidth: true; label: "Seek"; wavy: true; moving: md.playing; live: false; enabled: md.p?.canSeek ?? false; value: (md.p?.position ?? 0) / Math.max(1, md.p?.length ?? 1); onMoved: (v) => md.p.position = v * md.p.length }
-      Mid { id: end; text: md.clock(md.p?.length); pt: 14; weight: Font.Medium; color: Theme.dim }
+      Mid { id: end; Layout.alignment: Qt.AlignVCenter; text: md.clock(md.p?.length); pt: 16; weight: Font.Medium; color: Theme.dim }
     }
     RowLayout {
       Layout.topMargin: 20; Layout.fillWidth: true; spacing: 4
