@@ -147,7 +147,7 @@ Four skills teach both how this shell works. Turn them on in Settings > AI, or w
 | Skill | What it does | From a terminal |
 |---|---|---|
 | `akari-theme` | Makes a colour theme and checks that it is readable | `akari ai theme foggy pine forest` |
-| `akari-bar` | Draws a new bar from a description: split, slanted, notched, melting, glowing. It shows up in Settings > Panels > Bar under Generated bar | `akari ai bar neon blades` |
+| `akari-bar` | Draws a new bar from a description: split, slanted, notched, melting, glowing. It shows up in Settings > Panels > Bar > Generated bars | `akari ai bar neon blades` |
 | `akari-look` | Bar, shapes, fonts, motion and colours together, saved as a look | `akari ai look calm and square` |
 | `akari` | Changes, explains and fixes anything else | `akari ai ask hide the dock` |
 

@@ -1,33 +1,22 @@
 import QtQuick
 import QtQuick.Layouts
 import "Schema.js" as Schema
-// Settings > Bar: ready-made layouts, the shapes, the edge, and which widget goes where.
+import "Places.js" as Places
+// Settings > Bar > Widgets: which widget goes where. A click on one opens its settings.
 ColumnLayout {
   id: root
   spacing: 2
   readonly property var lanes: [["start", "Start"], ["center", "Middle"], ["end", "End"]]
-  SetPick {
-    first: true; icon: "auto_awesome_mosaic"; title: "Ready-made layout"; hint: "Changes the shape and widgets in one go"; empty: "Your own"
-    options: Object.keys(Schema.PRESETS).map((k) => [k, Schema.PRESETS[k][0]]).concat(Object.keys(Cfg.o.saved).length ? [["before", "Before"]] : [])
-    value: Cfg.o.look.preset
-    onPicked: (v) => { if (v !== Cfg.o.look.preset || v === "before") Cfg.preset(v) }
-  }
-  SetPick { last: true; icon: ({ top: "toolbar", bottom: "bottom_navigation", left: "side_navigation", right: "right_panel_open" })[Cfg.o.bar.edge]; key: "bar.edge"; title: "Edge"; hint: "The side of the screen it is on"; options: Schema.EDGES; value: Cfg.o.bar.edge; onPicked: (v) => Cfg.set("bar.edge", v) }
-  SetBars { Layout.fillWidth: true }
-  SetHead { text: "Shape" }
-  GridLayout {
-    Layout.fillWidth: true
-    columns: 2; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
-    Repeater { model: Schema.BAR_STYLES; SetShape {} }
-  }
-  SetHead { text: "Widgets" }
-  Say { Layout.fillWidth: true; Layout.leftMargin: 8; Layout.bottomMargin: 6; pt: 11; color: Theme.line; wrapMode: Text.Wrap; text: "Drag to move or add, drop outside to remove. Or use the arrow keys and Delete" }
+  signal go(string id)
+  Say { Layout.fillWidth: true; Layout.leftMargin: 8; Layout.bottomMargin: 6; pt: 11; color: Theme.line; wrapMode: Text.Wrap; text: "Drag to move or add, drop outside to remove. Click one with a gear for its settings" }
   Item {
     id: table
     z: 5
     Layout.fillWidth: true; implicitHeight: row.implicitHeight
     property string over: ""
     property int slot: 0
+    function page(name) { return Places.WIDGETS[name] ?? "" }
+    function settings(name) { if (page(name)) root.go(page(name)) }
     function put(name, lane, at) {
       const next = {}
       for (const l of ["start", "center", "end"]) next[l] = Cfg.o.bar[l].filter((n) => n !== name)

@@ -55,7 +55,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 
 ## Themes, generated bars and skills
 - `Themes.all` holds the built-in themes and the user's own from `~/.config/akari/themes`. Read themes from there, never from `Schema.THEMES`.
-- `Bars.all` holds only bars made by the akari-bar skill, from `~/.config/akari/bars`. They have their own section in Settings > Bar and don't mix with `Schema.PRESETS`. `Bars.problems()` checks them against `Schema.js`, so a new bar setting works by itself.
+- `Bars.all` holds only bars made by the akari-bar skill, from `~/.config/akari/bars`. They have their own page in Settings > Bar and don't mix with `Schema.PRESETS`. `Bars.problems()` checks them against `Schema.js`, so a new bar setting works by itself.
 - `Cfg.dress()` puts a layout on. What a layout changes beyond the usual settings is kept in `extra` and put back by the next layout.
 - A layout's or generated bar's `form` (`bar.form`, checked by `Bars.formOf()` every time it is used) is up to six pieces. `bit()` in `Bar.qml` places them, `Formed.qml` and `form.frag` draw them instead of `Liquid.qml`. While something is open on the bar's edge, `fuse` goes to 1 and they become the plain frame or island, so panels never need to know about forms. `inset()` is where the logic says the frame ends, `drawn()` where it is drawn. `form.frag` repeats parts of `liquid.frag`: change both.
 - `Lamp.qml` is Lamplight, the bar's glow (`look.lamp`). It rests still, brightens once and settles, and `liquid.frag` and `form.frag` draw it. Glow and shadow together stay under 0.3, or Hyprland blurs behind them. Give a shader colours as a `vector4d` when it needs them undimmed: Qt multiplies a `color` by its opacity.
@@ -74,6 +74,9 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - It follows Caelestia's settings: sizes in points through `Say`, and only its own pieces (`SetRow`, `SetFlip`, `SetSlide`, `SetPick`, `SetLink`, ...). Don't use `Btn` or `Slide` in it.
 - A new row in `Schema.js` shows up by itself when `Places.js` takes its whole group. A new group, or a row in a group that is split by `keys`, needs a line there, or nobody will ever see it.
 - `when` on a row hides it unless a switch is on (`"island.media"`) or a setting has a value (`"bar.style=island"`). Give every row that only one bar shape uses the second kind.
+- `when` also takes `a&b` (both) and `a|b` (either).
+- The Bar page has the look, the edge, the widget board and links. A widget's settings are a page of their own, opened by a click on the widget: a new one needs a line in `WIDGETS` in `Places.js`.
+- `Cfg.wear()` puts on only a layout's look, `Cfg.furnish()` its widgets, `Cfg.preset()` both (the `akari` command). `Cfg.barLook` is the look the bar has now.
 - `shell page <id>` takes new ids, the old ones (`OLD` in `Places.js`) and setting keys such as `bar.size`.
 
 ## The bar and its panels

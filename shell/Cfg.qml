@@ -28,7 +28,8 @@ Singleton {
     return v
   }
   // Whether a row of Schema.js belongs on screen now: `when` names a switch, or a setting and its value ("bar.style=island").
-  function meets(when) { if (!when) return true; const p = when.split("="); return p.length > 1 ? String(get(p[0])) === p[1] : !!get(p[0]) }
+  // "a&b" needs both, "a|b" one of them, and & goes first.
+  function meets(when) { return !when || when.split("|").some((any) => any.split("&").every((w) => { const p = w.split("="); return p.length > 1 ? String(get(p[0])) === p[1] : !!get(p[0]) })) }
   // Shapes the bar no longer has turn into the closest one it does.
   function shape(s) { return ["live", "split", "floating"].includes(s) ? "island" : ["hug", "full"].includes(s) ? "frame" : s }
   function set(key, value) {
@@ -54,16 +55,30 @@ Singleton {
   function preset(id) { dress(id === "before" ? o.saved : Schema.PRESETS[id][1], id) }
   // `to` is a layout's settings. What a layout changes beyond the usual ones (`extra`: before, after) is put back when the next one comes.
   readonly property var plainBar: ({ "bar.form": {}, "bar.length": 0, "bar.space": 0, "bar.place": "center" })
-  function dress(to, id) {
-    const back = id === "before", all = Object.assign({}, back ? {} : plainBar, to), usual = Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar))
-    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), was = { extra: o.extra }, extra = {}
+  function dress(to, id, apart) {
+    const back = id === "before", all = Object.assign({}, back ? {} : plainBar, to), usual = Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar)).filter((k) => !apart?.includes(k))
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), was = snap(Object.keys(all)), extra = {}
     delete all.extra
-    for (const k of usual.concat(Object.keys(o.extra), Object.keys(all))) was[k] = get(k)
     for (const k in o.extra) if (same(get(k), o.extra[k][1])) set(k, o.extra[k][0])      // unless you changed it yourself since
     if (!back) for (const k in all) if (!usual.includes(k)) extra[k] = [get(k), all[k]]
     for (const k in all) if (!same(get(k), all[k])) set(k, k === "bar.style" ? shape(all[k]) : all[k])
-    set("extra", back ? to.extra ?? {} : extra); set("saved", was); set("look.preset", id)
+    set("extra", back ? to.extra ?? {} : extra); set("saved", was); set("look.preset", back ? to["look.preset"] ?? "" : id)
   }
+  // What "go back" needs to put a layout back.
+  function snap(more) { const was = { extra: o.extra }; for (const k of Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar), Object.keys(o.extra), more, "look.preset")) was[k] = get(k); return was }
+  // The look the bar has now: a layout, a generated bar ("gen:..."), or the plain frame or island.
+  readonly property string barLook: Object.keys(o.bar.form).length ? o.look.preset : o.bar.style
+  readonly property var furniture: ["bar.start", "bar.center", "bar.end", "bar.spaces", "bar.minSpaces", "bar.date"]
+  // Only the look of a layout: your widgets and the edge stay. furnish() brings its widgets.
+  function wear(id) {
+    if (id === barLook) return
+    if (id === "frame" || id === "island") { const was = snap([]); plain(id); set("saved", was); return }
+    const to = Object.assign({}, Schema.PRESETS[id][1])
+    for (const k of furniture.concat("bar.edge", "bar.controls")) delete to[k]
+    dress(to, id, ["bar.size", "bar.radius"])      // your own thickness and roundness come back with the plain bar
+  }
+  function furnished(id) { const to = Schema.PRESETS[id]?.[1]; return !to || furniture.every((k) => JSON.stringify(get(k)) === JSON.stringify(to[k])) }
+  function furnish(id) { const was = snap([]); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
   // The plain frame or island: picking a shape takes off the form of a layout and what came with it.
   function plain(style) {
     if (Object.keys(o.bar.form).length) {
@@ -72,6 +87,7 @@ Singleton {
       set("extra", {}); set("look.preset", "")
     }
     set("bar.style", style)
+    if (o.look.preset !== style) set("look.preset", "")
   }
   function load(text) {
     try {

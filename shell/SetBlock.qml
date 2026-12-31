@@ -14,7 +14,7 @@ ColumnLayout {
   signal go(string id, string at)
   Layout.fillWidth: true; Layout.topMargin: first || title || b.join ? 0 : 14
   spacing: 2
-  SetHead { visible: text; text: root.title; first: root.first }
+  SetHead { visible: text && (!root.b.from || root.shown.length > 0); text: root.title; first: root.first }
   Loader {
     active: !!root.b.hero; visible: active; Layout.fillWidth: true
     sourceComponent: active ? parts.of[root.b.hero] : null

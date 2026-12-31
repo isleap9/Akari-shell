@@ -1,16 +1,27 @@
 import QtQuick
 import QtQuick.Layouts
-// A miniature of one bar shape, on the edge the bar is on.
+import "Schema.js" as Schema
+// A miniature of one look of the bar, on the edge the bar is on.
 Rectangle {
   id: sh
   required property var modelData
   readonly property string kind: modelData[0]
-  readonly property bool here: Cfg.o.bar.style === kind
+  readonly property bool here: Cfg.barLook === kind
+  readonly property var to: Schema.PRESETS[kind][1]
+  readonly property bool ringed: to["bar.style"] === "frame"
+  readonly property var form: Bars.formOf(to["bar.form"])
+  // Roughly the bar's pieces: where they begin and how long they are along the edge, from 0 to 1.
+  readonly property var bits: {
+    if (!form) return [{ at: ringed ? 0 : 0.27, long: ringed ? 1 : 0.46, p: null }]
+    const n = to["bar.length"] / 100 || (ringed ? 1 : 0.46), from = to["bar.place"] === "start" ? 0 : (1 - n) / 2
+    const lane = { start: [0, 0.24], center: [0.41, 0.18], end: [0.76, 0.24] }
+    return form.pieces.filter((p) => !p.cut).map((p) => { const l = lane[p.on] ?? [0, 1]; return { at: from + l[0] * n, long: l[1] * n, p: p } })
+  }
   readonly property string e: Cfg.o.bar.edge
   readonly property bool v: e === "left" || e === "right"
   readonly property color ink: here ? Theme.accent : Theme.line
-  function pick() { Cfg.plain(kind) }
-  Layout.fillWidth: true; implicitHeight: 140; radius: sm.pressed ? 12 : here ? Theme.radius : Math.min(20, Theme.radius)
+  function pick() { Cfg.wear(kind) }
+  Layout.fillWidth: true; implicitHeight: 122; radius: sm.pressed ? 12 : here ? Theme.radius : Math.min(20, Theme.radius)
   color: here ? Theme.secondC : Theme.card
   Behavior on radius { Ease {} }
   Behavior on color { ColorAnimation { duration: Theme.ms(300) } }
@@ -22,26 +33,34 @@ Rectangle {
   SetFocus {}
   Rectangle {
     id: mini
-    x: 16; y: 16; width: parent.width - 32; height: 78; radius: 8; color: Theme.bg; clip: true
+    x: 12; y: 12; width: parent.width - 24; height: 72; radius: 8; color: Theme.bg; clip: true
     Repeater {
-      model: sh.kind === "frame" ? 2 : 0
+      model: sh.ringed && !sh.form ? 2 : 0
       Corner { required property int index; size: 12; color: sh.ink; turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[sh.e][index]
         x: sh.v ? (sh.e === "left" ? 11 : mini.width - 23) : index ? mini.width - 12 : 0; y: sh.v ? (index ? mini.height - 12 : 0) : sh.e === "top" ? 11 : mini.height - 23 }
     }
-    Rectangle { visible: sh.kind === "frame"; anchors.fill: parent; radius: 8; color: "transparent"; border.width: 5; border.color: sh.ink }
+    Rectangle { visible: sh.ringed; anchors.fill: parent; radius: 8; color: "transparent"; border.width: 5; border.color: sh.ink }
     Repeater {
-      model: sh.kind === "frame" ? [[0, 1]] : [[0.27, 0.46]]
+      model: sh.bits
       Rectangle {
+        id: bit
         required property var modelData
-        readonly property int t: 11
-        readonly property int g: sh.kind === "frame" ? 0 : 4
-        color: sh.ink; radius: g ? t / 2 : 0
-        width: sh.v ? t : mini.width * modelData[1]; height: sh.v ? mini.height * modelData[1] : t
-        x: sh.v ? (sh.e === "left" ? g : mini.width - t - g) : mini.width * modelData[0]
-        y: sh.v ? mini.height * modelData[0] : sh.e === "top" ? g : mini.height - t - g
+        readonly property var p: modelData.p
+        readonly property var line: sh.form?.line
+        readonly property bool thin: !!p && p.cross[1] - p.cross[0] < 0.5
+        readonly property int t: thin ? 3 : 11
+        readonly property int g: sh.ringed || p?.edge ? 0 : thin ? 8 : 4
+        readonly property real lean: (p?.slant ?? 0) / 40
+        color: p && ["primaryC", "secondC", "thirdC"].includes(p.fill) ? Theme[p.fill] : sh.ink
+        border.width: line && line.color !== "faint" ? 1 : 0; border.color: line ? Bars.paint(line.color) : "transparent"
+        radius: sh.ringed && !p ? 0 : p?.slant ? 1 : p?.corner === "cut" ? 3 : 5
+        width: sh.v ? t : mini.width * modelData.long; height: sh.v ? mini.height * modelData.long : t
+        x: sh.v ? (sh.e === "left" ? g : mini.width - t - g) : mini.width * modelData.at
+        y: sh.v ? mini.height * modelData.at : sh.e === "top" ? g : mini.height - t - g
+        transform: Matrix4x4 { matrix: sh.v ? Qt.matrix4x4(1, 0, 0, 0, -bit.lean, 1, 0, bit.lean * bit.t / 2, 0, 0, 1, 0, 0, 0, 0, 1) : Qt.matrix4x4(1, -bit.lean, 0, bit.lean * bit.t / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
       }
     }
   }
-  Say { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 } text: sh.modelData[1]; weight: Font.Medium; color: sh.here ? Theme.secondInk : Theme.fg }
+  Say { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 11 } text: sh.modelData[1]; weight: Font.Medium; color: sh.here ? Theme.secondInk : Theme.fg }
   MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sh.pick() }
 }

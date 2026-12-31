@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "Schema.js" as Schema
-// Settings > Bar > Generated bar: only the bars the akari-bar skill made, and a field to ask for one.
+// Settings > Bar > Generated bars: only the bars the akari-bar skill made, and a field to ask for one.
 ColumnLayout {
   id: root
   spacing: 2
@@ -13,7 +13,6 @@ ColumnLayout {
     return Schema.BAR_STYLES.find((x) => x[0] === s["bar.style"])[1] + ", " + Schema.EDGES.find((x) => x[0] === s["bar.edge"])[1].toLowerCase() + ", " + n + (n === 1 ? " widget" : " widgets") + (Bars.all[id].form ? "" : ", plain shape")
   }
   Component.onCompleted: Bars.scan()
-  SetHead { text: "Generated bar" }
   Repeater {
     model: root.ids
     SetRow {

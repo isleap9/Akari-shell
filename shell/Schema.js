@@ -15,6 +15,8 @@ var EDGES = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "
 var SCREENS = [["all", "All displays"], ["main", "Main display"]]
 
 // hero = a custom block at the top of the page (see Heroes.qml)
+// When opening by pointing is on, for the shape the bar has.
+var FRAME_POINT = "bar.style=frame&bar.hover", POINT = FRAME_POINT + "|bar.style=island&bar.islandHover"
 var PAGES = [
   { id: "network", icon: "wifi", n: "Network", hero: "network", groups: [] },
   { id: "bluetooth", icon: "bluetooth", n: "Bluetooth", hero: "bluetooth", groups: [] },
@@ -150,43 +152,49 @@ var PAGES = [
       rg("login.dim", "Darken", 25, 0, 80, "%", "", { when: "login.wall" }),
       tx("login.greeting", "Greeting", "", "Shown under your name") ] } ] },
   { id: "bar", icon: "toolbar", n: "Bar", hero: "bar", groups: [
-    { n: "Shape", rows: [
+    { n: "Bar", rows: [
+      pk("bar.screens", "Show on", "all", SCREENS),
+      sw("bar.hide", "Hide automatically", false, "Point at its edge to bring it back") ] },
+    { n: "Size and shape", rows: [
       rg("bar.size", "Thickness", 60, 32, 96, " px"),
+      rg("bar.radius", "Roundness", 25, 0, 48, " px"),
+      rg("bar.rim", "Frame around the screen", 10, 4, 30, " px", "", { when: "bar.style=frame" }),
       rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "", { when: "bar.style=island" }),
       rg("bar.length", "Shortest length", 0, 0, 100, "%", "Of the screen. 0 fits its widgets", { when: "bar.style=island" }),
       pk("bar.place", "Place", "center", [["start", "Start"], ["center", "Middle"], ["end", "End"]], "Along its edge", { when: "bar.style=island" }),
-      rg("bar.space", "Space between the parts", 0, 0, 200, " px", "", { when: "bar.style=island" }),
       rg("bar.air", "Space between widgets", 4, 0, 24, " px"),
-      rg("bar.radius", "Roundness", 25, 0, 48, " px"),
-      rg("bar.rim", "Frame thickness", 10, 4, 30, " px", "", { when: "bar.style=frame" }),
-      sw("bar.hover", "Open by pointing", true, "Its edges and icons react to the pointer", { when: "bar.style=frame" }),
-      sw("bar.islandHover", "Island opens by pointing", false, "Off opens its panels with a click", { when: "bar.style=island" }),
-      sw("bar.shadow", "Shadow", true, "Off in game mode"),
-      sw("bar.shelf", "Catch files dragged onto the bar", true, "They wait on the shelf until you drag them out"),
-      sw("bar.compact", "Island shrinks to its centre", false, "Point at it to see the rest", { when: "bar.style=island" }),
-      sw("bar.hide", "Hide automatically", false),
-      pk("bar.screens", "Show on", "all", SCREENS),
+      rg("bar.space", "Space between start, middle and end", 0, 0, 200, " px", "", { when: "bar.style=island" }),
+      sw("bar.compact", "Shrink to the middle", false, "Shows only the middle widgets until you point at it", { when: "bar.style=island" }),
+      sw("bar.shadow", "Shadow", true, "Off in game mode") ] },
+    { n: "Pointing", rows: [
+      sw("bar.hover", "Open by pointing", true, "Off opens panels with a click or a shortcut", { when: "bar.style=frame" }),
+      sw("bar.islandHover", "Open by pointing", false, "Off opens panels with a click or a shortcut", { when: "bar.style=island" }) ] },
+    { n: "Opens when you point at", rows: [
+      sw("drawers.statusHover", "Status icons", true, "Their small panels", { when: POINT }),
+      sw("drawers.updatesHover", "Updates", false, "What is waiting", { when: POINT }),
+      sw("drawers.aiHover", "AI usage", true, "The limits of your plans", { when: POINT }),
+      sw("drawers.levelsHover", "Volume and brightness", true, "The side of the screen", { when: FRAME_POINT }),
+      sw("drawers.sidebarHover", "Sidebar", false, "The top of its side", { when: FRAME_POINT }),
+      sw("drawers.launcherHover", "Launcher", false, "The bottom edge. Off opens it by dragging up", { when: FRAME_POINT }),
+      sw("drawers.toolsHover", "Tools", true, "The bottom corner", { when: FRAME_POINT }) ] },
+    { n: "What the bar shows", rows: [
       pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]),
-      sw("notif.island", "Show notifications in the bar", true, "Off shows them in a corner of the screen") ] },
-    { n: "Drawers", rows: [
-      sw("drawers.launcherHover", "Launcher on hover", false, "Off opens it by dragging up from the bottom edge", { when: "bar.style=frame" }),
-      sw("drawers.sidebarHover", "Sidebar on hover", false, "Opens from the top of its edge", { when: "bar.style=frame" }),
-      sw("drawers.levelsHover", "Volume and brightness on hover", true, "", { when: "bar.style=frame" }),
-      sw("drawers.toolsHover", "Tools on hover", true, "Opens from the bottom corner", { when: "bar.style=frame" }),
-      sw("drawers.statusHover", "Status icons on hover", true, "Shows their small panels when you point at them"),
-      sw("drawers.updatesHover", "Updates on hover", false, "Shows what is waiting when you point at the updates widget"),
-      sw("drawers.aiHover", "AI usage on hover", true, "Shows the plan limits when you point at it"),
-      rg("drawers.barDrag", "Bar drag threshold", 20, 0, 200, "", "Pixels dragged before a hidden bar stays out", { step: 5, spin: true, when: "bar.style=frame" }),
-      rg("drawers.launcherDrag", "Launcher drag threshold", 50, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }),
-      rg("drawers.powerDrag", "Power menu drag threshold", 30, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }),
-      rg("drawers.sidebarDrag", "Sidebar drag threshold", 80, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }) ] },
-    { n: "Widgets", rows: [
-      pk("bar.spaces", "Workspaces as", "shapes", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
-      rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces"),
-      pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
+      sw("notif.island", "Notifications come out of the bar", true, "Off shows them in a corner of the screen"),
+      sw("bar.shelf", "Catch files dragged onto the bar", true, "They wait on the shelf until you drag them out") ] },
+    { n: "Advanced", rows: [
+      rg("drawers.launcherDrag", "Distance to pull out the launcher", 50, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame" }),
+      rg("drawers.sidebarDrag", "Distance to pull out the sidebar", 80, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame" }),
+      rg("drawers.powerDrag", "Distance to pull out the power menu", 30, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame" }),
+      rg("drawers.barDrag", "Distance to pull out a hidden bar", 20, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame&bar.hide" }) ] },
+    { n: "Workspaces", rows: [
+      pk("bar.spaces", "Show them as", "shapes", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
+      rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces") ] },
+    { n: "Clock", rows: [
+      pk("bar.clock", "Time", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
       pk("bar.date", "Date", "", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
-      sw("bar.clockBg", "Background", false, "Draw a pill behind the clock."),
-      sw("bar.clockRecolour", "Recolour icons", false, "Tint the clock with the theme accent"),
+      sw("bar.clockBg", "Background", false, "Draw a pill behind the clock"),
+      sw("bar.clockRecolour", "Use the accent colour", false) ] },
+    { n: "Window title", rows: [
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "App launcher", rows: [
       sw("launcher.background", "Background", false, "Draw a pill behind the icon"),
@@ -196,7 +204,7 @@ var PAGES = [
       sw("tray.background", "Background", false, "Draw a pill behind the icons"),
       sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent"),
       sw("tray.compact", "Compact", false, "Show one arrow until you click the tray"),
-      sw("tray.popouts", "Menus on hover", true, "Show an icon's menu when you point at it") ] },
+      sw("tray.popouts", "Menus on hover", true, "Needs opening by pointing") ] },
     { n: "Status icons", rows: [
       sw("status.background", "Background", true, "Draw a pill behind the icons"),
       sw("status.locks", "Caps lock", true, "Only while it is on"),

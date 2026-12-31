@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Services.UPower
-// The status icons of the frame bar. Which ones show is up to Settings > Bar > Status icons.
+// The status icons of the frame bar. Which ones show is up to Settings > Bar, on the Status widget.
 Along {
   id: root
   required property var bar

@@ -52,16 +52,26 @@ var PAGES = [
   { id: "dashboard", up: "panels", icon: "dashboard", n: "Dashboard", s: "Tabs, widgets, opening", body: [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
-  { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets", body: [
-    { hero: "bar", finds: [["Ready-made layout", "Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs or Cockpit"], ["Generated bar", "Made with Claude Code or OpenCode"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
-    { n: "Components", links: ["barLauncher", "barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },
-    { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Drawers" }, { from: "bar", g: "Music visualiser" }, { from: "bar", g: "Live island widget" }, { from: "bar", g: "Your own widget" } ] },
-  { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Background, icon colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
-  { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces", s: "How they look, how many", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.spaces", "bar.minSpaces"] }] },
-  { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title", s: "How long it gets", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.titleMax"] }] },
-  { id: "barTray", up: "bar", icon: "widgets", n: "System tray", s: "Background, colours, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },
-  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Background, which ones show", body: [{ from: "bar", g: "Status icons", n: "" }] },
-  { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Background, colour, time and date", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.clockBg", "bar.clockRecolour", "bar.clock", "bar.date"] }] },
+  { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Look, edge, widgets", body: [
+    { hero: "barLook", finds: [["Bar look", "Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs or Cockpit"], ["Edge", "Which side of the screen the bar is on"]] },
+    { from: "bar", g: "Bar", n: "", join: true },
+    { hero: "barWidgets", n: "Widgets", finds: [["Bar widgets", "Drag them between the three parts, click one for its settings"]] },
+    { n: "More", links: ["barShape", "barOpening", "barWave", "barMade"] } ] },
+  { id: "barShape", up: "bar", icon: "rounded_corner", n: "Size and shape", s: "Thickness, roundness, spacing", body: [{ from: "bar", g: "Size and shape", n: "" }] },
+  { id: "barOpening", up: "bar", icon: "web_traffic", n: "Opening panels", s: "Pointing, quick settings, notifications, files", body: [
+    { from: "bar", g: "Pointing", n: "" }, { from: "bar", g: "Opens when you point at" }, { from: "bar", g: "What the bar shows" }, { from: "bar", g: "Advanced" } ] },
+  { id: "barWave", up: "bar", icon: "graphic_eq", n: "Music visualiser", s: "Style, place, colour", body: [{ from: "bar", g: "Music visualiser", n: "" }] },
+  { id: "barMade", up: "bar", icon: "auto_awesome", n: "Generated bars", s: "Describe a bar and AI draws it", body: [
+    { hero: "bars", finds: [["Generated bar", "Made with Claude Code or OpenCode"]] } ] },
+  // Settings of one widget: a click on it in the widget board opens them (WIDGETS).
+  { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher widget", s: "Icon, background, colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
+  { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces widget", s: "How they look, how many", body: [{ from: "bar", g: "Workspaces", n: "" }] },
+  { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title widget", s: "How long it gets", body: [{ from: "bar", g: "Window title", n: "" }] },
+  { id: "barTray", up: "bar", icon: "widgets", n: "System tray widget", s: "Background, colours, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },
+  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons widget", s: "Which ones show, background", body: [{ from: "bar", g: "Status icons", n: "" }] },
+  { id: "barClock", up: "bar", icon: "schedule", n: "Clock widget", s: "Time, date, background, colour", body: [{ from: "bar", g: "Clock", n: "" }] },
+  { id: "barIsland", up: "bar", icon: "blur_on", n: "Live island widget", s: "Song, focus timer, changes", body: [{ from: "bar", g: "Live island widget", n: "" }] },
+  { id: "barCommand", up: "bar", icon: "terminal", n: "Command widget", s: "Shows what a command prints", body: [{ from: "bar", g: "Your own widget", n: "" }] },
   { id: "dock", up: "panels", icon: "dock_to_bottom", n: "Dock", s: "Pinned apps, edge, size", body: [
     { hero: "dock", n: "Pinned apps", finds: [["Pinned apps", "Add, move and remove them"]] }, { from: "dock", g: "Dock", n: "Behaviour" } ] },
   { id: "launcher", up: "panels", icon: "apps", n: "App launcher", s: "Hero image, layout, search, tools, results", body: [
@@ -87,6 +97,9 @@ var PAGES = [
 
 // Ids from before pages were grouped, for shortcuts, the bar's panels and the akari command: [page, block to scroll to].
 var OLD = { appearance: ["colours"], wallpaper: ["wallpapers"], login: ["lock", "login"], capture: ["services", "record.dir"], assistant: ["ai"], weather: ["region"], date: ["region", "date.ntp"] }
+
+// The page of a bar widget, by its name in Schema.MODULES. The others have no settings.
+var WIDGETS = { launcher: "barLauncher", workspaces: "barSpaces", title: "barTitle", tray: "barTray", status: "barStatus", clock: "barClock", island: "barIsland", command: "barCommand" }
 
 var TOP = PAGES.filter(function (p) { return p.cat })
 function page(id) { return PAGES.find(function (p) { return p.id === id }) }
