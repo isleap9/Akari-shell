@@ -21,7 +21,7 @@ Item {
   readonly property int t: Cfg.o.bar.size
   readonly property int cell: Math.max(26, Math.min(t - 20, 44))   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
-  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command, island, shelf, mirror, ai })
+  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command, island, shelf, mirror, ai, usage })
   readonly property bool vivid: Cfg.o.look.colorful
   readonly property bool shown: ld.item?.shown ?? true
   visible: shown
@@ -322,6 +322,25 @@ Item {
     }
   }
   Component { id: mirror; Pill { id: mp; panel: "mirror"; pad: 0; Icon { name: "photo_camera_front"; size: root.ic; color: mp.ink } } }
+  Component {
+    id: usage
+    Pill {
+      id: us
+      panel: "usage"; shown: AiUsage.list.length > 0; fill: Theme.card; pad: 12
+      Component.onCompleted: AiUsage.users++
+      Component.onDestruction: AiUsage.users--
+      Spot { bar: root.bar; to: "usage" }
+      Repeater {
+        model: AiUsage.list
+        Grid {
+          required property var modelData
+          columns: root.vertical ? 1 : 2; spacing: 5; horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
+          Ring { eased: false; size: root.cell - 8; icon: modelData.icon; value: modelData.top.used / 100; color: us.active ? us.ink : AiUsage.ink(modelData.top.used); track: us.active ? Theme.tint(us.ink, 0.2) : Theme.secondC }
+          Txt { text: Math.round(modelData.top.used); color: us.ink; width: Math.ceil(font.pixelSize * 1.9); horizontalAlignment: Text.AlignHCenter; step: -1; weight: Font.Medium }      // room for 100
+        }
+      }
+    }
+  }
   Component { id: ai; Pill { id: aip; panel: "ai"; active: root.bar.panel === "ai" || root.bar.panel === "dashboard" && Cfg.o.dash === "ai"; pad: 0; Icon { name: "auto_awesome"; size: root.ic; color: aip.ink } } }
 
   // Small tools. Add your own: [icon, what it does].

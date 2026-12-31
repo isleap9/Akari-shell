@@ -60,6 +60,7 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a blue -d "Bluetooth list"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a sound -d "Sound levels"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a battery -d "Battery"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a usage -d "AI usage"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a layout -d "Keyboard layout"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a locks -d "Caps lock and Num lock"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a window -d "Window info"

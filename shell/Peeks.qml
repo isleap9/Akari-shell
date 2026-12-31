@@ -13,7 +13,7 @@ Item {
   id: root
   required property var bar
   required property string kind
-  readonly property var kinds: ({ net, blue, sound, locks, battery, layout, window, levels, notices, tools })
+  readonly property var kinds: ({ net, blue, sound, locks, battery, usage, layout, window, levels, notices, tools })
   // Beside the frame's thin edges the content sits closer to the edge.
   readonly property bool rimmed: !bar.pod && (kind === "levels" || kind === "notices" || kind === "tools")
   readonly property int lead: rimmed && kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
@@ -86,6 +86,47 @@ Item {
   Component {
     id: locks
     ColumnLayout { spacing: 8; Say { text: "Caps lock " + (Locks.caps ? "enabled" : "disabled") } Say { text: "Num lock " + (Locks.num ? "enabled" : "disabled") } }
+  }
+  // How much of the plans of Claude Code and OpenCode is used.
+  Component {
+    id: usage
+    ColumnLayout {
+      spacing: 8; width: 300
+      Component.onCompleted: AiUsage.fresh(60)
+      Repeater {
+        model: AiUsage.list
+        ColumnLayout {
+          id: plan
+          required property var modelData
+          required property int index
+          spacing: 8
+          RowLayout {
+            Layout.topMargin: plan.index ? 12 : 0; spacing: 8
+            Icon { name: plan.modelData.icon; size: 20; on: true; color: Theme.accent }
+            Head { text: plan.modelData.name }
+          }
+          Repeater {
+            model: plan.modelData.limits
+            ColumnLayout {
+              id: lim
+              required property var modelData
+              spacing: 4
+              RowLayout {
+                Say { text: lim.modelData.name }
+                Say { Layout.fillWidth: true; pt: 11; color: Theme.line; text: AiUsage.until(lim.modelData.at) }
+                Say { text: Math.round(lim.modelData.used) + "%"; weight: Font.Medium; color: lim.modelData.used >= 75 ? AiUsage.ink(lim.modelData.used) : Theme.fg }
+              }
+              Rectangle {
+                Layout.fillWidth: true; implicitHeight: 8; radius: 4; color: Theme.secondC
+                Rectangle { width: Math.max(8, parent.width * Math.min(1, lim.modelData.used / 100)); height: 8; radius: 4; color: AiUsage.ink(lim.modelData.used) }
+              }
+            }
+          }
+        }
+      }
+      Sub { visible: !AiUsage.list.length; wrapMode: Text.Wrap; text: AiUsage.busy ? "Looking…" : "Neither Claude Code nor OpenCode reports a plan with limits" }
+      More { icon: "auto_awesome"; text: "Open the chat"; onClicked: root.bar.toggle("ai", null) }
+    }
   }
   Component {
     id: battery

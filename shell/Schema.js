@@ -321,6 +321,7 @@ var PAGES = [
     { n: "Chat", rows: [
       pk("ai.chat", "Talk to", "auto", [["auto", "Whichever is installed"], ["claude", "Claude Code"], ["opencode", "OpenCode"], ["server", "A model server"]], "You can also switch in the chat"),
       pk("ai.may", "Claude Code and OpenCode may", "akari", [["akari", "Change this desktop"], ["talk", "Only talk"]], "In the chat. With the first they can use the akari command and write themes, bars and looks"),
+      pk("ai.usage", "Usage on the bar shows", "top", [["top", "The limit you are closest to"], ["short", "The last 5 hours"], ["week", "This week"]], "Add the AI usage widget to the bar to see it. Point at it for all of them"),
       tx("ai.url", "Server", "http://localhost:11434/v1", "Anything that speaks the OpenAI format. This one is Ollama on this PC"),
       tx("ai.model", "Model", "llama3.2", "A key, if the server needs one, goes in ~/.config/akari/ai.key") ] },
     { n: "Translate", rows: [ tx("translate.to", "Translate to", "en", "Two letters. Type @ in the search to translate") ] } ] },
@@ -342,7 +343,7 @@ var PAGES = [
 
 // Settings that have their own editors instead of a row.
 var EXTRA = {
-  "bar.style": "frame", "bar.edge": "left", "bar.form": {},
+  "bar.style": "frame", "bar.edge": "left", "bar.form": {}, "ai.models": {}, "ai.efforts": {},
   "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"],
   "look.preset": "frame", "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "tray.hiddenIcons": [], "tray.iconSubs": [],
@@ -383,7 +384,7 @@ var PRESETS = {
 }
 var BAR_STYLES = [["frame", "Frame"], ["island", "Island"]]
 var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces", "view_carousel"], ["apps", "Apps", "apps"],
-  ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["weather", "Weather", "partly_cloudy_day"], ["updates", "Updates", "deployed_code_update"], ["command", "Command", "terminal"], ["island", "Live island", "blur_on"], ["shelf", "File shelf", "inventory_2"], ["mirror", "Mirror", "photo_camera_front"], ["ai", "Assistant", "auto_awesome"], ["media", "Media", "music_note"], ["stats", "System load", "memory"], ["utils", "Quick tools", "construction"],
+  ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["weather", "Weather", "partly_cloudy_day"], ["updates", "Updates", "deployed_code_update"], ["command", "Command", "terminal"], ["island", "Live island", "blur_on"], ["shelf", "File shelf", "inventory_2"], ["mirror", "Mirror", "photo_camera_front"], ["ai", "Assistant", "auto_awesome"], ["usage", "AI usage", "data_usage"], ["media", "Media", "music_note"], ["stats", "System load", "memory"], ["utils", "Quick tools", "construction"],
   ["tray", "System tray", "widgets"], ["status", "Status", "tune"], ["settings", "Settings", "settings"], ["session", "Power", "power_settings_new"]]
 
 // Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.

@@ -241,6 +241,7 @@ declare -A panel_help=(
   [blue]="Bluetooth list"
   [sound]="Sound levels"
   [battery]="Battery"
+  [usage]="AI usage"
   [layout]="Keyboard layout"
   [locks]="Caps lock and Num lock"
   [window]="Window info"
@@ -248,7 +249,7 @@ declare -A panel_help=(
   [notices]="Notifications drawer"
   [tools]="Quick tools"
 )
-panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery layout locks window levels notices tools)
+panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery usage layout locks window levels notices tools)
 
 cmd_panel() {
   if (($# == 0)); then
@@ -835,14 +836,30 @@ cmd_skills() {
   esac
 }
 
-# One message of the shell's chat panel (Ai.qml), read from stdin. The answer comes out as JSON lines.
-# Nobody can approve anything there, so what isn't allowed here or in chat/*.md is refused.
-ai_chat() { # claude|opencode akari|talk [session]
-  if (($# < 2)); then usage_error "usage: akari ai chat claude|opencode akari|talk [session]"; fi
-  local agent=$1 may=$2 session=${3:-} name=akari-ask from args text
+# What the shell's chat (Ai.qml) needs. Nobody can approve anything there, so what isn't allowed here or in chat/*.md is refused.
+
+# One message, read from stdin. The answer comes out as JSON lines.
+ai_chat() { # claude|opencode akari|talk [--session id] [--model m] [--effort e] [--file picture]...
+  if (($# < 2)); then usage_error "usage: akari ai chat claude|opencode akari|talk [--session id] [--model m] [--effort e] [--file picture]..."; fi
+  local agent=$1 may=$2 session="" model="" effort="" files=() name=akari-ask from args text f
+  shift 2
+  while (($# > 1)); do
+    case $1 in
+      --session) session=$2 ;;
+      --model) model=$2 ;;
+      --effort) effort=$2 ;;
+      --file) files+=("$(readlink -f -- "$2")") ;;
+      *) usage_error "unknown option '$1'" ;;
+    esac
+    shift 2
+  done
   if [[ $may == akari ]]; then name=akari-chat; fi
   from="$(repo_dir)/chat/$name.md"
   if ! command -v "$agent" >/dev/null; then die "$agent isn't installed"; fi
+  for f in "${files[@]}"; do
+    if [[ ! -r $f || $(file -b --mime-type -- "$f") != image/@(png|jpeg|webp|gif) ]]; then die "$(basename -- "$f") isn't a PNG, JPEG, WebP or GIF picture"; fi
+    if (($(stat -c %s -- "$f") > 3700000)); then die "$(basename -- "$f") is too big to send. The limit is 3.7 MB"; fi
+  done
   mkdir -p "$themes_dir" "$looks_dir" "$bars_dir"
   cd "$conf/akari"
   if [[ $may == akari ]]; then cmd_skills install >/dev/null 2>&1 || true; fi
@@ -858,7 +875,13 @@ ai_chat() { # claude|opencode akari|talk [session]
         args+=(--tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch")
       fi
       if [[ -n $session ]]; then args+=(--resume "$session"); fi
-      exec claude "${args[@]}"
+      if [[ -n $model ]]; then args+=(--model "$model"); fi
+      if [[ -n $effort ]]; then args+=(--effort "$effort"); fi
+      if ((${#files[@]} == 0)); then exec claude "${args[@]}"; fi
+      text=$(cat)
+      exec claude "${args[@]}" --input-format stream-json < <(
+        for f in "${files[@]}"; do base64 -w0 -- "$f" | jq -Rc --arg m "$(file -b --mime-type -- "$f")" '{type: "image", source: {type: "base64", media_type: $m, data: .}}'; done |
+          jq -sc --arg t "$text" '{type: "user", message: {role: "user", content: (. + [{type: "text", text: $t}])}}')
       ;;
     opencode)
       text=$(cat)
@@ -874,10 +897,97 @@ ai_chat() { # claude|opencode akari|talk [session]
       fi
       args=(run --format json --agent "$name")
       if [[ -n $session ]]; then args+=(--session "$session"); fi
+      if [[ -n $model ]]; then args+=(--model "$model${effort:+#$effort}"); fi
+      for f in "${files[@]}"; do args+=(--file "$f"); done
       exec opencode "${args[@]}" -- "$text" </dev/null
       ;;
     *) die "unknown agent '$agent' (claude or opencode)" ;;
   esac
+}
+
+ai_models() { # claude|opencode
+  case $1 in
+    claude)
+      jq -nc '["low", "medium", "high", "xhigh", "max"] as $e | {default: "", models: [["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"], ["fable", "Fable"]] | map({id: .[0], name: .[1], from: "", efforts: $e})}'
+      ;;
+    opencode)
+      local at; at="location%5Bdirectory%5D=$(jq -rn --arg d "$conf/akari" '$d | @uri')"
+      jq -nc --slurpfile m <(opencode api GET "/api/model?$at") --slurpfile d <(opencode api GET "/api/model/default?$at") '
+        {default: ($d[0].data | if . then "\(.providerID)/\(.id)" else "" end),
+         models: [$m[0].data[] | select(.enabled != false and (.type // "chat") == "chat") | {id: "\(.providerID)/\(.id)", name, from: .providerID, efforts: [.variants[]?.id]}] | sort_by(.name)}'
+      ;;
+  esac
+}
+
+# How much of their plans is used: { claude: [{ name, used: percent, at: when it starts over, in ms }], opencode: [...] }. Costs nothing.
+ai_usage() {
+  local line name used when at out=""
+  mkdir -p "$conf/akari"
+  cd "$conf/akari"
+  if command -v claude >/dev/null; then
+    while IFS= read -r line; do
+      if [[ $line =~ ^Current\ ([^:]+):\ ([0-9.]+)%\ used(.*resets\ ([^\(]+))? ]]; then
+        name=${BASH_REMATCH[1]} used=${BASH_REMATCH[2]} when=${BASH_REMATCH[4]//,/}
+        at=0
+        if [[ -n $when ]]; then at=$(LC_ALL=C date -d "$when" +%s 2>/dev/null || printf 0); fi
+        out+=$(jq -nc --arg n "$name" --argjson u "$used" --argjson at "$at" '{name: ($n | if . == "session" then "5 hours" elif . == "week (all models)" then "Week" else sub("^week \\((?<m>.*)\\)$"; "Week, \(.m)") end), used: $u, at: ($at * 1000)}')
+      fi
+    done < <(timeout 30 claude -p "/usage" --output-format json --tools "" --strict-mcp-config --no-session-persistence </dev/null 2>/dev/null | jq -r '.result // ""')
+  fi
+  jq -sc --slurpfile o <(if command -v opencode >/dev/null; then timeout 20 opencode api experimental.usage.limits 2>/dev/null || true; fi) '
+    {claude: ., opencode: [($o[0].data.go // {}) as $g | (["rolling", "5 hours"], ["weekly", "Week"], ["monthly", "Month"]) as $k | $g[$k[0]] // empty | {name: $k[1], used: .percent, at: .resetsAt}]}' <<<"$out"
+}
+
+claude_chats() { printf '%s/projects/%s' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$(printf %s "$conf/akari" | sed 's/[^A-Za-z0-9]/-/g')"; }
+
+# What someone typed, without what Claude Code wraps around commands. Empty for what nobody typed.
+claude_said='def said: if .type != "user" or .isMeta or .isSidechain or .isCompactSummary then "" else
+    (.message.content | if type == "string" then . else [.[]? | select(.type == "text") | .text] | join("\n") end)
+    | if test("<command-name>") then (capture("<command-name>(?<n>[^<]*)</command-name>").n) + " " + ((capture("<command-args>(?<a>[^<]*)</command-args>") // {a: ""}).a)
+      elif test("^<(local-command|task-notification|system-reminder)") then "" else . end | gsub("^\\s+|\\s+$"; "") end;'
+
+ai_sessions() { # claude|opencode
+  local f
+  case $1 in
+    claude)
+      for f in $(ls -t -- "$(claude_chats)" 2>/dev/null | grep '\.jsonl$' | head -n 40); do
+        jq -nc --arg id "${f%.jsonl}" --argjson at "$(stat -c %Y -- "$(claude_chats)/$f")" "$claude_said"'
+          first(inputs | said | select(. != "" and (test("^/(usage|context|compact|model|clear)\\b") | not))) | {id: $id, at: ($at * 1000), title: (gsub("\\s+"; " ") | .[0:120])}' "$(claude_chats)/$f" 2>/dev/null || true
+      done | jq -sc .
+      ;;
+    opencode) cd "$conf/akari"; opencode session list --format json -n 40 | jq -c 'map(select(.title) | {id, at: .updated, title})' ;;
+  esac
+}
+
+ai_history() { # claude|opencode <session>
+  if [[ ! $2 =~ ^[A-Za-z0-9_-]+$ ]]; then die "that isn't a session"; fi
+  local join='reduce .[] as $m ([]; if $m.who == "assistant" and (.[-1].who? == "assistant") then .[-1].text = ([.[-1].text, $m.text] | map(select(. != "")) | join("\n\n")) | .[-1].steps += $m.steps else . + [$m] end)
+    | map(select(.text != "" or (.steps | length) > 0) | .steps |= join("\n"))'
+  local step='def step: ((.input // .state.input // {}) as $i | $i.command // $i.skill // $i.id // $i.query // $i.url // (($i.file_path // $i.path // "") | sub("^.*/"; "") | select(. != "")) // .name // .tool // "") | tostring | gsub("\\s+"; " ") | .[0:160];'
+  case $1 in
+    claude)
+      jq -c "$claude_said$step"'
+        if .type == "assistant" and (.isSidechain | not) then {who: "assistant", text: ([.message.content[]? | select(.type == "text") | .text] | join("\n\n")), steps: [.message.content[]? | select(.type == "tool_use") | step]}
+        elif said != "" then {who: "user", text: said, steps: []} else empty end' "$(claude_chats)/$2.jsonl" | jq -sc "$join"
+      ;;
+    opencode)
+      opencode session export "$2" | jq -c "$step"'
+        .messages[] | if .type == "user" then {who: "user", text: (.text // ""), steps: []}
+        elif .type == "assistant" then {who: "assistant", text: ([.content[]? | select(.type == "text") | .text] | join("\n\n")), steps: [.content[]? | select(.type == "tool") | step]} else empty end' | jq -sc "$join"
+      ;;
+  esac
+}
+
+ai_compact() { # opencode only: Claude Code has /compact
+  local count now
+  count='[.messages[] | select(.type == "compaction" and .summary)] | length'
+  now=$(opencode session export "$1" | jq "$count")
+  opencode api session.compact --param sessionID="$1" -d '{}' >/dev/null
+  for _ in {1..60}; do
+    sleep 1
+    if (($(opencode session export "$1" | jq "$count") > now)); then return 0; fi
+  done
+  die "OpenCode didn't finish summarising the chat"
 }
 
 cmd_ai() {
@@ -887,7 +997,23 @@ cmd_ai() {
       for agent in claude opencode; do if command -v "$agent" >/dev/null; then printf '%s\n' "$agent"; fi; done
       return 0
       ;;
-    chat) shift; ai_chat "$@" ;;
+    chat) shift; ai_chat "$@"; return ;;
+    usage) ai_usage; return ;;
+    models | sessions)
+      if [[ ${2:-} != @(claude|opencode) ]]; then usage_error "usage: akari ai $1 claude|opencode"; fi
+      "ai_$1" "$2"
+      return
+      ;;
+    history)
+      if (($# != 3)) || [[ $2 != @(claude|opencode) ]]; then usage_error "usage: akari ai history claude|opencode <session>"; fi
+      ai_history "$2" "$3"
+      return
+      ;;
+    compact)
+      if (($# != 2)); then usage_error "usage: akari ai compact <OpenCode session>"; fi
+      ai_compact "$2"
+      return
+      ;;
     resume)
       if (($# != 3)); then usage_error "usage: akari ai resume claude|opencode <session>"; fi
       cd "$conf/akari"
