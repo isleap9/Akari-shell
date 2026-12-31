@@ -12,7 +12,7 @@ Item {
   property real at: 0
   property bool open: false
   property real push: 0                    // room taken by another drawer on the same edge
-  property real reach: 400                 // how much of the edge listens for the pointer
+  property real reach: 400                 // how long it counts as before it has been open once
   readonly property bool sideways: edge === "left" || edge === "right"
   readonly property bool pod: bar.pod
   // The island along its edge: where it is going to be, and where it is now.
@@ -64,7 +64,7 @@ Item {
     if (open) { fade.stop(); content.opacity = 1; content.name = part; soon.restart() }
     else { soon.stop(); set = false; if (grow <= 0) content.name = "" }
   }
-  onGrowChanged: if (grow <= 0 && !open) content.name = ""
+  onGrowChanged: { if (grow <= 0 && !open) content.name = ""; else if (grow >= 1) seen = sideways ? h : w }
   onPartChanged: if (open) fade.restart()
   function clear() { content.name = "" }
   SequentialAnimation {
@@ -130,20 +130,36 @@ Item {
   visible: depth > 0
   clip: true
 
-  // Whether a point is on the part of the edge that opens this drawer, and whether it is over the open drawer.
-  function touches(px, py) {
-    if (bar.dist(edge, px, py) > (edge === bar.edge ? 3 : bar.rim)) return false
-    const p = sideways ? py : px, a = bar.inset(sideways ? "top" : "left"), room = sideways ? roomH : roomW, len = Math.min(room, reach)
-    const from = align === "end" ? a + room - len : align === "mid" ? a + (room - len) / 2 : a
-    // On the bar's own edge the widgets come first, so the corner of the screen counts too.
-    return p >= from && (p <= from + len || (align === "end" && edge === bar.edge))
+  // Where it listens for the pointer on the frame: along the edge it counts as long as it is, or was when it last stood open,
+  // plus the corner radius at both ends. `within` adds how far it reaches from the edge of the screen right now. A closed
+  // drawer on the bar's own edge takes only the last pixels of the screen, or crossing the bar would open it, unless a drag
+  // (`all`) starts there. The popout counts in full from the start, so the pointer can outrun it.
+  property real seen: 0
+  function spans(px, py) {
+    const p = sideways ? py : px, g = bar.c.radius, len = grow > 0 ? (sideways ? h : w) : seen || reach, a = grow > 0 ? along2 : along(len)
+    return p >= a - g && p <= a + len + g
   }
+  function within(px, py, corner, all) {
+    const deep = align === "at" ? (open ? size : 0) : depth
+    const lim = deep > 0 || all || edge !== bar.edge ? Math.max(2, bar.inset(edge) + push + deep) + (corner ? bar.c.radius : 0) : 3
+    return bar.dist(edge, px, py) <= lim && spans(px, py)
+  }
+  // Whether it is over the open drawer, with some room around it.
   function holds(px, py, near) {
     const g = near ?? bar.c.radius
     return visible && px >= x - g && px <= x + width + g && py >= y - g && py <= y + height + g
   }
 
-  MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (e) => e.accepted = true }
+  // Its empty parts can be dragged, to push it back.
+  MouseArea {
+    anchors.fill: parent
+    acceptedButtons: Qt.AllButtons
+    onPressed: (e) => { const p = mapToItem(null, e.x, e.y); root.bar.press(p.x, p.y, true) }
+    onPositionChanged: (e) => { const p = mapToItem(null, e.x, e.y); root.bar.pull(p.x, p.y) }
+    onReleased: root.bar.release()
+    onCanceled: root.bar.release()
+    onWheel: (e) => e.accepted = true
+  }
   Item {
     // Slides along with the drawer's front.
     width: root.w; height: root.h

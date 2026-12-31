@@ -152,6 +152,15 @@ var PAGES = [
       pk("bar.screens", "Show on", "all", SCREENS),
       pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]),
       sw("notif.island", "Show notifications in the bar", true, "Off shows them in a corner of the screen") ] },
+    { n: "Drawers", rows: [
+      sw("drawers.launcherHover", "Launcher on hover", false, "Off opens it by dragging up from the bottom edge", { when: "bar.style=frame" }),
+      sw("drawers.sidebarHover", "Sidebar on hover", false, "Opens from the top of its edge", { when: "bar.style=frame" }),
+      sw("drawers.levelsHover", "Volume and brightness on hover", true, "", { when: "bar.style=frame" }),
+      sw("drawers.toolsHover", "Tools on hover", true, "Opens from the bottom corner", { when: "bar.style=frame" }),
+      rg("drawers.barDrag", "Bar drag threshold", 20, 0, 200, "", "Pixels dragged before a hidden bar stays out", { step: 5, spin: true, when: "bar.style=frame" }),
+      rg("drawers.launcherDrag", "Launcher drag threshold", 50, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }),
+      rg("drawers.powerDrag", "Power menu drag threshold", 30, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }),
+      rg("drawers.sidebarDrag", "Sidebar drag threshold", 80, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }) ] },
     { n: "Widgets", rows: [
       pk("bar.spaces", "Workspaces as", "shapes", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
       rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces"),

@@ -34,7 +34,7 @@ Item {
       onAliveChanged: if (!alive) root.bar.close()
       implicitWidth: list.implicitWidth + 32
       implicitHeight: list.implicitHeight + 32
-      FrameTray { id: list; x: 16; y: 16; menu: tm.alive ? tm.item.menu : null; onDone: root.bar.close() }
+      FrameTray { id: list; x: 16; y: 16; menu: tm.alive ? tm.item.menu : null; onDone: root.bar.close(); onPathChanged: if (root.bar.panel === "tray") root.bar.deep = path.length > 0 }
       HoverHandler { onHoveredChanged: root.bar.trayHold(hovered) }
     }
   }

@@ -48,7 +48,7 @@ PanelWindow {
   onPanelChanged: Notifs.listed = panel === "controls"
   property bool hovering: hover.hovered || panel !== ""
   readonly property bool shrunk: pod && c.compact && !hovering
-  readonly property bool away: c.hide && !peek.running && (ringed ? !pinned && !nearBar && !loose : !hovering && !telling)
+  readonly property bool away: c.hide && (ringed ? !pinned && !lured && !loose : !peek.running && !hovering && !telling)
   readonly property bool telling: notices.open || levels.open      // the island has something to say by itself
   signal settings()
 
@@ -59,11 +59,11 @@ PanelWindow {
   function dashOk(tab) { return ({ today: Cfg.o.dashboard.showDashboard, media: Cfg.o.dashboard.showMedia, perf: Cfg.o.dashboard.showPerformance, weather: Cfg.o.dashboard.showWeather })[tab] ?? true }
   function dash(tab, item) {
     if (!Cfg.o.dashboard.enabled || (tab && !dashOk(tab))) return
-    if (panel === "calendar" && Cfg.o.dash === tab) { airy ? airy = false : close(); return }
+    if (panel === "calendar" && Cfg.o.dash === tab) { airy && !glance(panel) ? airy = false : close(); return }
     if (tab) Cfg.set("dash", tab)
     if (panel !== "calendar") open("calendar", item)
   }
-  function toggle(name, item) { panel !== name ? open(name, item) : airy ? airy = false : close() }      // a press keeps what pointing opened
+  function toggle(name, item) { panel !== name ? open(name, item) : airy && !glance(name) ? airy = false : close() }      // a press keeps what pointing opened
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item, air) { if (panel === "tray" && trayItem === i) { if (airy) airy = !!air; else if (!air) close(); return } trayItem = i; open("tray", item, air) }
   // A widget's place along the bar. Taken from where its row is going, so it is right while the island still unfolds.
@@ -80,7 +80,7 @@ PanelWindow {
   readonly property bool loose: panel !== "" && spill(panel) === popout
   function open(name, item, air) {
     if (name === "calendar" && !Cfg.o.dashboard.enabled) return
-    airy = !!air
+    airy = !!air; beside = false; deep = false
     const s = spill(name)
     let i = item ?? homes[name] ?? null
     if (i && !i.visible && !shrunk) i = null
@@ -92,12 +92,15 @@ PanelWindow {
     if (s === popout || pod) s.at = i ? middle(i) : len / 2
   }
   readonly property real spare: len - 160         // room for the workspace overview
-  function close() { panel = ""; mode = ""; soft = false; airy = false; held = 0 }
+  function close() { panel = ""; mode = ""; soft = false; airy = false; beside = false; deep = false; held = 0 }
 
   // ---- following the pointer ----
   property bool airy: false            // opened by pointing, so it closes when the pointer leaves
   property bool pinned: false          // a hidden bar that was dragged out
   property bool nearBar: false
+  property bool lured: false           // a hidden bar the pointer called out: it stays until the pointer has left the shell
+  property bool beside: false          // the power menu stands next to the sidebar
+  property bool deep: false            // a tray submenu is open, which stays until it is used or clicked away
   property bool nearLevels: false
   property bool pointed: false         // the pointer is on a bar icon that has something to show
   onNearBarChanged: if (!nearBar) peek.restart()
@@ -105,8 +108,8 @@ PanelWindow {
   property var from: null              // the bar icon a panel was opened from by pointing
   readonly property bool lively: points && !(pod && notices.open)      // the island does one thing at a time
   readonly property bool trayHover: Cfg.o.tray.popouts && points
-  function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || from !== item) { from = item; open(name, item, true) } else if (loose) popout.at = middle(item) }
-  function pointTray(i, item) { if (!trayHover || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
+  function point(name, item) { if (!lively || (panel && !airy) || (pod && pulling)) return; pointed = true; drift.stop(); if (panel !== name || from !== item) { from = item; open(name, item, true) } else if (loose) popout.at = middle(item) }
+  function pointTray(i, item) { if (!trayHover || (panel && !airy) || deep || (pod && pulling) || owns(hover.point.position.x, hover.point.position.y)) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
   function trayHold(on) {
     if (panel !== "tray") return
     if (on) { pointed = true; drift.stop() }
@@ -140,7 +143,7 @@ PanelWindow {
     return [row0, row1, row2].some((r) => r.any && p >= (vertical ? r.y : r.x) - 4 && p <= (vertical ? r.y + r.height : r.x + r.width) + 4)
   }
   function unpoint() { if (spot) return; pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
-  Timer { id: drift; interval: 300; onTriggered: if (win.airy && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
+  Timer { id: drift; interval: win.pod ? 300 : 60; onTriggered: if (win.airy && !win.deep && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
   // Resting on the clock or the live island opens the dashboard. It waits a moment, as you cross it to reach the rest.
   Timer { id: dwell; interval: 220; onTriggered: if (win.lively && (!win.panel || win.airy) && win.nearBar && Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover) win.open("calendar", null, true) }
   function overHeart(x, y) {
@@ -149,28 +152,107 @@ PanelWindow {
     const at = h.mapToItem(stage, 0, 0), p = vertical ? y - at.y : x - at.x
     return p >= 0 && p <= (vertical ? h.height : h.width)
   }
-  function track() {
-    const on = hover.hovered, x = hover.point.position.x, y = hover.point.position.y
+  // Frame drawers that open by pointing and never cover the screen: opened by a shortcut they stay until you have pointed at
+  // them, and then go when the pointer does.
+  function glance(name) { return ringed && points && (name === "calendar" ? Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover : name === "tools" && Cfg.o.drawers.toolsHover) }
+  function track() { follow(hover.hovered, hover.point.position.x, hover.point.position.y) }
+  function follow(on, x, y) {
     nearBar = on && dist(edge, x, y) <= inset(edge) && (!pod || (vertical ? y >= isle.y && y <= isle.y + isle.height : x >= isle.x && x <= isle.x + isle.width))
-    const wantDwell = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover && nearBar && lively && panel !== "calendar" && overHeart(x, y)
-    if (pod && wantDwell) { if (!dwell.running) dwell.start() } else if (pod) dwell.stop()
-    if (!lively || rims.pressed) return
-    nearLevels = on && (pod ? levels.open && levels.holds(x, y) : levels.touches(x, y) || levels.holds(x, y))
-    if (panel && !airy) {
-      // A shortcut opened it; once pointed at, it goes when the pointer does.
-      if (on && (panel === "calendar" || panel === "tools") && spill(panel).holds(x, y, 0)) airy = true
-      return
+    if (nearBar) lured = true
+    else if (!on) lured = false
+    if (pod) followIsle(on, x, y)
+    else followFrame(on, x, y)
+  }
+  function followFrame(on, x, y) {
+    if (!on) { spot = null; pointed = false; nearLevels = false; wanted = ""; if (airy && !deep) close(); return }
+    const D = Cfg.o.drawers, onSide = sidebar.depth > 0 && dist(drawerEdge, x, y) <= inset(drawerEdge) + sidebar.depth
+    nearLevels = lively && panel !== "tools" && !onSide && (D.levelsHover || levels.open) && levels.within(x, y)
+    if (!lively || deep) return
+    if (panel && !airy) { if (glance(panel) && spill(panel).within(x, y, panel === "tools")) airy = true; return }
+    const mine = owns(x, y), s = nearBar && !mine ? spotAt(x, y) : null
+    let at = ""
+    if (mine) at = panel
+    else if (!s && !(nearBar && pointed)) {
+      // On the bar's own edge a closed drawer leaves the widgets alone, except the clock.
+      const free = (n) => !shares(n) || !loose && dist(edge, x, y) <= 3 && (!widget(x, y) || n === "calendar" && overHeart(x, y))
+      if (glance("calendar") && dashboard.within(x, y) && free("calendar")) at = "calendar"
+      else if (glance("tools") && tools.within(x, y, true) && free("tools")) at = "tools"
+      else if (D.sidebarHover && c.controls === "sidebar" && (panel === "controls" ? sidebar.within(x, y) : !nearBar && dist(drawerEdge, x, y) <= rim && y <= Math.max(200, notices.y + notices.height + rim))) at = "controls"
+      else if (D.launcherHover && finder.within(x, y) && free("launcher")) at = "launcher"
     }
+    wanted = at && at !== shut && panel !== at && shares(at) ? at : ""
+    if (wanted) { look(null); if (!linger.running) linger.restart(); return }
+    linger.stop()
+    if (at && at !== shut) { spot = null; pointed = false; drift.stop(); if (panel !== at) open(at, null, at !== "launcher"); return }
+    look(s)
+    if (!airy) return
+    if (!loose) close()
+    else if (nearBar) { if (!pointed && !drift.running) drift.restart() }
+    else if (popout.within(x, y)) drift.stop()
+    else close()
+  }
+  // A drawer on the bar's own edge and the bar's icons want the same strip of the screen. Whichever is open keeps it until the
+  // pointer leaves, and the drawer opens only after a short rest on the edge, or reaching for an icon would set it off.
+  property string wanted: ""
+  function shares(name) { return ringed && spill(name).edge === edge && spill(name) !== popout }
+  function owns(x, y) { return airy && (panel === "calendar" || panel === "tools") && panel !== shut && shares(panel) && spill(panel).within(x, y, panel === "tools") }
+  Timer { id: linger; interval: 220; onTriggered: { const n = win.wanted; win.wanted = ""; if (n && win.lively && (!win.panel || win.airy)) win.open(n, null, n !== "launcher") } }
+  function followIsle(on, x, y) {
+    const wantDwell = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover && nearBar && lively && panel !== "calendar" && overHeart(x, y)
+    if (wantDwell) { if (!dwell.running) dwell.start() } else dwell.stop()
+    if (!lively || pulling) return
+    nearLevels = on && levels.open && levels.holds(x, y)
+    if (panel && !airy) { if (on && panel === "calendar" && dashboard.holds(x, y, 0)) airy = true; return }
     if (!on) { spot = null; pointed = false; if (airy) close(); return }
-    const dashHover = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover
-    const at = pod || nearBar && widget(x, y) ? "" : dashHover && dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
-    if (at) { if (panel !== at) open(at, null, true); return }
     look(nearBar ? spotAt(x, y) : null)
     if (!airy) return
-    if (!loose) { if (!spill(panel).holds(x, y) && !(pod && nearBar)) close(); return }
+    if (!loose) { if (!spill(panel).holds(x, y) && !nearBar) close(); return }
     if (!nearBar && popout.holds(x, y)) drift.stop()
     else if (!nearBar) close()
     else if (!pointed && !drift.running) drift.restart()
+  }
+
+  // ---- dragging ----
+  // A drag that starts on the frame, or on an empty part of an open drawer, pulls drawers out and pushes them back. What it
+  // may move depends on where it started (`grab`), and it acts while the button is still down.
+  property bool pulling: false
+  property var grab: ({})
+  property string shut: ""             // pushed back by this drag, so pointing leaves it alone until the button is up
+  function press(x, y, inside) {
+    const out = dist(drawerEdge, x, y), edges = ["top", "bottom", "left", "right"]
+    const onFrame = ringed && edges.some((e) => dist(e, x, y) <= inset(e))
+    if (!inside && !onFrame && panel && !passive) { close(); return }
+    shut = ""
+    grab = { x: x, y: y, bar: !inside && dist(edge, x, y) <= inset(edge), rim: out <= inset(drawerEdge), side: sidebar.depth > 0 && out <= inset(drawerEdge) + sidebar.depth,
+      power: ringed && power.within(x, y, false, true), dash: ringed ? dashboard.within(x, y, false, true) : inside && panel === "calendar", finder: ringed && finder.within(x, y, false, true) }
+    pulling = true
+  }
+  function release() { if (!pulling) return; pulling = false; shut = ""; if (pod) track() }
+  function pull(x, y) {
+    if (!pulling) return
+    follow(true, x, y)
+    const D = Cfg.o.drawers, far = Cfg.o.dashboard.dragThreshold, put = (n) => { if (panel !== n) open(n, null) }
+    const drop = (n) => { shut = n; if (panel === n) close() }
+    const d = dist(edge, x, y) - dist(edge, grab.x, grab.y), dy = y - grab.y
+    if (pod) {
+      if (grab.bar && d > far) put("calendar")
+      else if ((grab.bar || grab.dash) && d < -far && panel === "calendar") close()
+      return
+    }
+    if (c.hide && grab.bar && Math.abs(d) > D.barDrag) pinned = d > 0
+    if (grab.dash && dashboard.spans(x, y)) { if (dy > far) { shut = ""; put("calendar") } else if (dy < -far) drop("calendar") }
+    if (grab.finder && !D.launcherHover && finder.spans(x, y)) { if (dy < -D.launcherDrag) put("launcher"); else if (dy > D.launcherDrag) drop("launcher") }
+
+    // The power menu and the sidebar share an edge and can stand side by side.
+    const inward = dist(drawerEdge, x, y) - dist(drawerEdge, grab.x, grab.y), mid = grab.power && power.spans(x, y)
+    if (panel !== "controls") {
+      if (mid && inward > D.powerDrag) put("session")
+      else if (mid && inward < -D.powerDrag) drop("session")
+      if (grab.rim && inward > D.sidebarDrag && (!mid || power.grow >= 1 && c.controls === "sidebar")) { const both = panel === "session" && c.controls === "sidebar"; put("controls"); beside = both }
+    } else if (sidebar.open) {
+      if (mid && dist(drawerEdge, x, y) > inset(drawerEdge) + sidebar.depth && Math.abs(inward) > D.powerDrag) beside = inward > 0
+      if (grab.side && inward < -D.sidebarDrag) { if (beside) { beside = false; airy = false; panel = "session"; grab = Object.assign({}, grab, { power: false }) } else drop("controls") }      // one of them per drag
+    }
   }
   // Scrolling on the bar: volume on its first half, brightness on the other.
   function scroll(at, d) { if (at < len / 2) Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100); else Bright.step(d * 0.05, screen?.name) }
@@ -189,11 +271,12 @@ PanelWindow {
 
   // `soft` panels leave the keyboard and the rest of the screen alone: notifications, and files being dragged.
   property bool soft: false
-  readonly property bool passive: soft || airy
+  readonly property bool passive: !deep && (soft || airy || glance(panel))
 
   // Notifications grow out of the bar. Toasts.qml shows them wherever it can't.
   readonly property bool covered: hyprMonitor?.activeWorkspace?.hasFullscreen ?? false
   readonly property bool host: Cfg.o.notif.island && !covered && (ringed || !panel || airy) && (Notifs.on === screen?.name || !Notifs.on)
+  onCoveredChanged: if (covered && panel) close()
   onHostChanged: Notifs.claim(screen?.name, host)
   Component.onDestruction: Notifs.claim(screen?.name, false)
   Connections {
@@ -206,12 +289,20 @@ PanelWindow {
 
   WlrLayershell.namespace: "akari-bar"
   WlrLayershell.layer: WlrLayer.Top
-  WlrLayershell.keyboardFocus: panel && !passive ? WlrKeyboardFocus.Exclusive : airy ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  // It never changes during a drag: Hyprland would stop reporting the pointer until the button is up.
+  readonly property int wantKeys: panel && !passive ? WlrKeyboardFocus.Exclusive : airy && pod ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  property int keys: WlrKeyboardFocus.None
+  onWantKeysChanged: if (!pulling) keys = wantKeys
+  onPullingChanged: if (!pulling) keys = wantKeys
+  WlrLayershell.keyboardFocus: keys
   exclusionMode: ExclusionMode.Ignore
   anchors { top: true; bottom: true; left: true; right: true }
   color: "transparent"
   mask: Region {
-    width: win.panel && !win.passive ? win.width : 0; height: win.panel && !win.passive ? win.height : 0
+    // All of the screen while a panel covers it, and during a drag: over an empty workspace Hyprland stops reporting a
+    // pointer that has left the surface, even with its button down.
+    readonly property bool all: win.pulling || win.panel !== "" && !win.passive
+    width: all ? win.width : 0; height: all ? win.height : 0
     Region { x: dashboard.x; y: dashboard.y; width: dashboard.open ? dashboard.width : 0; height: dashboard.open ? dashboard.height : 0 }
     Region { x: finder.x; y: finder.y; width: finder.open ? finder.width : 0; height: finder.open ? finder.height : 0 }
     Region { x: power.x; y: power.y; width: power.open ? power.width : 0; height: power.open ? power.height : 0 }
@@ -261,38 +352,16 @@ PanelWindow {
     x: win.edge === "right" ? win.width - s : 0; y: win.edge === "bottom" ? win.height - s : 0
     width: win.vertical ? s : win.width; height: win.vertical ? win.height : s
   }
-  // Drags that start on the frame pull its drawers out, or a hidden bar.
+  // The frame, and with a panel open the rest of the screen: a press there closes the panel.
   MouseArea {
     id: rims
-    property point from
-    property string side
     anchors.fill: parent
-    onPressed: (e) => { from = Qt.point(e.x, e.y); side = win.dist(win.edge, e.x, e.y) <= win.inset(win.edge) ? "bar" : [win.drawerEdge, "top", "bottom"].find((s) => win.dist(s, e.x, e.y) <= win.rim) ?? "" }
-    onPositionChanged: (e) => {
-      const dx = e.x - from.x, dy = e.y - from.y, put = (n) => { if (win.panel !== n) win.open(n, null) }
-      if (side === "bar") {
-        const d = win.dist(win.edge, e.x, e.y) - win.dist(win.edge, from.x, from.y)
-        if (win.pod) {
-          if (d > Cfg.o.dashboard.dragThreshold) put("calendar")
-          else if (d < -Cfg.o.dashboard.dragThreshold && win.panel === "calendar") win.close()
-        } else if (Math.abs(d) > 20) win.pinned = d > 0
-      }
-      if (win.pod) return
-      if (side === "top") {
-        if (dy > Cfg.o.dashboard.dragThreshold) put("calendar")
-        else if (dy < -Cfg.o.dashboard.dragThreshold && win.panel === "calendar") win.close()
-      }
-      if (side === "bottom" && dy < -50) put("launcher")
-      if (side === win.drawerEdge) {
-        const mid = power.touches(from.x, from.y), inward = side === "left" ? dx : -dx
-        if (inward > (mid ? 200 : 40)) put("controls")
-        else if (mid && inward > 30) { if (win.panel !== "controls") put("session") }
-      }
-    }
-    onReleased: win.track()
+    onPressed: (e) => win.press(e.x, e.y, false)
+    onPositionChanged: (e) => win.pull(e.x, e.y)
+    onReleased: win.release()
+    onCanceled: win.release()
     onWheel: (e) => { if (win.dist(win.edge, e.x, e.y) <= win.inset(win.edge)) win.scroll(win.vertical ? e.y : e.x, e.angleDelta.y > 0 ? 1 : -1) }
   }
-  MouseArea { anchors.fill: parent; enabled: win.panel && !win.passive; onClicked: win.close() }
   Timer { id: peek; interval: 500 }
   HoverHandler { id: hover; onHoveredChanged: { if (!hovered) peek.restart(); win.track() } onPointChanged: win.track() }
 
@@ -328,9 +397,9 @@ PanelWindow {
     Liquid { anchors.fill: parent; bar: win; drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout] }
     // The drawers.
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
-    Spill { id: dashboard; bar: win; part: "calendar"; edge: win.pod ? win.edge : "top"; reach: 880; open: win.panel === "calendar" }
-    Spill { id: finder; bar: win; part: "launcher"; edge: win.pod ? win.edge : "bottom"; open: win.panel === "launcher" }
-    Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; align: win.pod ? "at" : "mid"; push: win.pod ? 0 : sidebar.depth; reach: 560; open: win.panel === "session" }
+    Spill { id: dashboard; bar: win; part: "calendar"; edge: win.pod ? win.edge : "top"; reach: 854; open: win.panel === "calendar" }
+    Spill { id: finder; bar: win; part: "launcher"; edge: win.pod ? win.edge : "bottom"; reach: 630; open: win.panel === "launcher" }
+    Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; align: win.pod ? "at" : "mid"; push: win.pod ? 0 : sidebar.depth; reach: 496; open: win.panel === "session" || win.beside }
     Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: win.pod ? 0 : sidebar.depth + power.depth; open: !win.covered && !(win.pod && (win.panel || notices.open)) && (win.showLevels || win.nearLevels) }
     Spill { id: sidebar; bar: win; part: "controls"; edge: win.drawerEdge; align: win.pod ? "at" : "fill"; open: win.panel === "controls" && win.c.controls === "sidebar" }
     Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: win.flipped ? "start" : "end"; reach: 432; open: win.ringed && win.panel === "tools" }
