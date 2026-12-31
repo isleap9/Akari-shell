@@ -55,6 +55,14 @@ PanelWindow {
   readonly property var ws: Hyprland.monitorFor(screen)?.activeWorkspace ?? null
   readonly property bool play: !Sys.game && !Sys.locked && !(ws?.hasFullscreen ?? false) && !(Cfg.o.wall.rest && (ws?.toplevels.values.length ?? 0) > 0)
 
+  // ---- visualiser ----
+  // Like Caelestia, it is part of the wallpaper, not a box in the widget grid: full screen, under the frame.
+  DeskVis {
+    anchors.fill: parent
+    z: 1
+    visible: desk.on && Desk.items.some((i) => i.t === "wave")
+  }
+
   // ---- widgets ----
   Item {
     id: desk

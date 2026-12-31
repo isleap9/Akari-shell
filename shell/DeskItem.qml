@@ -39,7 +39,7 @@ Item {
   }
   Btn { visible: root.edit; h: 32; danger: true; icon: "close"; Accessible.name: "Remove"; anchors { right: parent.right; top: parent.top; margins: -20 } onClicked: Desk.drop(root.d.id) }
   Rectangle {
-    visible: root.edit; width: 28; height: 28; radius: 14; color: Theme.accent; anchors { right: parent.right; bottom: parent.bottom; margins: -18 }
+    visible: root.edit && root.d.t !== "wave"; width: 28; height: 28; radius: 14; color: Theme.accent; anchors { right: parent.right; bottom: parent.bottom; margins: -18 }
     Icon { anchors.centerIn: parent; name: "open_in_full"; size: 16; color: Theme.ink; rotation: 90 }
     MouseArea {
       anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.SizeFDiagCursor; preventStealing: true
@@ -201,43 +201,22 @@ Item {
     }
   }
 
-  // Caelestia's wallpaper visualiser: mirrored bars, rounded tops and a gradient from primary to inverse primary.
+  // The visualiser itself fills the bottom of the wallpaper, under the frame, like Caelestia's. Here it is only a handle while arranging.
   Component {
     id: wave
     Item {
-      id: wv
-      readonly property bool live: Media.player?.isPlaying ?? false
-      property bool counted: false
-      function sync(on) { if (on !== counted) { Cava.users += on ? 1 : -1; counted = on } }
-      onLiveChanged: sync(live)
-      Component.onCompleted: sync(live)
-      Component.onDestruction: sync(false)
-      readonly property int count: Cava.count
-      readonly property real centerGap: 0.2
-      readonly property real sideWidth: width * (1 - centerGap) / 2
-      readonly property real slot: sideWidth / count
-      readonly property real spacing: slot * 0.235
-      readonly property real barWidth: slot - spacing
-      readonly property real maxBar: height * 0.4
-      implicitWidth: 500; implicitHeight: 200
-      Repeater {
-        model: wv.count * 2
-        Rectangle {
-          required property int index
-          readonly property int side: index < wv.count ? 0 : 1
-          readonly property int i: index % wv.count
-          readonly property int valueIndex: side ? i : wv.count - i - 1
-          readonly property real value: Math.max(0, Math.min(1, Cava.bars[valueIndex] ?? 0))
-          readonly property real barHeight: value * wv.maxBar
-          readonly property real radius: Math.min(wv.barWidth / 2, barHeight)
-          visible: barHeight > 0
-          x: (side ? wv.width - wv.sideWidth : 0) + i * wv.slot
-          y: wv.height - barHeight
-          width: wv.barWidth; height: barHeight
-          topLeftRadius: radius; topRightRadius: radius; bottomLeftRadius: 0; bottomRightRadius: 0
-          gradient: Gradient {
-            GradientStop { position: 0; color: Theme.tint(Theme.mix(Theme.accent, Theme.inversePrimary, (wv.maxBar - barHeight) / Math.max(1, wv.maxBar)), 0.7) }
-            GradientStop { position: 1; color: Theme.tint(Theme.inversePrimary, 0.7) }
+      visible: root.edit
+      implicitWidth: root.edit ? 220 / Math.max(0.5, root.sizeNow) : 0
+      implicitHeight: root.edit ? 76 / Math.max(0.5, root.sizeNow) : 0
+      Rectangle {
+        anchors.fill: parent; radius: 28; color: Theme.card
+        Row {
+          anchors.centerIn: parent; spacing: 12
+          Icon { anchors.verticalCenter: parent.verticalCenter; name: "graphic_eq"; on: true; size: 24; color: Theme.accent }
+          Column {
+            anchors.verticalCenter: parent.verticalCenter; spacing: 2
+            Say { text: "Visualiser"; pt: 14; weight: Font.Medium }
+            Say { text: "Full width, under the frame"; pt: 11; color: Theme.dim }
           }
         }
       }

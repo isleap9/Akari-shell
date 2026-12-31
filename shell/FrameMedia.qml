@@ -58,7 +58,7 @@ Item {
       Item {
         required property int index
         // The spectrum runs down both sides, so the ring closes without a jump.
-        readonly property real v: Math.max(0.01, Math.min(1, Cava.bars[Math.floor((index < 30 ? index : 59 - index) * 31 / 29)] ?? 0))
+        readonly property real v: Math.max(0.01, Math.min(1, Cava.bars[Math.floor((index < 30 ? index : 59 - index) * (Cava.count - 1) / 29)] ?? 0))
         anchors.centerIn: parent; rotation: index * 6
         Rectangle { x: -2; y: -disc.shape.reach(parent.index * 6) - 12 - height; width: 4; radius: 2; height: 4 + 38 * parent.v; color: Theme.accent }
       }
