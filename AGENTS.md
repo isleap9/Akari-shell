@@ -22,6 +22,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `Bar.qml`: the bar, as a frame or an island, and the drawers that grow from it. `Mod.qml`: bar widgets. `PanelContent.qml`: panels.
 - `Launcher.qml` and `Spaces.qml`: search and the workspace overview. `FrameSide.qml`: quick settings. `DeskClock.qml`: the wallpaper clock.
 - `Prefs.qml`: the settings window. `Places.js`: which page shows which setting, and where the old page ids went. `Set*.qml`: its pieces, with the custom blocks listed in `SetParts.qml`.
+- `skills/`: skills for Claude Code and OpenCode, linked into `~/.claude/skills` by `akari skills install`. `bin/akari`: the command line tool they use.
 - `sddm/`: the login screen theme, copied to `/usr/share/sddm/themes/akari`. `Sys.writeLogin()` feeds it through `/var/lib/akari`.
 - `hypr/hyprland.lua`: copied once to `~/.config/hypr` by `install.sh`.
 
@@ -43,6 +44,15 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `Weather`, `Lyrics`, `Cava`, `Perf`, `Bright`, `Recorder` and `Updates` are singletons without any looks, so a restyle never touches them.
 - `Perf.users`, `Cava.users` and `Lyrics.wants` switch the work on. Whatever shows them raises the count and lowers it again, so nothing runs while panels are closed.
 - The dashboard panel is still called `calendar`, because saved shortcuts use that name.
+
+## Themes, generated bars and skills
+- `Themes.all` holds the built-in themes and the user's own from `~/.config/akari/themes`. Read themes from there, never from `Schema.THEMES`.
+- `Bars.all` holds only bars made by the akari-bar skill, from `~/.config/akari/bars`. They have their own section in Settings > Bar and don't mix with `Schema.PRESETS`. `Bars.problems()` checks them against `Schema.js`, so a new bar setting works by itself.
+- `Cfg.dress()` puts a layout on. What a generated bar changes beyond the usual settings is kept in `extra` and put back by the next layout.
+- When a setting, widget or command changes, check that the skills still tell the truth. They get values from `akari describe`, but the bar widgets are listed in `skills/akari-bar/SKILL.md`.
+- A skill's `name` has to match its folder. Claude Code calls it as `/name`, OpenCode as `@name`.
+- QML's regular expressions don't know `\p{L}`: such a pattern never matches.
+- `qs ipc call` takes an argument that starts with `[` apart. Put a space in front.
 
 ## The settings window
 - It follows Caelestia's settings: sizes in points through `Say`, and only its own pieces (`SetRow`, `SetFlip`, `SetSlide`, `SetPick`, `SetLink`, ...). Don't use `Btn` or `Slide` in it.

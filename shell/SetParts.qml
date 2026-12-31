@@ -7,7 +7,7 @@ Item {
   property bool glued: false           // a group continues right under the block
   signal go(string id)
   readonly property var of: ({ preview: preview, wallpaper: wallpaper, themes: themes, fonts: fonts, looks: looks, desktop: desktop, power: power, login: login,
-    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, bar: bar, dock: dock, about: about })
+    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, bar: bar, dock: dock, ai: ai, skills: skills, about: about })
   readonly property var status: ({
     fonts: Cfg.o.fonts.ui + ", " + Cfg.o.fonts.size + " px",
     looks: Presets.names.length ? Presets.names.length + " saved" : undefined,
@@ -39,5 +39,7 @@ Item {
   Component { id: updates; SetUpdates {} }
   Component { id: bar; SetBar {} }
   Component { id: dock; SetDock {} }
+  Component { id: ai; SetAi { last: !root.glued } }
+  Component { id: skills; SetSkills {} }
   Component { id: about; SetAbout {} }
 }

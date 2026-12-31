@@ -1,17 +1,17 @@
 import QtQuick
 import QtQuick.Layouts
-import "Schema.js" as Schema
 // Settings > Colours: the theme picker. Every card is drawn in its own colours.
 GridLayout {
   id: root
+  Component.onCompleted: Themes.scan()
   columns: width > 560 ? 3 : 2; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
   Repeater {
-    model: [["wallpaper", "From wallpaper"], ["accent", "Accent"]].concat(Object.keys(Schema.THEMES).map((k) => [k, Schema.THEMES[k][0]]))
+    model: [["wallpaper", "From wallpaper"], ["accent", "Accent"]].concat(Object.keys(Themes.all).map((k) => [k, Themes.all[k][0]]))
     Rectangle {
       id: th
       required property var modelData
       readonly property bool here: Cfg.o.theme.source === modelData[0]
-      readonly property var p: Schema.THEMES[modelData[0]]?.slice(2) ?? Theme.short(Theme.scheme(modelData[0]))
+      readonly property var p: Themes.all[modelData[0]]?.slice(2) ?? Theme.short(Theme.scheme(modelData[0]))
       function pick() { Cfg.set("theme.source", modelData[0]) }
       Layout.fillWidth: true; implicitHeight: 96
       radius: tm.pressed ? 12 : here ? Theme.radius : Math.min(20, Theme.radius); color: p[0]

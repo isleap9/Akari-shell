@@ -53,7 +53,7 @@ var PAGES = [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets", body: [
-    { hero: "bar", finds: [["Ready-made layout", "Frame or Island"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
+    { hero: "bar", finds: [["Ready-made layout", "Frame or Island"], ["Generated bar", "Made with Claude Code or OpenCode"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
     { n: "Components", links: ["barLauncher", "barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },
     { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Drawers" }, { from: "bar", g: "Live island widget" }, { from: "bar", g: "Your own widget" } ] },
   { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Background, icon colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
@@ -67,19 +67,23 @@ var PAGES = [
   { id: "launcher", up: "panels", icon: "apps", n: "App launcher", s: "Grid size, results", body: [{ from: "launcher", g: "Apps" }, { from: "launcher", g: "Results" }] },
   { id: "windows", cat: "shell", icon: "select_window", n: "Windows", s: "Tiling, gaps, blur, animation", body: [{ from: "windows", g: "Tiling" }, { from: "windows", g: "Look" }, { from: "windows", g: "Animation" }] },
   { id: "apps", cat: "shell", icon: "apps", n: "Apps", s: "Default apps, what starts at login", body: [{ from: "apps", g: "Open with", n: "Default applications" }, { from: "apps", g: "At login" }] },
-  { id: "services", cat: "shell", icon: "build", n: "Services", s: "Notifications, recording, assistant", body: [
-    { n: "Notifications", links: ["notifications"] }, { from: "capture", g: "Screen recording" }, { from: "capture", g: "Text from the screen" },
-    { from: "assistant", g: "Chat", n: "Assistant" }, { from: "assistant", g: "Translate" } ] },
+  { id: "services", cat: "shell", icon: "build", n: "Services", s: "Notifications, recording", body: [
+    { n: "Notifications", links: ["notifications"] }, { from: "capture", g: "Screen recording" }, { from: "capture", g: "Text from the screen" } ] },
   { id: "notifications", up: "services", icon: "notifications", n: "Notifications", s: "Where, how long, do not disturb", body: [{ from: "notifications", g: "Notifications", n: "" }] },
   { id: "region", cat: "shell", icon: "globe", n: "Language & region", s: "Weather, time zone, focus timer", body: [
     { from: "weather", g: "Weather" }, { from: "date", g: "Clock", n: "Time & date" }, { from: "date", g: "Focus timer" } ] },
+
+  { id: "ai", cat: "ai", icon: "auto_awesome", n: "AI", s: "Themes, bars, skills, assistant", body: [
+    { hero: "ai", n: "Coding agent", finds: [["Make a theme", "With Claude Code or OpenCode"], ["Make a whole look", "With Claude Code or OpenCode"], ["Make a bar", "With Claude Code or OpenCode"]] },
+    { from: "assistant", g: "Coding agent", n: "", join: true },
+    { hero: "skills", n: "Skills", finds: [["Install the skills", "Teach Claude Code and OpenCode about this shell"]] }, { from: "assistant", g: "Chat", n: "Assistant" }, { from: "assistant", g: "Translate" } ] },
 
   { id: "about", cat: "about", icon: "info", n: "About", s: "This PC, backup, reset", body: [
     { hero: "about", finds: [["System information", "Kernel, processor, graphics, memory, storage"], ["Back up your settings", "Saves a copy next to settings.json"], ["Edit settings by hand", "Opens settings.json"], ["Reset everything", "Puts every setting back to how it came"]] } ] }
 ]
 
 // Ids from before pages were grouped, for shortcuts, the bar's panels and the akari command: [page, block to scroll to].
-var OLD = { appearance: ["colours"], wallpaper: ["wallpapers"], login: ["lock", "login"], capture: ["services", "record.dir"], assistant: ["services", "ai.url"], weather: ["region"], date: ["region", "date.ntp"] }
+var OLD = { appearance: ["colours"], wallpaper: ["wallpapers"], login: ["lock", "login"], capture: ["services", "record.dir"], assistant: ["ai"], weather: ["region"], date: ["region", "date.ntp"] }
 
 var TOP = PAGES.filter(function (p) { return p.cat })
 function page(id) { return PAGES.find(function (p) { return p.id === id }) }

@@ -64,7 +64,19 @@ ShellRoot {
     function nextBarStyle(): void { const s = Schema.BAR_STYLES.map((x) => x[0]); Cfg.set("bar.style", s[(s.indexOf(Cfg.o.bar.style) + 1) % s.length]) }
     function set(key: string, value: string): void { let v = value; try { v = JSON.parse(value) } catch (e) {} if (typeof v === typeof Cfg.get(key)) Cfg.set(key, v) }
     function get(key: string): string { return JSON.stringify(Cfg.get(key)) }
+    // Your own theme files, read again. The answer is what was known before that.
+    function themes(): string { Themes.scan(); const o = {}; for (const k in Themes.all) o[k] = Themes.all[k][0]; return JSON.stringify(o) }
+    // Generated bars, read again. The answer is what was known before that.
+    function bars(): string { Bars.scan(); const o = {}; for (const k in Bars.all) o[k] = Bars.all[k].name; return JSON.stringify(o) }
+    function checkBar(text: string): string { return Bars.check(text).join("\n") }
+    function wearBar(id: string): void { Bars.wear(id) }
+    // What the settings are: every row of Schema.js whose key starts with this.
+    function describe(prefix: string): string {
+      const out = []
+      for (const p of Schema.PAGES) for (const g of p.groups) for (const r of g.rows) if (r.k.startsWith(prefix)) out.push({ key: r.k, name: r.n, hint: r.s, group: p.n + ", " + g.n, type: r.t, options: r.o, min: r.min, max: r.max, step: r.step, unit: r.u, when: r.when, initial: r.d, now: Cfg.get(r.k) })
+      return JSON.stringify(out)
+    }
     function dump(): string { return JSON.stringify(Cfg.o) }
   }
-  Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Updates.count; Weather.now; Presets.names; Eq.bands; Walls.make() }
+  Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Updates.count; Weather.now; Presets.names; Themes.all; Eq.bands; Walls.make() }
 }

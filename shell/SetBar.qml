@@ -13,6 +13,7 @@ ColumnLayout {
     onPicked: (v) => { if (v !== Cfg.o.look.preset || v === "before") Cfg.preset(v) }
   }
   SetPick { last: true; icon: ({ top: "toolbar", bottom: "bottom_navigation", left: "side_navigation", right: "right_panel_open" })[Cfg.o.bar.edge]; key: "bar.edge"; title: "Edge"; hint: "The side of the screen it is on"; options: Schema.EDGES; value: Cfg.o.bar.edge; onPicked: (v) => Cfg.set("bar.edge", v) }
+  SetBars { Layout.fillWidth: true }
   SetHead { text: "Shape" }
   GridLayout {
     Layout.fillWidth: true

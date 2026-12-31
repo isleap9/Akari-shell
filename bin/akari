@@ -7,6 +7,8 @@ config=akari
 conf="${XDG_CONFIG_HOME:-$HOME/.config}"
 config_file="$conf/quickshell/$config/shell.qml"
 looks_dir="$conf/akari/looks"
+themes_dir="$conf/akari/themes"
+bars_dir="$conf/akari/bars"
 
 have_jq=0
 if command -v jq >/dev/null 2>&1; then have_jq=1; fi
@@ -128,7 +130,8 @@ apply_setting() { # key value
   raw=$(shell_ipc get "$key")
   if [[ $raw == undefined ]]; then die "no such setting: $key (try 'akari keys')"; fi
   want=$(coerce_value "$key" "$value" "$raw")
-  shell_ipc set "$key" "$want" >/dev/null
+  # qs takes an argument that starts with [ apart at its commas. A space in front stops that.
+  shell_ipc set "$key" " $want" >/dev/null
   after=$(shell_ipc get "$key")
   if ((have_jq)); then
     if ! jq -ne --argjson a "$after" --argjson b "$want" '$a == $b' >/dev/null 2>&1; then
@@ -348,9 +351,10 @@ declare -A page_help=(
   [services]="Services"
   [notifications]="Notifications"
   [region]="Language & region"
+  [ai]="AI"
   [about]="About"
 )
-page_order=(style wallpapers colours fonts looks desktop network bluetooth sound mixer displays input pointer keyboard keybinds power lock updates panels dashboard bar barLauncher barSpaces barTitle barTray barStatus barClock dock launcher windows apps services notifications region about)
+page_order=(style wallpapers colours fonts looks desktop network bluetooth sound mixer displays input pointer keyboard keybinds power lock updates panels dashboard bar barLauncher barSpaces barTitle barTray barStatus barClock dock launcher windows apps services notifications region ai about)
 # Ids from before the pages were regrouped (OLD in Places.js). They still jump to the right page.
 declare -A page_alias=([appearance]=1 [wallpaper]=1 [login]=1 [capture]=1 [assistant]=1 [weather]=1 [date]=1)
 
@@ -471,37 +475,161 @@ cmd_preset() {
   esac
 }
 
-theme_names=(wallpaper accent eink mocha tokyo gruvbox rose carbon latte)
-declare -A theme_label=(
-  [wallpaper]="From wallpaper"
-  [accent]="Accent"
-  [eink]="E-Ink"
-  [mocha]="Mocha"
-  [tokyo]="Tokyo"
-  [gruvbox]="Gruvbox"
-  [rose]="Rosé"
-  [carbon]="Carbon"
-  [latte]="Latte"
-)
+# The shell answers with what it knew before it read the files again, so a new theme takes a moment.
+theme_json() { shell_ipc themes; }
+
+theme_label() { # id -> name, fails if there is no such theme
+  case $1 in
+    wallpaper) printf 'From wallpaper\n' ;;
+    accent) printf 'Accent\n' ;;
+    *) theme_json | jq -er --arg t "$1" '.[$t] // empty' ;;
+  esac
+}
+
+theme_known() { # id, waits for a file that was only just written
+  local i
+  for ((i = 0; i < 15; i++)); do
+    if theme_label "$1" >/dev/null 2>&1; then return 0; fi
+    if [[ ! -f "$themes_dir/$1.json" ]]; then return 1; fi
+    sleep 0.1
+  done
+  return 1
+}
+
+need_jq() { ((have_jq)) || die "this needs jq (sudo pacman -S jq)"; }
+valid_theme_id() { [[ $1 =~ ^[a-z0-9][a-z0-9-]{0,39}$ ]]; }
+
+# Whether a theme file is complete and readable. Prints what is wrong, one line each.
+cmd_theme_check() {
+  if (($# != 1)); then usage_error "usage: akari theme check <name|file>"; fi
+  need_jq
+  local file=$1 id report
+  if [[ $file != */* && $file != *.json ]]; then file="$themes_dir/$file.json"; fi
+  if [[ ! -f $file ]]; then die "there's no file $file"; fi
+  id=$(basename -- "$file" .json)
+  if ! valid_theme_id "$id"; then die "'$id' can't be a theme's file name: use lowercase letters, numbers and -"; fi
+  case $id in wallpaper | accent | eink | mocha | tokyo | gruvbox | rose | carbon | latte) die "'$id' is one of Akari's own themes, so pick another file name" ;; esac
+  if ! jq -e 'type == "object"' "$file" >/dev/null 2>&1; then die "$file isn't a JSON object"; fi
+  report=$(jq -r '
+    def digit: if . >= 97 then . - 87 elif . >= 65 then . - 55 else . - 48 end;
+    def lin: . / 255 | if . <= 0.04045 then . / 12.92 else pow((. + 0.055) / 1.055; 2.4) end;
+    def lum: explode[1:] | map(digit) | (.[0] * 16 + .[1] | lin) * 0.2126 + (.[2] * 16 + .[3] | lin) * 0.7152 + (.[4] * 16 + .[5] | lin) * 0.0722;
+    def ratio($a; $b): ([$a, $b] | map(lum) | sort) as $l | ($l[1] + 0.05) / ($l[0] + 0.05);
+    . as $t
+    | ["background", "card", "control", "outline", "text", "quiet", "accent", "warning", "danger"] as $keys
+    | [ (if (.dark | type) != "boolean" then "dark has to be true or false" else empty end),
+        (if (.name | type) != "string" then "name is missing" else empty end),
+        ($keys[] | select(($t[.] | type) != "string" or ($t[.] | test("^#[0-9a-fA-F]{6}$") | not)) | "\(.) has to be a colour like #1a2b3c") ] as $bad
+    | if ($bad | length) > 0 then $bad[]
+      else
+        (if $t.dark then $t.background else "#ffffff" end) as $ink
+        | ( [["text", "background", 7], ["text", "card", 6], ["text", "control", 4.5], ["quiet", "background", 4.5], ["quiet", "card", 4.5],
+             ["outline", "background", 3], ["accent", "background", 3], ["warning", "background", 3], ["danger", "background", 3]][]
+            | . as [$a, $b, $min] | ratio($t[$a]; $t[$b]) as $r
+            | select($r < $min) | "\($a) on \($b) has a contrast of \($r * 10 | floor / 10), and needs \($min)" ),
+          ( ratio($t.accent; $ink) as $r | select($r < 4.5) | "text on accent buttons (\($ink)) has a contrast of \($r * 10 | floor / 10), and needs 4.5" ),
+          ( select($t.background == $t.card or $t.card == $t.control) | "background, card and control have to differ, or panels have no depth" ),
+          ( select($t.dark != (($t.background | lum) < 0.18)) | "dark is \($t.dark), but the background says otherwise" )
+      end' "$file")
+  if [[ -n $report ]]; then
+    printf '%s\n' "$report" | sed 's/^/  /'
+    die "$id needs changes"
+  fi
+  printf '%s is fine.\n' "$id"
+}
 
 cmd_theme() {
-  if (($# == 0)) || [[ ${1:-} == list ]]; then
-    if (($# > 1)); then usage_error "usage: akari theme [name]"; fi
-    need_shell
-    local cur t mark
-    cur=$(current_string theme.source)
-    for t in "${theme_names[@]}"; do
-      if [[ $t == "$cur" ]]; then mark='*'; else mark=' '; fi
-      printf '  %s %-10s %s\n' "$mark" "$t" "${theme_label[$t]}"
-    done
-    return 0
+  need_jq
+  case ${1:-list} in
+    list)
+      if (($# > 1)); then usage_error "usage: akari theme list"; fi
+      need_shell
+      theme_json >/dev/null
+      sleep 0.15
+      local cur t label mark
+      cur=$(current_string theme.source)
+      while IFS=$'\t' read -r t label; do
+        if [[ $t == "$cur" ]]; then mark='*'; else mark=' '; fi
+        printf '  %s %-16s %s\n' "$mark" "$t" "$label"
+      done < <(printf 'wallpaper\tFrom wallpaper\naccent\tAccent\n'; theme_json | jq -r 'to_entries[] | [.key, .value] | @tsv')
+      return 0
+      ;;
+    check)
+      shift
+      cmd_theme_check "$@"
+      return 0
+      ;;
+    delete | rm | remove)
+      if (($# != 2)); then usage_error "usage: akari theme delete <name>"; fi
+      if ! valid_theme_id "$2" || [[ ! -f "$themes_dir/$2.json" ]]; then die "you have no theme of your own called '$2'"; fi
+      need_shell
+      if [[ $(current_string theme.source) == "$2" ]]; then apply_setting theme.source wallpaper; fi
+      rm -- "$themes_dir/$2.json"
+      theme_json >/dev/null
+      printf "Deleted theme '%s'.\n" "$2"
+      return 0
+      ;;
+  esac
+  if (($# > 1)); then usage_error "usage: akari theme [list | <name> | check <name|file> | delete <name>]"; fi
+  need_shell
+  if ! valid_theme_id "$1" || ! theme_known "$1"; then
+    if [[ -f "$themes_dir/$1.json" ]]; then die "the shell can't read $themes_dir/$1.json (run 'akari theme check $1')"; fi
+    die "unknown theme '$1' (run 'akari theme' to list them)"
   fi
-  if (($# > 1)); then usage_error "usage: akari theme [name]"; fi
-  local name=$1
-  if [[ ! $name =~ ^[a-z]+$ ]] || [[ -z ${theme_label[$name]:-} ]]; then
-    die "unknown theme '$name' (run 'akari theme' to list them)"
-  fi
-  apply_setting theme.source "$name"
+  apply_setting theme.source "$1"
+}
+
+# ---- generated bars ----
+
+bar_check() { # file -> problems, one line each
+  local out
+  out=$(shell_ipc checkBar "$(head -c 8192 -- "$1")")
+  if [[ -n $out ]]; then printf '%s\n' "$out" | sed 's/^/  /'; return 1; fi
+}
+
+cmd_bar() {
+  local id file
+  case ${1:-list} in
+    list)
+      if (($# > 1)); then usage_error "usage: akari bar list"; fi
+      need_jq
+      need_shell
+      shell_ipc bars >/dev/null
+      sleep 0.15
+      local cur label mark any=0
+      cur=$(current_string look.preset)
+      while IFS=$'\t' read -r id label; do
+        any=1
+        if [[ "gen:$id" == "$cur" ]]; then mark='*'; else mark=' '; fi
+        printf '  %s %-16s %s\n' "$mark" "$id" "$label"
+      done < <(shell_ipc bars | jq -r 'to_entries[] | [.key, .value] | @tsv')
+      if ((!any)); then printf 'No generated bars.\n' >&2; fi
+      return 0
+      ;;
+    check | delete | rm | remove)
+      if (($# != 2)); then usage_error "usage: akari bar $1 <name>"; fi
+      id=$2
+      ;;
+    *)
+      if (($# > 1)); then usage_error "usage: akari bar [list | <name> | check <name> | delete <name>]"; fi
+      id=$1
+      ;;
+  esac
+  file="$bars_dir/$id.json"
+  if ! valid_theme_id "$id"; then die "'$id' can't be a bar's file name: use lowercase letters, numbers and -"; fi
+  if [[ ! -f $file ]]; then die "there's no generated bar '$id' (run 'akari bar' to list them)"; fi
+  need_shell
+  case $1 in
+    delete | rm | remove)
+      rm -- "$file"
+      shell_ipc bars >/dev/null
+      printf "Deleted bar '%s'.\n" "$id"
+      ;;
+    *)
+      if ! bar_check "$file"; then die "$id needs changes"; fi
+      if [[ $1 == check ]]; then printf '%s is fine.\n' "$id"; else shell_ipc wearBar "$id"; fi
+      ;;
+  esac
 }
 
 # ---- saved looks ----
@@ -653,6 +781,107 @@ cmd_keys() {
   '
 }
 
+cmd_describe() {
+  if (($# > 1)); then usage_error "usage: akari describe [prefix]"; fi
+  need_jq
+  shell_ipc describe "${1:-}" | jq -r '
+    .[] | "\(.key) = \(.now | tojson)\n    \(.name) (\(.group))\(if .hint != "" then ": " + .hint else "" end)",
+      "    " + (if .type == "range" then "\(.min) to \(.max)\(.unit), step \(.step)"
+        elif .type == "switch" then "true or false"
+        elif .type == "pick" and (.options | type) == "array" then "one of: " + (.options | map(.[0] | tojson) | join(", "))
+        elif .type == "pick" then "one of the installed \(.options)"
+        elif .type == "color" then "a colour like #1a2b3c" else "text" end)
+        + "; default \(.initial | tojson)" + (if .when then "; only used when \(.when)" else "" end)'
+}
+
+# ---- AI ----
+
+repo_dir() { dirname -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"; }
+
+# Claude Code and OpenCode both read this folder.
+skills_dir="$HOME/.claude/skills"
+# A shell started at login may not have the folders their installers use in its PATH.
+export PATH="$PATH:$HOME/.local/bin:$HOME/.opencode/bin"
+
+skill_names() {
+  local d
+  for d in "$(repo_dir)"/skills/*/SKILL.md; do [[ -f $d ]] && basename -- "$(dirname -- "$d")"; done
+}
+
+skill_state() { # installed | missing | taken
+  local to="$skills_dir/$1"
+  if [[ -L $to && "$(readlink -f -- "$to")" == "$(repo_dir)/skills/$1" ]]; then printf 'installed\n'
+  elif [[ -e $to || -L $to ]]; then printf 'taken\n'
+  else printf 'missing\n'; fi
+}
+
+cmd_skills() {
+  if (($# > 1)); then usage_error "usage: akari skills [list|install|remove]"; fi
+  local n state
+  case ${1:-list} in
+    list)
+      for n in $(skill_names); do printf '  %-12s %s\n' "$n" "$(skill_state "$n")"; done
+      ;;
+    install)
+      mkdir -p "$skills_dir"
+      for n in $(skill_names); do
+        state=$(skill_state "$n")
+        case $state in
+          installed) printf '%s was already there.\n' "$n" ;;
+          taken) printf 'Left %s alone, because something else is there.\n' "$skills_dir/$n" >&2 ;;
+          missing) ln -s -- "$(repo_dir)/skills/$n" "$skills_dir/$n"; printf 'Added %s for Claude Code and OpenCode.\n' "$n" ;;
+        esac
+      done
+      ;;
+    remove)
+      for n in $(skill_names); do
+        if [[ $(skill_state "$n") == installed ]]; then rm -- "$skills_dir/$n"; printf 'Removed %s.\n' "$n"; fi
+      done
+      ;;
+    *) usage_error "usage: akari skills [list|install|remove]" ;;
+  esac
+}
+
+cmd_ai() {
+  local agent="" skill="" ask
+  case ${1:-} in
+    agents)
+      for agent in claude opencode; do if command -v "$agent" >/dev/null; then printf '%s\n' "$agent"; fi; done
+      return 0
+      ;;
+    --with)
+      if (($# < 2)); then usage_error "usage: akari ai [--with claude|opencode] [theme|look|bar|ask] [what you want]"; fi
+      agent=$2
+      shift 2
+      ;;
+  esac
+  case ${1:-} in
+    "") ;;
+    theme) skill=akari-theme ;;
+    look) skill=akari-look ;;
+    bar) skill=akari-bar ;;
+    ask) skill=akari ;;
+    *) usage_error "usage: akari ai [--with claude|opencode] [theme|look|bar|ask] [what you want]" ;;
+  esac
+  if (($#)); then shift; fi
+  ask="$*"
+  if [[ -z $agent ]] && command -v qs >/dev/null && shell_running; then agent=$(current_string ai.agent); fi
+  case $agent in
+    "" | auto | undefined)
+      agent=$(cmd_ai agents | head -n1)
+      if [[ -z $agent ]]; then die "install Claude Code (claude) or OpenCode (opencode) first"; fi
+      ;;
+    claude | opencode) command -v "$agent" >/dev/null || die "$agent isn't installed" ;;
+    *) die "unknown agent '$agent' (claude or opencode)" ;;
+  esac
+  mkdir -p "$themes_dir" "$looks_dir" "$bars_dir"
+  cd "$conf/akari"
+  if [[ -z $skill ]]; then exec "$agent"; fi
+  if [[ $(skill_state "$skill") == missing ]]; then cmd_skills install; fi
+  if [[ $agent == claude ]]; then exec claude "/$skill${ask:+ $ask}"; fi
+  exec opencode --prompt "@$skill${ask:+ $ask}"
+}
+
 # ---- raw IPC and misc ----
 
 cmd_ipc() {
@@ -704,6 +933,9 @@ DESKTOP
   bar-style [next|shape]   Cycle or set the bar shape
   preset [name]            Apply a bar layout (list them without a name)
   theme [name]             Set the colour source (list them without a name)
+  bar [name]               Put on a generated bar (list them without a name)
+  bar check|delete <name>  Check or delete a generated bar
+  theme check|delete <name>  Check or delete a theme of your own
   looks [list|use|save|delete] [name]  Saved looks
 
 SETTINGS
@@ -711,6 +943,11 @@ SETTINGS
   set <key> <value>        Change a setting
   toggle <key>             Flip a true/false setting
   keys [prefix]            List setting keys
+  describe [prefix]        What settings do and which values they take
+
+AI
+  ai [theme|look|bar|ask] [what you want]  Ask Claude Code or OpenCode (--with claude|opencode)
+  skills [install|remove]  Teach them about Akari (list them without a word)
 
 OTHER
   ipc <method> [args...]   Call a shell IPC method directly
@@ -746,12 +983,16 @@ main() {
     wallpaper) cmd_wallpaper "$@" ;;
     bar-style) cmd_bar_style "$@" ;;
     preset) cmd_preset "$@" ;;
+    bar) cmd_bar "$@" ;;
     theme) cmd_theme "$@" ;;
     looks | look) cmd_looks "$@" ;;
     get) cmd_get "$@" ;;
     set) cmd_set "$@" ;;
     toggle) cmd_toggle "$@" ;;
     keys) cmd_keys "$@" ;;
+    describe) cmd_describe "$@" ;;
+    ai) cmd_ai "$@" ;;
+    skills | skill) cmd_skills "$@" ;;
     ipc) cmd_ipc "$@" ;;
     *)
       printf "akari: unknown command '%s'\nTry 'akari help'.\n" "$cmd" >&2

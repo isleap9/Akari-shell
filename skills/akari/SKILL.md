@@ -1,0 +1,46 @@
+---
+name: akari
+description: Change, explain or fix the user's Akari desktop shell (Quickshell on Hyprland, Arch Linux) - bar, dock, launcher, panels, desktop widgets, notifications, wallpaper, shortcuts, screens, windows, idle and lock. Use when the user asks to change how their desktop behaves, mentions akari, ~/.config/akari or ~/.config/hypr, or something in the shell doesn't work. Not for working on the akari-shell source code itself. For new colours use akari-theme, for a new bar akari-bar, for a whole restyle akari-look.
+---
+
+# Look after the Akari shell
+
+The `akari` command controls the running shell. Prefer it to editing files: changes show at once and are saved.
+
+```bash
+akari describe bar.          # what the settings are, their allowed values and what they are now
+akari get dock.size          # read one
+akari set dock.hide true     # change one
+akari toggle desk.on         # flip a switch
+akari settings bar           # open that page of Settings for the user
+akari help                   # everything else
+```
+
+Find the right setting with `akari describe` and a prefix (none lists everything, so filter it), and stay inside the ranges it shows. Some settings have no description because they have their own editor: `akari keys` lists every key, and `akari get --json <key>` shows its form.
+
+## Files
+
+| File | |
+|---|---|
+| `~/.config/akari/settings.json` | All settings. Written by the shell, so use `akari set` |
+| `~/.config/akari/themes/`, `bars/`, `looks/` | The user's own themes, generated bars and saved looks |
+| `~/.config/hypr/hyprland.lua` | The user's own Hyprland config. Their lines go at the bottom and win over the shell's |
+| `~/.config/hypr/akari.lua`, `~/.config/akari/hypridle.conf`, `hyprlock.conf`, `~/.config/kitty/akari.conf` | Written by the shell. Edits are lost: change the setting behind them |
+| `~/.config/quickshell/akari` | A link to the shell's source. Read it to understand something, but don't edit it for a customisation |
+
+## Rules
+
+- Say what a setting was before you change it, so the user can go back. Before bigger changes, copy `settings.json` to a new name next to it.
+- Shortcuts are the `keys` setting, a list of `{ "k": "SUPER + T", "a": "terminal" }`. Change them only when asked, keep all the others, and tell the user if the keys were taken. `akari panel keys` shows them all.
+- Copy `hyprland.lua` before editing it. It is Lua: comments are `--` and dispatchers are `hl.dsp.*`. Look things up at https://wiki.hypr.land, because older examples use another syntax. Afterwards run `hyprctl reload` and `hyprctl configerrors`, and fix what it reports.
+- Don't install packages, use sudo or change the login screen without asking. Show the command instead.
+- Never print or copy `~/.config/akari/ai.key`.
+- Don't lock the screen, start a recording or restart the shell unless that is what the user asked for or agreed to.
+
+## When something is wrong
+
+1. `akari status` says whether the shell runs. `akari start` starts it.
+2. `qs -c akari log` prints what the shell reported. Look for `ERROR` and `WARN` near the end.
+3. For screens, windows and shortcuts: `hyprctl configerrors`.
+4. If a panel or widget lacks its data, a helper program is often missing: `cava` for the visualiser, `ddcutil` for monitor brightness, `cliphist` for the clipboard, `gpu-screen-recorder` for recording.
+5. If the shell's code is at fault, explain what you found and offer to report it at https://github.com/isleap9/akari-shell. Don't patch it unasked.

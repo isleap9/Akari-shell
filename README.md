@@ -47,6 +47,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Video wallpapers:** they pause in fullscreen and game mode. Colours come from one frame.
 - **Saved looks:** save a look, share the file, load someone else's. Personal things stay out of it.
 - **Also new:** an equaliser (EasyEffects), notes on calendar days, translating from the search (`@it good morning`), finding out what song is playing, a webcam mirror, and an assistant that talks to Ollama or any OpenAI-style server.
+- **AI:** ask Claude Code or OpenCode for a theme, a bar, a whole look or any other change, from Settings > AI or a terminal. See [Skills](#skills-for-claude-code-and-opencode).
 - **Launcher:** Super + Space. It grows out of the bar with your apps, most used first, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
@@ -82,6 +83,19 @@ All of these can be changed in Settings > Keybinds.
 
 Workspaces (Super with 1 to 0, Shift to move a window there), mouse binds, brightness and media keys are in `hyprland.lua`.
 
+## Skills for Claude Code and OpenCode
+
+Four skills teach both how this shell works. Turn them on in Settings > AI, or with `akari skills install`. That links them into `~/.claude/skills`, which both programs read.
+
+| Skill | What it does | From a terminal |
+|---|---|---|
+| `akari-theme` | Makes a colour theme and checks that it is readable | `akari ai theme foggy pine forest` |
+| `akari-bar` | Makes a bar. It shows up in Settings > Panels > Bar under Generated bar | `akari ai bar slim, on top` |
+| `akari-look` | Bar, shapes, fonts, motion and colours together, saved as a look | `akari ai look calm and square` |
+| `akari` | Changes, explains and fixes anything else | `akari ai ask hide the dock` |
+
+Inside a session, type `/akari-theme` in Claude Code or `@akari-theme` in OpenCode. Settings > AI also chooses which of the two is asked.
+
 ## Login screen
 
 ![The login screen](screenshots/login.png)
@@ -98,6 +112,8 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/hypr/akari.lua` | Screens, input, look and shortcuts. Loaded by `hyprland.lua` |
 | `~/.config/akari/hypridle.conf`, `hyprlock.conf` | Idle and lock screen |
 | `~/.config/akari/looks/` | Looks you saved |
+| `~/.config/akari/themes/`, `bars/` | Themes and generated bars, one JSON file each |
+| `~/.claude/skills/akari*` | Links to the skills in this repo, once you turn them on |
 | `~/.config/akari/ai.key` | You make this one, only if your assistant's server needs a key |
 | `~/.local/state/akari/notifications.json` | Notification history, readable only by you |
 | `~/.local/state/akari/colors.json` | The full Material palette, for your own templates and scripts |
@@ -123,8 +139,8 @@ Everything is in `shell/`, and saving a file reloads the shell.
 - **A new setting:** add one line to `shell/Schema.js`. It gets a row in Settings, is saved, and is readable as `Cfg.o.<key>`.
 - **A bar widget:** write a component in `Mod.qml`, add it to `parts`, and list it in `MODULES` in `Schema.js`.
 - **A panel:** write a component in `PanelContent.qml` and add it to `parts`.
-- **A theme:** add a line to `THEMES` in `Schema.js`.
-- **From a terminal or script:** `akari panel launcher`, `akari set bar.style island`, `akari get bar.style`, `akari keys bar`, `akari looks save Evening`, `akari restart`, or `akari help` for everything. It wraps the shell's IPC, also available raw as `qs -c akari ipc call shell panel launcher`, `qs -c akari ipc call shell tray cachy-update`, or `qs -c akari ipc call shell set bar.style island`.
+- **A theme:** put a JSON file in `~/.config/akari/themes/` ([an example](skills/akari-theme/SKILL.md)), check it with `akari theme check <name>` and put it on with `akari theme <name>`. Built-in ones are lines in `THEMES` in `Schema.js`.
+- **From a terminal or script:** `akari panel launcher`, `akari set bar.style island`, `akari get bar.style`, `akari keys bar`, `akari describe bar.`, `akari looks save Evening`, `akari restart`, or `akari help` for everything. It wraps the shell's IPC, also available raw as `qs -c akari ipc call shell panel launcher`, `qs -c akari ipc call shell tray cachy-update`, or `qs -c akari ipc call shell set bar.style island`.
 
 ## Something's wrong
 

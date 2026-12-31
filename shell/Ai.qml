@@ -24,7 +24,7 @@ Singleton {
         let out = ""
         for (const l of x.responseText.split("\n")) if (l.startsWith("data: ") && !l.includes("[DONE]")) try { out += JSON.parse(l.slice(6)).choices?.[0]?.delta?.content ?? "" } catch (e) {}
         if (out) say(out.replace(/<think>[\s\S]*?(<\/think>|$)/, "").trim())
-        if (x.readyState === XMLHttpRequest.DONE) { busy = false; if (!out) say(x.status === 0 ? "No answer from " + Cfg.o.ai.url + ". Start Ollama, or change the server in Settings > Assistant" : x.status === 401 ? "The server refused the key in ~/.config/akari/ai.key" : x.status === 404 ? "The server doesn't have the model " + Cfg.o.ai.model : "The server answered with error " + x.status) }
+        if (x.readyState === XMLHttpRequest.DONE) { busy = false; if (!out) say(x.status === 0 ? "No answer from " + Cfg.o.ai.url + ". Start Ollama, or change the server in Settings > AI" : x.status === 401 ? "The server refused the key in ~/.config/akari/ai.key" : x.status === 404 ? "The server doesn't have the model " + Cfg.o.ai.model : "The server answered with error " + x.status) }
       }
     }
     x.open("POST", Cfg.o.ai.url.replace(/\/$/, "") + "/chat/completions")

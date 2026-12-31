@@ -28,6 +28,7 @@ complete -c akari -n "__fish_use_subcommand" -a record -d "Record the screen"
 complete -c akari -n "__fish_use_subcommand" -a grab -d "Copy text or a QR code from a screen region"
 complete -c akari -n "__fish_use_subcommand" -a brightness -d "Change brightness by a percentage"
 complete -c akari -n "__fish_use_subcommand" -a wallpaper -d "Switch to the next wallpaper"
+complete -c akari -n "__fish_use_subcommand" -a bar -d "Put on a generated bar"
 complete -c akari -n "__fish_use_subcommand" -a bar-style -d "Cycle or set the bar shape"
 complete -c akari -n "__fish_use_subcommand" -a preset -d "Apply a bar layout"
 complete -c akari -n "__fish_use_subcommand" -a theme -d "Set the colour source"
@@ -36,6 +37,9 @@ complete -c akari -n "__fish_use_subcommand" -a get -d "Read a setting, or all o
 complete -c akari -n "__fish_use_subcommand" -a set -d "Change a setting"
 complete -c akari -n "__fish_use_subcommand" -a toggle -d "Flip a true/false setting"
 complete -c akari -n "__fish_use_subcommand" -a keys -d "List setting keys"
+complete -c akari -n "__fish_use_subcommand" -a describe -d "What settings do and take"
+complete -c akari -n "__fish_use_subcommand" -a ai -d "Ask Claude Code or OpenCode"
+complete -c akari -n "__fish_use_subcommand" -a skills -d "Teach AI agents about Akari"
 complete -c akari -n "__fish_use_subcommand" -a ipc -d "Call a shell IPC method directly"
 complete -c akari -n "__fish_use_subcommand" -a help -d "Show help"
 complete -c akari -n "__fish_use_subcommand" -a version -d "Show the shell version"
@@ -108,6 +112,7 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from setti
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a services -d "Services"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a notifications -d "Notifications"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a region -d "Language & region"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a ai -d "AI"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a about -d "About"
 
 # record
@@ -130,15 +135,25 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from prese
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a before -d "The layout you had before"
 
 # theme
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a wallpaper -d "From wallpaper"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a accent -d "Accent"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a eink -d "E-Ink"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a mocha -d "Mocha"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a tokyo -d "Tokyo"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a gruvbox -d "Gruvbox"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a rose -d "Rosé"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a carbon -d "Carbon"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a latte -d "Latte"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a "(akari theme list 2>/dev/null | string replace -rf '^[ *]+(\S+)\s+(.*)\$' '\$1\t\$2')"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a check -d "Check a theme of your own"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from theme" -a delete -d "Delete a theme of your own"
+complete -c akari -n "__akari_arg_count 3; and __fish_seen_subcommand_from theme; and __fish_seen_subcommand_from check delete" -a "(path basename -E ~/.config/akari/themes/*.json 2>/dev/null)" -d "Your theme"
+
+# generated bars
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar" -a "(akari bar list 2>/dev/null | string replace -rf '^[ *]+(\S+)\s+(.*)\$' '\$1\t\$2')"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar" -a check -d "Check a generated bar"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar" -a delete -d "Delete a generated bar"
+complete -c akari -n "__akari_arg_count 3; and __fish_seen_subcommand_from bar; and __fish_seen_subcommand_from check delete" -a "(path basename -E ~/.config/akari/bars/*.json 2>/dev/null)" -d "Generated bar"
+
+# ai and skills
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from ai" -a bar -d "Make a bar"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from ai" -a theme -d "Make a theme"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from ai" -a look -d "Make a whole look"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from ai" -a ask -d "Change or explain anything in the shell"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from skills" -a list -d "Which skills are installed"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from skills" -a install -d "Add them to Claude Code and OpenCode"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from skills" -a remove -d "Take them out again"
 
 # looks
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from looks" -a list -d "List saved looks"
@@ -149,4 +164,4 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from looks
 complete -c akari -n "__akari_arg_count 3; and __fish_seen_subcommand_from looks use delete" -a "(akari looks list 2>/dev/null)" -d "Saved look"
 
 # settings keys
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from get set toggle keys" -a "(akari keys 2>/dev/null)" -d "Setting"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from get set toggle keys describe" -a "(akari keys 2>/dev/null)" -d "Setting"

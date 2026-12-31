@@ -1,17 +1,16 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import "Schema.js" as Schema
 import "Scheme.js" as Scheme
 
 // Colours, type and motion. Scheme.js makes the colours, from the wallpaper or the accent, the way Material 3 and Caelestia do.
-// Theme.all has every role. Theme.p is the short list of nine that the ready-made themes in Schema.js are written in.
+// Theme.all has every role. Theme.p is the short list of nine that the ready-made themes in Themes.qml are written in.
 Singleton {
   id: root
-  readonly property string source: Cfg.o.theme.source
-  readonly property var preset: Schema.THEMES[source] || null
+  readonly property var preset: Themes.all[Cfg.o.theme.source] || null
+  readonly property string source: preset || Cfg.o.theme.source === "accent" ? Cfg.o.theme.source : "wallpaper"      // a theme that is gone gives way to the wallpaper
   property var seen: null              // what the wallpaper looks like: its seed, and the light and style that suit it
-  readonly property bool ready: !!preset || !!seen || !Walls.still
+  readonly property bool ready: Themes.ready && (!!preset || !!seen || !Walls.still)
   readonly property string style: ({ auto: seen?.style, tonal: "tonalspot", vivid: "vibrant" })[Cfg.o.theme.tone] ?? Cfg.o.theme.tone
   readonly property bool wantsDark: {
     const m = Cfg.o.theme.mode

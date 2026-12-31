@@ -83,6 +83,12 @@ fi
 mkdir -p "$HOME/.local/bin"
 link "$here/bin/akari" "$HOME/.local/bin/akari"
 
+# --- skills for AI agents --- (only if you use one of them)
+if [ "$("$here/bin/akari" ai agents)" ] && "$here/bin/akari" skills list | grep -q missing; then
+  read -rp "Teach Claude Code and OpenCode about Akari, with skills in ~/.claude/skills? [y/N] " yes || yes=n
+  if [[ "$yes" == [yY]* ]]; then "$here/bin/akari" skills install; fi
+fi
+
 # --- fastfetch --- (left alone if you have your own config)
 mkdir -p "$conf/fastfetch"
 [ -e "$conf/fastfetch/config.jsonc" ] || link "$here/fastfetch/config.jsonc" "$conf/fastfetch/config.jsonc"

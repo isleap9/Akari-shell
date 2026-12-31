@@ -19,6 +19,9 @@ Singleton {
     const tool = what === "code" ? "zbarimg" : "tesseract", read = what === "code" ? "zbarimg -q --raw -" : "tesseract - - -l " + q(Cfg.o.record.lang) + " 2>/dev/null"
     sh("sleep 0.6; command -v " + tool + " >/dev/null || { notify-send -a Capture 'Install " + (what === "code" ? "zbar" : "tesseract and tesseract-data-eng") + " for this'; exit; }; area=$(slurp) || exit; t=$(grim -g \"$area\" - | " + read + "); [ -n \"$t\" ] && printf %s \"$t\" | wl-copy && notify-send -a Capture 'Copied' \"$t\" || notify-send -a Capture 'Nothing to read there'")
   }
+  // Hands a request to Claude Code or OpenCode in a terminal: what = theme, look, bar or ask. The terminal stays open when something went wrong.
+  readonly property string tool: Quickshell.shellDir + "/../bin/akari"
+  function askAi(what, text) { sh(Cfg.o.apps.terminal + " sh -c " + q("\"$@\" || { echo; printf \"Press Enter to close \"; read x; }") + " sh " + q(tool) + " ai " + what + (text.trim() ? " " + q(text.trim()) : "")) }
   function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
   function gset(key, value) { sh("gsettings set org.gnome.desktop.interface " + key + " " + q(value)) }
 

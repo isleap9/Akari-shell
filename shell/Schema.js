@@ -287,6 +287,8 @@ var PAGES = [
     { n: "Text from the screen", rows: [
       tx("record.lang", "Language", "eng", "Tesseract codes, for example ita+eng") ] } ] },
   { id: "assistant", icon: "auto_awesome", n: "Assistant", groups: [
+    { n: "Coding agent", rows: [
+      pk("ai.agent", "Ask", "auto", [["auto", "Whichever is installed"], ["claude", "Claude Code"], ["opencode", "OpenCode"]], "For themes, looks and changes to the shell") ] },
     { n: "Chat", rows: [
       tx("ai.url", "Server", "http://localhost:11434/v1", "Anything that speaks the OpenAI format. This one is Ollama on this PC"),
       tx("ai.model", "Model", "llama3.2", "A key, if the server needs one, goes in ~/.config/akari/ai.key") ] },
@@ -313,7 +315,7 @@ var EXTRA = {
   "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"],
   "look.preset": "frame", "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "tray.hiddenIcons": [], "tray.iconSubs": [],
-  "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "todo": [], "notes": "", "dash": "today",
+  "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "extra": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
   "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"],
@@ -351,7 +353,7 @@ var ACTIONS = [
   { a: "calendar", n: "Open dashboard", ipc: "panel calendar" }, { a: "media", n: "Open media", ipc: "panel media" },
   { a: "overview", n: "Workspace overview", ipc: "panel overview" }, { a: "capture", n: "Capture menu", ipc: "panel capture" },
   { a: "cheatsheet", n: "Show all keybinds", ipc: "panel keys" }, { a: "performance", n: "Open performance", ipc: "dash perf" }, { a: "lyrics", n: "Open lyrics", ipc: "dash media" },
-  { a: "assistant", n: "Open assistant", ipc: "panel ai" }, { a: "mirror", n: "Open mirror", ipc: "panel mirror" }, { a: "shelf", n: "Open file shelf", ipc: "panel shelf" }, { a: "arrange", n: "Arrange desktop widgets", ipc: "arrange" },
+  { a: "assistant", n: "Open assistant", ipc: "panel ai" }, { a: "aiPage", n: "Make a theme with AI", ipc: "page ai" }, { a: "mirror", n: "Open mirror", ipc: "panel mirror" }, { a: "shelf", n: "Open file shelf", ipc: "panel shelf" }, { a: "arrange", n: "Arrange desktop widgets", ipc: "arrange" },
   { a: "record", n: "Record the screen", ipc: "record screen" }, { a: "recordArea", n: "Record an area", ipc: "record area" },
   { a: "brightUp", n: "Brightness up", ipc: "brightness 5" }, { a: "brightDown", n: "Brightness down", ipc: "brightness -5" },
   { a: "clipboard", n: "Clipboard history", ipc: "launch clipboard" }, { a: "emoji", n: "Emoji picker", ipc: "launch emoji" },
