@@ -33,7 +33,8 @@ Item {
     onPressed: (e) => grab = Qt.point(e.x, e.y)
     onPositionChanged: (e) => {
       if (!pressed) return
-      const p = mapToItem(root.parent, e.x, e.y), snap = (v) => Math.round(v / 20) * 20
+      const p = mapToItem(root.parent, e.x, e.y), cell = Cfg.o.desk.grid ? (Cfg.o.desk.gridSize || 40) : 0,
+        snap = (v) => cell ? Math.round(v / cell) * cell : Math.round(v)
       root.x = Math.max(0, Math.min(root.roomX, snap(p.x - grab.x))); root.y = Math.max(0, Math.min(root.roomY, snap(p.y - grab.y)))
     }
     onReleased: { const nx = root.x / root.roomX, ny = root.y / root.roomY; root.x = Qt.binding(() => Math.round(root.d.x * root.roomX)); root.y = Qt.binding(() => Math.round(root.d.y * root.roomY)); Desk.put(root.d.id, { x: nx, y: ny }) }

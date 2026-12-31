@@ -72,6 +72,30 @@ PanelWindow {
     anchors { fill: parent; margins: 24; topMargin: 24 + gap("top"); bottomMargin: 24 + gap("bottom"); leftMargin: 24 + gap("left"); rightMargin: 24 + gap("right") }
     function gap(e) { return Cfg.o.bar.edge === e ? Cfg.o.bar.size : 0 }
     readonly property bool on: Cfg.ready && Cfg.o.desk.on && Sys.shows(Cfg.o.desk.screens, win.screen)
+    // ---- grid ----
+    Canvas {
+      id: gridView
+      anchors.fill: parent
+      visible: Desk.edit && Cfg.o.desk.grid
+      property real cell: Math.max(10, Cfg.o.desk.gridSize || 40)
+      property color weak: Theme.tint(Theme.fg, 0.10)
+      property color strong: Theme.tint(Theme.fg, 0.20)
+      onCellChanged: requestPaint()
+      onWeakChanged: requestPaint()
+      onStrongChanged: requestPaint()
+      onWidthChanged: requestPaint()
+      onHeightChanged: requestPaint()
+      onVisibleChanged: if (visible) requestPaint()
+      onPaint: {
+        const ctx = getContext("2d")
+        ctx.clearRect(0, 0, width, height)
+        const step = Math.max(10, cell || 40)
+        const pencil = (i, c) => { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, height); ctx.stroke() }
+        const row = (i, c) => { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, i + 0.5); ctx.lineTo(width, i + 0.5); ctx.stroke() }
+        for (let i = 0, k = 0; i <= width; i += step, k++) pencil(i, k % 4 === 0 ? strong : weak)
+        for (let i = 0, k = 0; i <= height; i += step, k++) row(i, k % 4 === 0 ? strong : weak)
+      }
+    }
     Repeater { model: ScriptModel { values: desk.on ? Desk.items : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData; backdrop: win.front } }
   }
   MouseArea { anchors.fill: parent; z: 1; acceptedButtons: Qt.RightButton; onClicked: if (desk.on) Desk.edit = !Desk.edit }
@@ -84,7 +108,11 @@ PanelWindow {
       anchors.centerIn: parent; spacing: 12
       Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "Drag widgets to move them, and pull the corner to resize"; color: Theme.dim; step: -1 }
       Grid { columns: 5; spacing: 6; Repeater { model: Desk.kinds; Btn { required property var modelData; icon: modelData[2]; text: modelData[1]; onClicked: Desk.add(modelData[0]) } } }
-      Btn { anchors.horizontalCenter: parent.horizontalCenter; on: true; icon: "check"; text: "Done"; onClicked: Desk.edit = false }
+      Row {
+        anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+        Btn { icon: Cfg.o.desk.grid ? "grid_on" : "grid_off"; text: "Grid"; on: Cfg.o.desk.grid; onClicked: Cfg.toggle("desk.grid") }
+        Btn { on: true; icon: "check"; text: "Done"; onClicked: Desk.edit = false }
+      }
     }
   }
 }

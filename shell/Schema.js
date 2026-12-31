@@ -114,7 +114,9 @@ var PAGES = [
     { n: "Widgets", rows: [
       sw("desk.on", "Show widgets on the wallpaper", true),
       pk("desk.screens", "Show on", "main", SCREENS),
-      tx("desk.photo", "Picture", "", "The file the Picture widget shows") ] },
+      tx("desk.photo", "Picture", "", "The file the Picture widget shows"),
+      sw("desk.grid", "Show grid while arranging", true, "Snap widgets to it"),
+      rg("desk.gridSize", "Grid size", 40, 20, 120, " px", "", { step: 10, when: "desk.grid" }) ] },
     { n: "Clock", rows: [
       rg("desk.scale", "Scale", 1, 0.5, 3, "×", "Size of the clock on the wallpaper", { step: 0.05 }),
       sw("desk.bg", "Background", false, "Put a card behind it"),
