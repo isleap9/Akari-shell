@@ -156,6 +156,7 @@ var PAGES = [
       pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
       pk("bar.date", "Date", "", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
       sw("bar.clockBg", "Background", false, "Draw a pill behind the clock."),
+      sw("bar.clockRecolour", "Recolour icons", false, "Tint the clock with the theme accent"),
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "App launcher", rows: [
       sw("launcher.background", "Background", false, "Draw a pill behind the icon"),

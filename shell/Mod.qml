@@ -224,7 +224,7 @@ Item {
     Pill {
       id: ck
       readonly property bool bg: Cfg.o.bar.clockBg
-      panel: "calendar"; pad: bg ? 12 : 8; fill: bg ? Theme.card : "transparent"; rest: Theme.third; spacing: 4
+      panel: "calendar"; pad: bg ? 12 : 8; fill: bg ? Theme.card : "transparent"; rest: Cfg.o.bar.clockRecolour ? Theme.second : Theme.third; spacing: 4
       SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
       Icon { name: "calendar_month"; size: root.ic - 2; color: ck.ink }
       Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; weight: Font.Bold; font.features: ({ tnum: 1 }) }
