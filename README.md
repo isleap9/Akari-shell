@@ -86,6 +86,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 ## What it does
 
 - **Lamplight:** a soft glow around the bar that brightens for notifications, open panels and new songs. Music takes its colours from the album cover
+- **Wallpapers by time of day:** one each for morning, day, evening and night, and the colours follow
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
 - **Capture:** screenshots, screen recording, text and QR codes from anywhere on the screen
 - **Live island:** a bar widget with the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.

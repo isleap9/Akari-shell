@@ -33,5 +33,33 @@ Singleton {
     command: ["find", "-L", root.dir, "-maxdepth", "3", "-type", "f", "(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", "-o", "-iname", "*.mp4", "-o", "-iname", "*.webm", "-o", "-iname", "*.mkv", "-o", "-iname", "*.mov", ")"]
     stdout: StdioCollector { onStreamFinished: { root.files = text.split("\n").filter((f) => f).sort(); if (!Cfg.o.wall.path && root.files.length) Cfg.set("wall.path", root.files[0]) } }
   }
-  Timer { interval: Cfg.o.wall.every * 60000; repeat: true; running: Cfg.o.wall.show; onTriggered: root.next() }
+  Timer { interval: Cfg.o.wall.every * 60000; repeat: true; running: Cfg.o.wall.show && !Cfg.o.wall.byTime; onTriggered: root.next() }
+
+  // A picture for each part of the day. `wall.part` remembers which one was put on last, so one picked by hand stays until the next part.
+  SystemClock { id: clock; precision: SystemClock.Minutes; enabled: Cfg.o.wall.byTime }
+  readonly property string part: {
+    if (!Cfg.ready || !Cfg.o.wall.byTime) return ""
+    const h = clock.hours, p = h < 6 || h >= 22 ? "night" : h < 10 ? "morning" : h < 18 ? "day" : "evening"
+    const began = new Date(clock.date.getTime() - 6 * 3600000)      // the night belongs to the day before
+    return Qt.formatDate(began, "yyyy-MM-dd") + " " + p + " " + Cfg.path(Cfg.o.wall[p].replace(/^file:\/\//, ""))
+  }
+  onPartChanged: if (part && part !== Cfg.o.wall.part) Qt.callLater(turn)
+  function turn() {
+    if (!part || part === Cfg.o.wall.part) return
+    const to = part.split(" ").slice(2).join(" ")
+    if (!to) { Cfg.set("wall.part", part); return }
+    look.running = false; look.part = part; look.to = to; look.running = true
+  }
+  Process {
+    id: look
+    property string part
+    property string to
+    command: ["test", "-f", to]
+    onExited: (code) => {
+      if (part !== root.part) return
+      if (code === 0) { Cfg.set("wall.part", part); if (to !== Cfg.o.wall.path) Cfg.set("wall.path", to) }
+      else console.warn("The wallpaper for this part of the day isn't there:", to)
+    }
+  }
+  Connections { target: Cfg; function onChanged(k) { if (k === "wall.byTime" && Cfg.o.wall.byTime && Cfg.o.wall.show) Cfg.set("wall.show", false) } }
 }

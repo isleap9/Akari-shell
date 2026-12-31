@@ -110,7 +110,12 @@ var PAGES = [
       pk("wall.fit", "Fit", "crop", [["crop", "Fill"], ["fit", "Fit"], ["pad", "Centre"], ["tile", "Tile"]]),
       pk("wall.anim", "Transition", "circle", [["circle", "Circle"], ["fade", "Fade"], ["slide", "Slide"], ["none", "None"]]),
       sw("wall.rest", "Pause videos behind windows", false, "They always pause in fullscreen and game mode"),
-      sw("wall.show", "Change automatically", false),
+      sw("wall.byTime", "Follow the time of day", false, "The colours follow too, if they come from the wallpaper. One you pick yourself stays until the next part of the day"),
+      tx("wall.morning", "Morning", "", "From 6:00. Leave one empty to keep the wallpaper before it", { browse: true, when: "wall.byTime" }),
+      tx("wall.day", "Day", "", "From 10:00", { browse: true, when: "wall.byTime" }),
+      tx("wall.evening", "Evening", "", "From 18:00", { browse: true, when: "wall.byTime" }),
+      tx("wall.night", "Night", "", "From 22:00", { browse: true, when: "wall.byTime" }),
+      sw("wall.show", "Change automatically", false, "", { when: "wall.byTime=false" }),
       rg("wall.every", "Every", 30, 1, 240, " min", "", { when: "wall.show" }) ] } ] },
   { id: "desktop", icon: "widgets", n: "Desktop widgets", hero: "desktop", groups: [
     { n: "Widgets", rows: [
@@ -359,7 +364,7 @@ var EXTRA = {
   "look.preset": "frame", "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "tray.hiddenIcons": [], "tray.iconSubs": [],
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "extra": {}, "todo": [], "notes": "", "dash": "today",
-  "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
+  "theme.source": "wallpaper", "wall.path": "", "wall.part": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
   "dock.pinned": ["firefox", "kitty", "thunar", "steam"], "launcher.hidden": [],
   // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/modules.
