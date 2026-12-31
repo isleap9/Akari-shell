@@ -71,6 +71,12 @@ link() {
 link "$here/kitty/akari-look.conf" "$conf/kitty/akari-look.conf"
 grep -q '^include akari-look.conf' "$conf/kitty/kitty.conf" || printf 'include akari-look.conf\n' >> "$conf/kitty/kitty.conf"
 
+# --- terminal apps --- (left alone if you already have an xdg-terminal-exec)
+if ! command -v xdg-terminal-exec >/dev/null; then
+  mkdir -p "$HOME/.local/bin"
+  link "$here/bin/xdg-terminal-exec" "$HOME/.local/bin/xdg-terminal-exec"
+fi
+
 # --- fastfetch --- (left alone if you have your own config)
 mkdir -p "$conf/fastfetch"
 [ -e "$conf/fastfetch/config.jsonc" ] || link "$here/fastfetch/config.jsonc" "$conf/fastfetch/config.jsonc"

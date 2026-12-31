@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Opens terminal apps (like the Cachy-Update tray's) in the terminal from Settings > Default apps.
+# Desktop launchers look for a command with this name first, and don't know Kitty by themselves.
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/akari/settings.json"
+read -ra term <<< "$(sed -n 's/^ *"terminal": *"\([^"]*\)".*/\1/p' "$settings" 2>/dev/null | head -n1)"
+command -v "${term[0]:-}" >/dev/null || term=(kitty)
+case "${1:-}" in -e|--) shift ;; esac
+(($#)) || exec "${term[@]}"
+case "${term[0]##*/}" in
+  kitty|foot|footclient) exec "${term[@]}" "$@" ;;
+  wezterm) exec "${term[@]}" start -- "$@" ;;
+  gnome-terminal|kgx|ptyxis) exec "${term[@]}" -- "$@" ;;
+  *) exec "${term[@]}" -e "$@" ;;
+esac
