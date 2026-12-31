@@ -21,7 +21,7 @@ ColumnLayout {
     Repeater { model: Schema.BAR_STYLES; SetShape {} }
   }
   SetHead { text: "Widgets" }
-  Say { Layout.fillWidth: true; Layout.leftMargin: 8; Layout.bottomMargin: 6; pt: 11; color: Theme.line; wrapMode: Text.Wrap; text: "Drag to move, drop outside to remove. Or use the arrow keys and Delete" }
+  Say { Layout.fillWidth: true; Layout.leftMargin: 8; Layout.bottomMargin: 6; pt: 11; color: Theme.line; wrapMode: Text.Wrap; text: "Drag to move or add, drop outside to remove. Or use the arrow keys and Delete" }
   Item {
     id: table
     z: 5
@@ -73,6 +73,6 @@ ColumnLayout {
   Flow {
     Layout.fillWidth: true; Layout.topMargin: 8; spacing: 8
     readonly property var free: Schema.MODULES.filter((m) => !["start", "center", "end"].some((l) => Cfg.o.bar[l].includes(m[0])))
-    Repeater { model: parent.free; SetTap { required property var modelData; tone: "tonal"; toggle: true; icon: "add"; size: 20; pad: 9; text: modelData[1]; label: "Add " + modelData[1] + " to the bar"; onClicked: table.put(modelData[0], "end", 99) } }
+    Repeater { model: parent.free; SetAdd { required property var modelData; board: table; name: modelData[0] } }
   }
 }
