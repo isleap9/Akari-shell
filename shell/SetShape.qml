@@ -24,17 +24,17 @@ Rectangle {
     id: mini
     x: 16; y: 16; width: parent.width - 32; height: 78; radius: 8; color: Theme.bg; clip: true
     Repeater {
-      model: sh.kind === "hug" || sh.kind === "frame" ? 2 : 0
+      model: sh.kind === "frame" ? 2 : 0
       Corner { required property int index; size: 12; color: sh.ink; turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[sh.e][index]
         x: sh.v ? (sh.e === "left" ? 11 : mini.width - 23) : index ? mini.width - 12 : 0; y: sh.v ? (index ? mini.height - 12 : 0) : sh.e === "top" ? 11 : mini.height - 23 }
     }
     Rectangle { visible: sh.kind === "frame"; anchors.fill: parent; radius: 8; color: "transparent"; border.width: 5; border.color: sh.ink }
     Repeater {
-      model: ({ live: [[0.04, 0.2], [0.36, 0.28], [0.76, 0.2]], frame: [[0, 1]], hug: [[0, 1]], full: [[0, 1]], floating: [[0.04, 0.92]], split: [[0.04, 0.22], [0.4, 0.2], [0.74, 0.22]], island: [[0.27, 0.46]] })[sh.kind]
+      model: sh.kind === "frame" ? [[0, 1]] : [[0.27, 0.46]]
       Rectangle {
         required property var modelData
         readonly property int t: 11
-        readonly property int g: ["full", "hug", "frame"].includes(sh.kind) ? 0 : 4
+        readonly property int g: sh.kind === "frame" ? 0 : 4
         color: sh.ink; radius: g ? t / 2 : 0
         width: sh.v ? t : mini.width * modelData[1]; height: sh.v ? mini.height * modelData[1] : t
         x: sh.v ? (sh.e === "left" ? g : mini.width - t - g) : mini.width * modelData[0]

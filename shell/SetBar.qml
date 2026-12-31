@@ -16,7 +16,7 @@ ColumnLayout {
   SetHead { text: "Shape" }
   GridLayout {
     Layout.fillWidth: true
-    columns: root.width > 560 ? 4 : 3; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
+    columns: 2; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
     Repeater { model: Schema.BAR_STYLES; SetShape {} }
   }
   SetHead { text: "Widgets" }

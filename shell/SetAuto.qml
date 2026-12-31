@@ -11,7 +11,7 @@ Loader {
   readonly property bool list: typeof r.o === "string"
   function put(v) { Cfg.set(r.k, v) }
   Layout.fillWidth: true
-  visible: !r.when || !!Cfg.get(r.when)
+  visible: Cfg.meets(r.when)
   sourceComponent: r.t === "range" ? (r.step === 1 && r.max - r.min < 30 ? step : slide) : r.t === "pick" && ["browsers", "files", "editors"].includes(r.o) ? app : ({ "switch": flip, pick: pick, text: text, color: color })[r.t]
   Component { id: flip; SetFlip { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; on: root.v; onToggled: root.put(!root.v) } }
   Component { id: slide; SetSlide { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; value: root.v; from: root.r.min; to: root.r.max; step: root.r.step; shown: (root.r.step < 1 ? root.v.toFixed(root.r.step < 0.1 ? 2 : 1) : root.v) + root.r.u; onMoved: (v) => root.put(v) } }

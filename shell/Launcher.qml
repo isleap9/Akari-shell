@@ -6,15 +6,14 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "Schema.js" as Schema
 
-// The app launcher. On a live bar the island itself turns into the search field and opens downwards.
+// The app launcher.
 // Empty: your apps, the ones you use most first. Typing: results on the left, the chosen one up close on the right.
 // Start with ">" to run a command, ";" for clipboard history, ":" for emoji, "@" to translate.
 Item {
   id: root
   required property var bar
   readonly property var c: Cfg.o.launcher
-  readonly property bool inBar: bar.overBar           // the field sits where the island was
-  readonly property int fieldH: inBar ? bar.t : 60
+  readonly property int fieldH: 60
   readonly property int tile: c.size + 56
   readonly property int inner: Math.max(560, c.columns * (c.size + 60))
   readonly property bool listing: q.trim() !== "" && kind !== "emoji"
@@ -108,8 +107,8 @@ Item {
 
   Field {
     id: field
-    anchors { top: parent.top; left: parent.left; right: tools.left; leftMargin: root.inBar ? 8 : 16; rightMargin: 4; topMargin: root.inBar ? 0 : 14 }
-    implicitHeight: root.inBar ? root.fieldH : 48
+    anchors { top: parent.top; left: parent.left; right: tools.left; leftMargin: 16; rightMargin: 4; topMargin: 14 }
+    implicitHeight: 48
     icon: "search"; hint: "Search or type a sum"; color: "transparent"; border.width: 0
     input.font.pixelSize: Theme.size + 2
     Component.onCompleted: { text = root.q; input.forceActiveFocus() }

@@ -137,26 +137,25 @@ var PAGES = [
       tx("login.greeting", "Greeting", "", "Shown under your name") ] } ] },
   { id: "bar", icon: "toolbar", n: "Bar", hero: "bar", groups: [
     { n: "Shape", rows: [
-      rg("bar.size", "Thickness", 46, 32, 96, " px"),
-      rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "Not used by full and hug"),
-      rg("bar.radius", "Roundness", 24, 0, 48, " px", "Not used by full and hug"),
-      sw("bar.join", "Panels grow out of the bar", true, "Off floats them next to it"),
-      rg("bar.rim", "Frame thickness", 10, 4, 30, " px", "Only for the frame shape"),
-      sw("bar.hover", "Open by pointing", true, "Frame only: its edges and icons react to the pointer"),
-      sw("bar.islandHover", "Island opens by pointing", false, "Off opens its panels with a click"),
-      sw("bar.shadow", "Shadow along the frame or island", true, "Off in game mode"),
+      rg("bar.size", "Thickness", 60, 32, 96, " px"),
+      rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "", { when: "bar.style=island" }),
+      rg("bar.radius", "Roundness", 25, 0, 48, " px"),
+      rg("bar.rim", "Frame thickness", 10, 4, 30, " px", "", { when: "bar.style=frame" }),
+      sw("bar.hover", "Open by pointing", true, "Its edges and icons react to the pointer", { when: "bar.style=frame" }),
+      sw("bar.islandHover", "Island opens by pointing", false, "Off opens its panels with a click", { when: "bar.style=island" }),
+      sw("bar.shadow", "Shadow", true, "Off in game mode"),
       sw("bar.shelf", "Catch files dragged onto the bar", true, "They wait on the shelf until you drag them out"),
-      sw("bar.compact", "Island shrinks to its centre", false, "Point at it to see the rest"),
-      sw("bar.tall", "Side bars widen into panels", true, "Left and right edges only"),
+      sw("bar.compact", "Island shrinks to its centre", false, "Point at it to see the rest", { when: "bar.style=island" }),
       sw("bar.hide", "Hide automatically", false),
       pk("bar.screens", "Show on", "all", SCREENS),
-      pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]) ] },
+      pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]),
+      sw("notif.island", "Show notifications in the bar", true, "Off shows them in a corner of the screen") ] },
     { n: "Widgets", rows: [
-      pk("bar.spaces", "Workspaces as", "dots", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
+      pk("bar.spaces", "Workspaces as", "shapes", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
       rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces"),
       pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
-      pk("bar.date", "Date", "ddd d MMM", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
-      sw("bar.clockBg", "Background", false, "Draw a pill behind the clock. Full and hug bars always do"),
+      pk("bar.date", "Date", "", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
+      sw("bar.clockBg", "Background", false, "Draw a pill behind the clock."),
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "System tray", rows: [
       sw("tray.background", "Background", false, "Draw a pill behind the icons"),
@@ -173,12 +172,11 @@ var PAGES = [
       sw("status.blue", "Bluetooth", true, "And the devices that are connected"),
       sw("status.power", "Battery", true, "Shows the power mode on a PC without one"),
       sw("status.bell", "Notifications", false) ] },
-    { n: "Live island", rows: [
+    { n: "Live island widget", rows: [
       sw("island.media", "Show the song", true),
       rg("island.wide", "Longest song title", 200, 60, 500, " px", "", { when: "island.media" }),
       sw("island.timer", "Show the focus timer", true),
-      sw("island.flash", "Show volume, brightness and other changes", true),
-      sw("notif.island", "Open for notifications", true, "Live, frame and island shapes") ] },
+      sw("island.flash", "Show volume, brightness and other changes", true) ] },
     { n: "Your own widget", rows: [
       tx("bar.cmd", "Show the output of", "", "A command. Add the Command widget to the bar to see it"),
       tx("bar.cmdIcon", "Icon", "terminal", "A name from fonts.google.com/icons"),
@@ -273,9 +271,9 @@ var PAGES = [
 
 // Settings that have their own editors instead of a row.
 var EXTRA = {
-  "bar.style": "live", "bar.edge": "top",
-  "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["stats", "weather", "updates", "shelf", "tray", "status"],
-  "look.preset": "live", "look.live": false, "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "bar.style": "frame", "bar.edge": "left",
+  "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"],
+  "look.preset": "frame", "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "tray.hiddenIcons": [], "tray.iconSubs": [],
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
@@ -301,12 +299,10 @@ var EXTRA = {
 
 // One-click layouts for Settings > Bar. Whatever you had before is kept as "Before".
 var PRESETS = {
-  live: ["Live", { "bar.style": "live", "bar.edge": "top", "bar.size": 46, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["stats", "weather", "updates", "shelf", "tray", "status"], "bar.spaces": "dots", "bar.minSpaces": 5, "bar.date": "ddd d MMM", "bar.controls": "sidebar" }],
   frame: ["Frame", { "bar.style": "frame", "bar.edge": "left", "bar.size": 60, "bar.radius": 25, "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"], "bar.spaces": "shapes", "bar.minSpaces": 5, "bar.date": "", "bar.controls": "sidebar" }],
-  hug: ["Hug", { "bar.style": "hug", "bar.edge": "top", "bar.size": 44, "bar.radius": 24, "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "weather", "utils"], "bar.end": ["updates", "tray", "status"], "bar.spaces": "icons", "bar.minSpaces": 10, "bar.date": "ddd, dd/MM", "bar.controls": "sidebar" }],
   island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "sidebar" }]
 }
-var BAR_STYLES = [["live", "Live"], ["frame", "Frame"], ["hug", "Hug"], ["full", "Full"], ["floating", "Floating"], ["split", "Split"], ["island", "Island"]]
+var BAR_STYLES = [["frame", "Frame"], ["island", "Island"]]
 var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces", "view_carousel"], ["apps", "Apps", "apps"],
   ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["weather", "Weather", "partly_cloudy_day"], ["updates", "Updates", "deployed_code_update"], ["command", "Command", "terminal"], ["island", "Live island", "blur_on"], ["shelf", "File shelf", "inventory_2"], ["mirror", "Mirror", "photo_camera_front"], ["ai", "Assistant", "auto_awesome"], ["media", "Media", "music_note"], ["stats", "System load", "memory"], ["utils", "Quick tools", "construction"],
   ["tray", "System tray", "widgets"], ["status", "Status", "tune"], ["settings", "Settings", "settings"], ["session", "Power", "power_settings_new"]]

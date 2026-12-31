@@ -49,14 +49,14 @@ var PAGES = [
     { hero: "updates", finds: [["Install updates", "What is waiting, from Arch and the AUR"], ["Check now", "Look for updates"]] }, { from: "apps", g: "System updates", n: "Behaviour" } ] },
 
   { id: "panels", cat: "shell", icon: "dock_to_bottom", n: "Panels", s: "Bar, dock, launcher", body: [{ links: ["bar", "dock", "launcher"] }] },
-  { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets, live island", body: [
-    { hero: "bar", finds: [["Ready-made layout", "Live, Frame, Hug or Island"], ["Bar shape", "Live, frame, hug, full, floating, split or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
+  { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets", body: [
+    { hero: "bar", finds: [["Ready-made layout", "Frame or Island"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
     { n: "Components", links: ["barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },
-    { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Live island" }, { from: "bar", g: "Your own widget" } ] },
+    { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Live island widget" }, { from: "bar", g: "Your own widget" } ] },
   { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces", s: "How they look, how many", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.spaces", "bar.minSpaces"] }] },
   { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title", s: "How long it gets", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.titleMax"] }] },
   { id: "barTray", up: "bar", icon: "widgets", n: "System tray", s: "Background, colours, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },
-  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Background, which ones the frame bar shows", body: [{ from: "bar", g: "Status icons", n: "" }] },
+  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Background, which ones show", body: [{ from: "bar", g: "Status icons", n: "" }] },
   { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Background, time and date", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.clockBg", "bar.clock", "bar.date"] }] },
   { id: "dock", up: "panels", icon: "dock_to_bottom", n: "Dock", s: "Pinned apps, edge, size", body: [
     { hero: "dock", n: "Pinned apps", finds: [["Pinned apps", "Add, move and remove them"]] }, { from: "dock", g: "Dock", n: "Behaviour" } ] },

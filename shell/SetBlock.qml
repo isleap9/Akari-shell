@@ -10,7 +10,7 @@ ColumnLayout {
   readonly property string key: b.hero ?? ""
   readonly property string title: Places.head(b)
   readonly property var rows: Places.rows(b)
-  readonly property var shown: rows.filter((r) => !r.when || !!Cfg.get(r.when)).map((r) => r.k)
+  readonly property var shown: rows.filter((r) => Cfg.meets(r.when)).map((r) => r.k)
   signal go(string id, string at)
   Layout.fillWidth: true; Layout.topMargin: first || title || b.join ? 0 : 14
   spacing: 2

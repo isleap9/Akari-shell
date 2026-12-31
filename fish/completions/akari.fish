@@ -119,18 +119,11 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from grab"
 
 # bar-style
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a next -d "Next bar shape"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a live -d "Live"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a frame -d "Frame"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a hug -d "Hug"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a full -d "Full"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a floating -d "Floating"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a split -d "Split"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from bar-style" -a island -d "Island"
 
 # preset
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a live -d "Live"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a frame -d "Frame"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a hug -d "Hug"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a island -d "Island"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from preset" -a before -d "The layout you had before"
 

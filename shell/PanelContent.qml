@@ -12,24 +12,18 @@ Item {
   id: root
   required property var bar
   property string name
-  property real rise: 0
-  property bool live: bar.panel !== ""
-  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, notice, shelf, mirror, ai, net, blue, sound, locks, battery, layout, window, levels, notices, tools })
+  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, layout, window, levels, notices, tools })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
     id: ld
-    width: parent.width; height: parent.height; y: root.rise
+    width: parent.width; height: parent.height
     active: root.name !== ""
     sourceComponent: root.parts[root.name] ?? null
     focus: true
   }
-  // Let the closing animation finish, then free the panel.
-  onLiveChanged: if (live) drop.stop(); else drop.restart()
-  Timer { id: drop; interval: Theme.ms(500); onTriggered: root.name = "" }
-
   Component { id: launcher; Launcher { bar: root.bar } }
-  Component { id: controls; Loader { sourceComponent: Cfg.o.bar.controls !== "sidebar" ? panel : root.bar.framed ? slim : side; Component { id: slim; FrameSide { bar: root.bar } } Component { id: side; Sidebar { bar: root.bar } } Component { id: panel; Controls { bar: root.bar } } } }
+  Component { id: controls; Loader { sourceComponent: Cfg.o.bar.controls !== "sidebar" ? panel : side; Component { id: side; FrameSide { bar: root.bar } } Component { id: panel; Controls { bar: root.bar } } } }
 
   Component {
     id: tray
@@ -38,33 +32,17 @@ Item {
       readonly property var item: root.bar.trayItem
       readonly property bool alive: SystemTray.items.values.includes(item)
       onAliveChanged: if (!alive) root.bar.close()
-      implicitWidth: root.bar.framed ? slimT.implicitWidth + 32 : wide.implicitWidth + 24
-      implicitHeight: root.bar.framed ? slimT.implicitHeight + 32 : wide.implicitHeight + 24
-      FrameTray { id: slimT; visible: root.bar.framed; x: 16; y: 16; menu: root.bar.framed && tm.alive ? tm.item.menu : null; onDone: root.bar.close() }
-      TrayMenu { id: wide; visible: !root.bar.framed; x: 12; y: 12; menu: tm.alive && !root.bar.framed ? tm.item.menu : null; onDone: root.bar.close() }
+      implicitWidth: list.implicitWidth + 32
+      implicitHeight: list.implicitHeight + 32
+      FrameTray { id: list; x: 16; y: 16; menu: tm.alive ? tm.item.menu : null; onDone: root.bar.close() }
       HoverHandler { onHoveredChanged: root.bar.trayHold(hovered) }
     }
   }
 
-  Component { id: calendar; Loader { sourceComponent: root.bar.framed ? drawer : plain; Component { id: drawer; FrameDash { bar: root.bar } } Component { id: plain; Dash { bar: root.bar } } } }
+  Component { id: calendar; FrameDash { bar: root.bar } }
   Component { id: shelf; ShelfPanel { bar: root.bar } }
   Component { id: ai; Chat { bar: root.bar } }
   Component { id: mirror; Item { implicitWidth: 560; implicitHeight: 420; ClippingRectangle { anchors { fill: parent; margins: 14 } radius: 26; color: Theme.card; Loader { anchors.fill: parent; source: "Mirror.qml" } } } }
-  // A notification on the live island.
-  Component {
-    id: notice
-    Item {
-      id: nt
-      readonly property var n: Notifs.popups[0] ?? null
-      property var kept: n                 // so it doesn't blank out while closing
-      onNChanged: if (n) kept = n
-      implicitWidth: Cfg.o.notif.width + 40; implicitHeight: card.implicitHeight + 8
-      Notif { id: card; x: 6; width: parent.width - 12; n: nt.kept; popup: true; color: "transparent"; onClosed: Notifs.hide(nt.kept) }
-      Txt { visible: Notifs.popups.length > 1; anchors { right: parent.right; bottom: parent.bottom; margins: 16 } text: (Notifs.popups.length - 1) + " more"; step: -3; weight: Font.Bold; color: Theme.dim }
-      HoverHandler { id: hov }
-      Timer { running: !!nt.n && !hov.hovered && !card.critical; interval: Cfg.o.notif.time * 1000; onTriggered: Notifs.hide(nt.n) }
-    }
-  }
   Component { id: net; Peeks { bar: root.bar; kind: "net" } }
   Component { id: blue; Peeks { bar: root.bar; kind: "blue" } }
   Component { id: sound; Peeks { bar: root.bar; kind: "sound" } }
@@ -117,7 +95,7 @@ Item {
     }
   }
 
-  // A row of big buttons with arrow keys, used by the power and capture menus.
+  // A row of big buttons with arrow keys, used by the capture menu.
   component Choices: Item {
     id: ch
     property var items: []        // [icon, label, function]
@@ -156,10 +134,7 @@ Item {
       }
     }
   }
-  Component { id: session; Loader { focus: true; sourceComponent: root.bar.framed ? column : row; Component { id: column; FramePower { bar: root.bar } } Component { id: row; Choices { items: [
-      ["lock", "Lock", () => Sys.lock()], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")],
-      ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")],     // a clean exit, so SDDM comes back
-      ["restart_alt", "Restart", () => Sys.sh("systemctl reboot")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff"), true] ] } } } }
+  Component { id: session; FramePower { bar: root.bar; focus: true } }
   Component {
     id: capture
     Choices {

@@ -27,6 +27,10 @@ Singleton {
     for (const p of key.split(".")) v = v ? v[p] : undefined
     return v
   }
+  // Whether a row of Schema.js belongs on screen now: `when` names a switch, or a setting and its value ("bar.style=island").
+  function meets(when) { if (!when) return true; const p = when.split("="); return p.length > 1 ? String(get(p[0])) === p[1] : !!get(p[0]) }
+  // Shapes the bar no longer has turn into the closest one it does.
+  function shape(s) { return ["live", "split", "floating"].includes(s) ? "island" : ["hug", "full"].includes(s) ? "frame" : s }
   function set(key, value) {
     const p = key.split("."), next = Object.assign({}, o)
     let at = next
@@ -49,16 +53,17 @@ Singleton {
   // Switches the bar to a ready-made layout and remembers the one you had.
   function preset(id) {
     const to = id === "before" ? o.saved : Schema.PRESETS[id][1], was = {}
-    for (const k in Schema.PRESETS.live[1]) was[k] = get(k)
-    for (const k in to) set(k, to[k])
+    for (const k in Schema.PRESETS.frame[1]) was[k] = get(k)
+    for (const k in to) set(k, k === "bar.style" ? shape(to[k]) : to[k])
     set("saved", was); set("look.preset", id)
   }
   function load(text) {
     try {
       const mine = JSON.parse(text)
-      o = merge(Schema.defaults(), mine); changed("")
-      // Once: move to the live island, keeping the bar you had under "Before".
-      if (!o.look.live) { if (mine.bar) preset("live"); set("look.live", true) }
+      const now = merge(Schema.defaults(), mine)
+      now.bar.style = shape(now.bar.style)
+      now.look.preset = shape(now.look.preset)
+      o = now; changed("")
     }
     catch (e) { console.warn("settings.json isn't valid JSON, keeping the last good settings:", e) }
   }

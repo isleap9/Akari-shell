@@ -38,8 +38,8 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
 - **Capture:** screenshots, screen recording, text and QR codes from anywhere on the screen
-- **Live island:** the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.
-- **Bar:** live, frame (around the whole screen), hug, full, floating, split or island, on any edge, and it animates between them. Panels grow out of it as one shape. The island morphs into its panels, notifications and levels, and can open by pointing, like the frame, if you turn that on. Switch ready-made layouts or drag widgets around in Settings > Bar.
+- **Live island:** a bar widget with the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.
+- **Bar:** a frame around the whole screen or a floating island, on any edge, and it animates between them. Panels grow out of it as one shape. The island morphs into its panels, notifications and levels, and can open by pointing, like the frame, if you turn that on. Switch ready-made layouts or drag widgets around in Settings > Bar.
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.
 - **Lock screen:** its own, with music and one shape for each letter you type. Hyprlock is the fallback, and can be chosen instead.
 - **File shelf:** drag files onto the bar and drag them out later.
@@ -47,7 +47,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Video wallpapers:** they pause in fullscreen and game mode. Colours come from one frame.
 - **Saved looks:** save a look, share the file, load someone else's. Personal things stay out of it.
 - **Also new:** an equaliser (EasyEffects), notes on calendar days, translating from the search (`@it good morning`), finding out what song is playing, a webcam mirror, and an assistant that talks to Ollama or any OpenAI-style server.
-- **Launcher:** Super + Space. The island turns into the search field and opens into your apps, most used first, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates.
+- **Launcher:** Super + Space. It grows out of the bar with your apps, most used first, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, bar, dock, notifications, windows, power, default apps, date and time.

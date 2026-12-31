@@ -19,11 +19,9 @@ Item {
   required property var bar                 // the Bar window: vertical, open(panel, item), hyprMonitor
   readonly property bool vertical: bar.vertical
   readonly property int t: Cfg.o.bar.size
-  readonly property bool framed: Cfg.o.bar.style === "frame" || bar.pod      // a quiet rail: plain glyphs, few pills
-  readonly property int cell: framed ? Math.max(26, Math.min(t - 20, 44)) : Math.min(t - 10, 44)   // height of a widget inside the bar
+  readonly property int cell: Math.max(26, Math.min(t - 20, 44))   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
   readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command, island, shelf, mirror, ai })
-  readonly property bool flat: Cfg.o.bar.style === "full" || Cfg.o.bar.style === "hug"
   readonly property bool vivid: Cfg.o.look.colorful
   readonly property bool shown: ld.item?.shown ?? true
   visible: shown
@@ -39,32 +37,30 @@ Item {
     property int pad: 10
     property color fill: "transparent"        // resting colour, and what sits on it
     property color rest: Theme.fg
-    property bool shaped: false                // draws a Material shape instead of a pill
     readonly property bool hovered: ma.containsMouse
     readonly property bool active: panel && root.bar.panel === panel
     default property alias content: grid.data
     property alias spacing: grid.spacing
     signal clicked(var e)
     signal wheel(int dir)
-    property bool scrolls: false               // does something of its own when scrolled on the frame bar
+    property bool scrolls: false               // does something of its own when scrolled on, instead of changing the volume or brightness
     Component.onCompleted: if (panel) root.bar.homes[panel] = pill
     Component.onDestruction: if (panel && root.bar.homes[panel] === pill) delete root.bar.homes[panel]
     implicitWidth: root.vertical ? root.cell : Math.max(root.cell, grid.implicitWidth + pad * 2)
     implicitHeight: root.vertical ? Math.max(root.cell, grid.implicitHeight + pad * 2) : root.cell
-    radius: Math.min(root.cell / 2, root.flat ? Math.max(8, Theme.radius * 0.5) : root.cell / 2)
-    color: shaped ? "transparent" : active ? Theme.accent : fill
+    radius: root.cell / 2
+    color: active ? Theme.accent : fill
     readonly property color ink: active ? Theme.ink : rest
-    MShape { visible: pill.shaped; anchors.fill: parent; color: pill.active ? Theme.accent : pill.fill; turn: pill.active ? 80 : ma.containsMouse ? 20 : 0; Behavior on turn { Move { base: 500 } } }
     scale: ma.pressed ? 0.94 : 1
     Behavior on scale { Move { base: 180 } }
     Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
-    Ripple { visible: !pill.shaped; area: ma; ink: pill.ink; radius: pill.radius }
+    Ripple { area: ma; ink: pill.ink; radius: pill.radius }
     MouseArea {
       id: ma
       anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       cursorShape: Qt.PointingHandCursor
       onClicked: (e) => { if (pill.panel && e.button === Qt.LeftButton) root.bar.toggle(pill.panel, pill); else pill.clicked(e) }
-      onWheel: (e) => { const d = e.angleDelta.y > 0 ? 1 : -1; if (root.framed && !pill.scrolls) { const p = mapToItem(null, e.x, e.y); root.bar.scroll(root.vertical ? p.y : p.x, d) } else pill.wheel(d) }
+      onWheel: (e) => { const d = e.angleDelta.y > 0 ? 1 : -1; if (!pill.scrolls) { const p = mapToItem(null, e.x, e.y); root.bar.scroll(root.vertical ? p.y : p.x, d) } else pill.wheel(d) }
     }
     Along {
       id: grid
@@ -75,9 +71,9 @@ Item {
     }
   }
 
-  Component { id: launcher; Pill { id: lp; panel: "launcher"; pad: 0; shaped: !root.framed; fill: root.framed ? "transparent" : root.vivid ? Theme.primaryC : Theme.secondC; rest: root.framed ? Theme.third : root.vivid ? Theme.primaryInk : Theme.secondInk; ArchLogo { visible: root.framed; size: root.ic - 2; color: lp.ink } Icon { visible: !root.framed; name: "grid_view"; size: root.ic; color: lp.ink; on: lp.active || lp.hovered } } }
+  Component { id: launcher; Pill { id: lp; panel: "launcher"; pad: 0; rest: Theme.third; ArchLogo { size: root.ic - 2; color: lp.ink } } }
   Component { id: settings; Pill { pad: 0; onClicked: root.bar.settings(); Icon { name: "settings"; size: root.ic } } }
-  Component { id: session; Pill { panel: "session"; pad: 0; rest: root.framed ? Theme.bad : Theme.fg; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
+  Component { id: session; Pill { panel: "session"; pad: 0; rest: Theme.bad; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
 
   Component {
     id: workspaces
@@ -198,25 +194,17 @@ Item {
     Pill {
       id: tt
       readonly property var win: ToplevelManager.activeToplevel
-      shown: root.framed || (!root.vertical && (root.flat || !!win?.title))
-      // In the frame its length is fixed, or every new title would move the bar.
+      // Its length is fixed, or every new title would move the bar.
       readonly property int room: Math.min(Cfg.o.bar.titleMax, root.bar.len * 0.22)
-      implicitWidth: root.vertical ? root.cell : root.framed ? room : Math.max(root.cell, inline.implicitWidth + pad * 2)
+      implicitWidth: root.vertical ? root.cell : room
       implicitHeight: root.vertical ? room : root.cell
       spacing: 8
-      onClicked: (e) => { if (e.button === Qt.MiddleButton) win?.close(); else if (root.framed) root.bar.toggle("window", tt) }
+      onClicked: (e) => { if (e.button === Qt.MiddleButton) win?.close(); else root.bar.toggle("window", tt) }
       Spot { bar: root.bar; to: "window" }
-      Icon { visible: root.framed; name: tt.win ? Sys.symbolFor(tt.win.appId) : "desktop_windows"; size: root.ic - 2; color: Theme.accent }
+      Icon { name: tt.win ? Sys.symbolFor(tt.win.appId) : "desktop_windows"; size: root.ic - 2; color: Theme.accent }
       Item {
-        visible: root.framed
         implicitWidth: root.vertical ? turned.height : turned.width; implicitHeight: root.vertical ? turned.width : turned.height
         Txt { id: turned; anchors.centerIn: parent; rotation: root.vertical ? 90 : 0; text: tt.win?.title || "Desktop"; width: Math.min(implicitWidth, tt.room - root.ic - 28); color: Theme.accent; font.letterSpacing: 1.4; font.pixelSize: Theme.size + 1 }
-      }
-      Column {
-        id: inline
-        visible: !root.framed
-        Txt { visible: root.t >= 40; text: tt.win?.appId || "Desktop"; width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -4; color: Theme.dim; height: Math.round(root.cell * 0.44) }
-        Txt { text: tt.win?.title || "Workspace " + (root.bar.hyprMonitor?.activeWorkspace?.id ?? 1); width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -1; weight: Font.Medium; height: Math.round(root.cell * (root.t >= 40 ? 0.52 : 1)) }
       }
     }
   }
@@ -225,15 +213,15 @@ Item {
     id: clock
     Pill {
       id: ck
-      readonly property bool bg: root.flat || Cfg.o.bar.clockBg
-      panel: "calendar"; pad: root.framed ? (bg ? 12 : 8) : 14; fill: bg ? Theme.card : "transparent"; rest: root.framed ? Theme.third : Theme.fg; spacing: root.framed ? 4 : root.vertical ? 0 : 10
+      readonly property bool bg: Cfg.o.bar.clockBg
+      panel: "calendar"; pad: bg ? 12 : 8; fill: bg ? Theme.card : "transparent"; rest: Theme.third; spacing: 4
       SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
-      Icon { visible: root.framed; name: "calendar_month"; size: root.ic - 2; color: ck.ink }
+      Icon { name: "calendar_month"; size: root.ic - 2; color: ck.ink }
       Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; weight: Font.Bold; font.features: ({ tnum: 1 }) }
       Txt { visible: !root.vertical && text; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: ck.active ? ck.ink : Theme.dim }
       Repeater {
         model: root.vertical ? Qt.formatDateTime(time.date, Cfg.o.bar.clock).split(/[: ]/) : []
-        Txt { required property string modelData; required property int index; text: modelData; font.pixelSize: root.framed ? Theme.size + 2 : Math.round(root.cell * 0.56); font.features: ({ tnum: 1 }); lineHeight: 0.9; height: implicitHeight - (root.framed ? 6 : 0); verticalAlignment: Text.AlignVCenter; weight: root.framed ? Font.Medium : Font.Bold; color: ck.active || root.framed ? ck.ink : index === 1 ? Theme.accent : Theme.fg }
+        Txt { required property string modelData; text: modelData; font.pixelSize: Theme.size + 2; font.features: ({ tnum: 1 }); lineHeight: 0.9; height: implicitHeight - 6; verticalAlignment: Text.AlignVCenter; weight: Font.Medium; color: ck.ink }
       }
     }
   }
@@ -243,19 +231,16 @@ Item {
     Pill {
       id: md
       readonly property var p: Media.player
-      panel: "media"; scrolls: true; shown: !!p || (root.flat && !root.vertical); pad: root.flat ? 8 : 6; spacing: 8
-      fill: root.vivid && !root.flat ? Theme.thirdC : Theme.card; rest: root.vivid && !root.flat ? Theme.thirdInk : Theme.fg
+      panel: "media"; scrolls: true; shown: !!p; pad: 6; spacing: 8
+      fill: root.vivid ? Theme.thirdC : Theme.card; rest: root.vivid ? Theme.thirdInk : Theme.fg
       onClicked: (e) => { if (e.button === Qt.MiddleButton) p?.togglePlaying() }
       onWheel: (d) => d > 0 ? p?.next() : p?.previous()
-      Timer { running: root.flat && (md.p?.isPlaying ?? false); interval: 5000; repeat: true; onTriggered: md.p.positionChanged() }
-      Ring { eased: false; visible: root.flat; size: root.cell - 8; icon: md.p?.isPlaying ? "pause" : md.p ? "play_arrow" : "music_note"; value: md.p?.lengthSupported ? md.p.position / Math.max(1, md.p.length) : 0; color: md.active ? md.ink : Theme.secondInk }
       ClippingRectangle {
-        visible: !root.flat
         implicitWidth: root.cell - 12; implicitHeight: root.cell - 12; radius: width / 2; color: Theme.ctl
         Image { anchors.fill: parent; source: md.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true }
         Icon { anchors.centerIn: parent; visible: !md.p?.trackArtUrl; name: "music_note"; size: 18 }
       }
-      Txt { visible: !root.vertical; text: !md.p ? "No media" : md.p.trackTitle + (root.flat && md.p.trackArtist ? " • " + md.p.trackArtist : ""); width: Math.min(implicitWidth, root.flat ? 220 : 180); step: -1; weight: Font.Medium; color: md.ink }
+      Txt { visible: !root.vertical; text: !md.p ? "No media" : md.p.trackTitle; width: Math.min(implicitWidth, 180); step: -1; weight: Font.Medium; color: md.ink }
     }
   }
 
@@ -282,7 +267,7 @@ Item {
     id: weather
     Pill {
       id: wp
-      shown: Weather.ok; spacing: root.vertical ? 0 : 6; fill: root.flat ? Theme.card : "transparent"; pad: 10
+      shown: Weather.ok; spacing: root.vertical ? 0 : 6; fill: "transparent"; pad: 10
       onClicked: (e) => { if (e.button === Qt.LeftButton) root.bar.dash("today", wp); else Weather.refresh() }
       Icon { name: Weather.icon; on: true; size: root.ic - 2; color: Theme.accent }
       Txt { text: Weather.ok ? Weather.now.t + "°" : ""; step: -1; weight: Font.Medium; color: wp.ink }
@@ -304,7 +289,7 @@ Item {
     Pill {
       id: cp
       property string out: ""
-      shown: Cfg.o.bar.cmd !== ""; spacing: 6; fill: root.flat ? Theme.card : "transparent"
+      shown: Cfg.o.bar.cmd !== ""; spacing: 6; fill: "transparent"
       onClicked: { if (Cfg.o.bar.cmdClick) Sys.sh(Cfg.o.bar.cmdClick); again.restart() }
       Timer { id: again; interval: 400; onTriggered: cmdP.running = true }
       Timer { interval: Cfg.o.bar.cmdEvery * 1000; repeat: true; triggeredOnStart: true; running: cp.shown; onTriggered: cmdP.running = true }
@@ -314,7 +299,7 @@ Item {
     }
   }
 
-  // The live island. It belongs in the middle of the "Live" bar, but works in any.
+  // The live island. It belongs in the middle of the bar.
   Component { id: island; Island { bar: root.bar; cell: root.cell } }
   Component {
     id: shelf
@@ -352,8 +337,8 @@ Item {
       readonly property var list: SystemTray.items.values.filter((i) => i.status !== Status.Passive && !(Cfg.o.tray.hiddenIcons ?? []).includes(i.id))
       shown: list.length > 0
       clip: true
-      pad: root.framed ? (bg ? 10 : 4) : (bg ? 14 : 10)
-      spacing: root.framed ? (bg ? 10 : 8) : (bg ? 12 : 10)
+      pad: bg ? 10 : 4
+      spacing: bg ? 10 : 8
       fill: bg ? Theme.card : "transparent"
       Behavior on implicitWidth { enabled: tr.compact; Move { base: 320 } }
       Behavior on implicitHeight { enabled: tr.compact; Move { base: 320 } }
@@ -370,7 +355,7 @@ Item {
           id: it
           required property var modelData
           visible: tr.open
-          size: root.framed ? 24 : root.ic; source: tr.iconFor(modelData)
+          size: 24; source: tr.iconFor(modelData)
           tint: Cfg.o.tray.recolour ? Theme.second : "transparent"
           QsMenuOpener { menu: it.modelData.menu }     // keeps the menu loaded; some apps take seconds to send it
           HoverHandler { margin: 4; onHoveredChanged: if (!hovered) root.bar.unpoint(); else if (root.bar.trayHover && it.modelData.hasMenu) root.bar.pointTray(it.modelData, it) }
@@ -411,8 +396,8 @@ Item {
     Pill {
       id: st
       readonly property bool bg: Cfg.o.status.background
-      panel: "controls"; pad: bg ? 12 : root.framed ? 4 : 8
-      fill: !bg ? "transparent" : root.vivid && !root.framed ? Theme.secondC : Theme.card; rest: root.framed ? Theme.second : root.vivid && bg ? Theme.secondInk : Theme.fg
+      panel: "controls"; pad: bg ? 12 : 4
+      fill: bg ? Theme.card : "transparent"; rest: Theme.second
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
       Rectangle {
@@ -424,16 +409,7 @@ Item {
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
       }
-      Loader { active: root.framed; visible: active; sourceComponent: FrameStatus { bar: root.bar; size: root.ic - 2; ink: st.ink } }
-      Txt { visible: !root.framed && Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink }
-      Icon { visible: !root.framed; name: Net.icon; size: root.ic - 2; color: st.ink }
-      Icon { visible: !root.framed && (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink }
-      Icon { visible: !root.framed; name: Sys.volumeIcon; size: root.ic - 2; color: st.ink }
-      Txt { visible: !root.framed && (st.bat?.isLaptopBattery ?? false); text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; weight: Font.Bold; color: st.ink }
-      Icon {
-        visible: !root.framed; name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; size: root.ic - 2; color: st.ink; on: Notifs.count > 0
-        Rectangle { visible: Notifs.count > 0 && !Cfg.o.notif.dnd; width: 7; height: 7; radius: 4; color: st.active ? Theme.ink : Theme.accent; anchors { right: parent.right; top: parent.top } }
-      }
+      FrameStatus { bar: root.bar; size: root.ic - 2; ink: st.ink }
     }
   }
 }

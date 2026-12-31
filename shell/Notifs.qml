@@ -21,7 +21,7 @@ Singleton {
   function hide(n) { popups = popups.filter((x) => x !== n) }
   function clear() { popups = []; for (const n of all.slice()) n.dismiss() }
 
-  // Bars whose live island is free to show popups. While there is one, Toasts.qml stays away.
+  // Bars that are free to show popups. While there is one, Toasts.qml stays away.
   property var hosts: []
   readonly property bool inIsland: hosts.length > 0
   function claim(name, yes) { hosts = hosts.filter((h) => h !== name).concat(yes ? [name] : []) }

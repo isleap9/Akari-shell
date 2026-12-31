@@ -423,12 +423,12 @@ cmd_bar_style() {
   if (($# > 1)); then usage_error "usage: akari bar-style [next|shape]"; fi
   case ${1:-next} in
     next) shell_ipc nextBarStyle ;;
-    live | frame | hug | full | floating | split | island) apply_setting bar.style "$1" ;;
-    *) die "unknown bar shape '${1:-}' (live, frame, hug, full, floating, split or island)" ;;
+    frame | island) apply_setting bar.style "$1" ;;
+    *) die "unknown bar shape '${1:-}' (frame or island)" ;;
   esac
 }
 
-declare -A preset_label=([live]="Live" [frame]="Frame" [hug]="Hug" [island]="Island" [before]="Before")
+declare -A preset_label=([frame]="Frame" [island]="Island" [before]="Before")
 
 preset_saved() {
   local saved
@@ -442,11 +442,11 @@ preset_saved() {
 
 cmd_preset() {
   if (($# == 0)) || [[ ${1:-} == list ]]; then
-    if (($# > 1)); then usage_error "usage: akari preset [live|frame|hug|island|before]"; fi
+    if (($# > 1)); then usage_error "usage: akari preset [frame|island|before]"; fi
     need_shell
     local cur p mark
     cur=$(current_string look.preset)
-    for p in live frame hug island; do
+    for p in frame island; do
       if [[ $p == "$cur" ]]; then mark='*'; else mark=' '; fi
       printf '  %s %-6s %s\n' "$mark" "$p" "${preset_label[$p]}"
     done
@@ -456,16 +456,16 @@ cmd_preset() {
     fi
     return 0
   fi
-  if (($# > 1)); then usage_error "usage: akari preset [live|frame|hug|island|before]"; fi
+  if (($# > 1)); then usage_error "usage: akari preset [frame|island|before]"; fi
   local id=$1
   case $id in
-    live | frame | hug | island) shell_ipc preset "$id" ;;
+    frame | island) shell_ipc preset "$id" ;;
     before)
       need_shell
       if ! preset_saved; then die "there's no previous layout saved yet"; fi
       shell_ipc preset before
       ;;
-    *) die "unknown layout '$id' (live, frame, hug, island or before)" ;;
+    *) die "unknown layout '$id' (frame, island or before)" ;;
   esac
 }
 

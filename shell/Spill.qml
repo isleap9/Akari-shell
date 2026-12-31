@@ -153,7 +153,6 @@ Item {
     PanelContent {
       id: content
       bar: root.bar
-      live: true                           // cleared here instead, once the drawer has folded away
       width: root.pod && !root.sideways ? Math.min(root.w, root.bareW) : root.w; height: root.pod && root.sideways ? Math.min(root.h, root.bareH) : root.h
       x: (root.w - width) / 2; y: (root.h - height) / 2
     }

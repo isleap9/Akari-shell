@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-// The curved piece that makes a full bar hug the screen. `turn`: 0 top left, 1 top right, 2 bottom right, 3 bottom left.
+// The curved piece where the frame meets the screen, for the pictures in Settings. `turn`: 0 top left, 1 top right, 2 bottom right, 3 bottom left.
 Item {
   id: root
   property real size: 24
