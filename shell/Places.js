@@ -51,8 +51,9 @@ var PAGES = [
   { id: "panels", cat: "shell", icon: "dock_to_bottom", n: "Panels", s: "Bar, dock, launcher", body: [{ links: ["bar", "dock", "launcher"] }] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets", body: [
     { hero: "bar", finds: [["Ready-made layout", "Frame or Island"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
-    { n: "Components", links: ["barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },
+    { n: "Components", links: ["barLauncher", "barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },
     { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Live island widget" }, { from: "bar", g: "Your own widget" } ] },
+  { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Background, icon colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
   { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces", s: "How they look, how many", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.spaces", "bar.minSpaces"] }] },
   { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title", s: "How long it gets", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.titleMax"] }] },
   { id: "barTray", up: "bar", icon: "widgets", n: "System tray", s: "Background, colours, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },

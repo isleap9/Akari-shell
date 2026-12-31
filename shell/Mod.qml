@@ -71,7 +71,17 @@ Item {
     }
   }
 
-  Component { id: launcher; Pill { id: lp; panel: "launcher"; pad: 0; rest: Theme.third; ArchLogo { size: root.ic - 2; color: lp.ink } } }
+  Component {
+    id: launcher
+    Pill {
+      id: lp
+      readonly property bool bg: Cfg.o.launcher.background
+      panel: "launcher"; pad: bg ? 8 : 0
+      fill: bg ? Theme.card : "transparent"
+      rest: Cfg.o.launcher.recolour ? Theme.second : Theme.third
+      ArchLogo { size: root.ic - 2; color: lp.ink }
+    }
+  }
   Component { id: settings; Pill { pad: 0; onClicked: root.bar.settings(); Icon { name: "settings"; size: root.ic } } }
   Component { id: session; Pill { panel: "session"; pad: 0; rest: Theme.bad; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
 

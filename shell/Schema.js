@@ -157,6 +157,9 @@ var PAGES = [
       pk("bar.date", "Date", "", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
       sw("bar.clockBg", "Background", false, "Draw a pill behind the clock."),
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
+    { n: "App launcher", rows: [
+      sw("launcher.background", "Background", false, "Draw a pill behind the icon"),
+      sw("launcher.recolour", "Recolour icons", false, "Tint it with the theme accent") ] },
     { n: "System tray", rows: [
       sw("tray.background", "Background", false, "Draw a pill behind the icons"),
       sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent"),
