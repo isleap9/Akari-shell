@@ -30,6 +30,7 @@ Item {
   property string wantPath: ""       // a Wallhaven download to show once the folder scan finds it
   property string mode: "local"      // local carousel or Wallhaven search
   property string havenFail: ""
+  property bool havenFilters: false
   readonly property bool haven: mode === "wallhaven"
   property int index: 0
   property real pos: 0
@@ -152,6 +153,7 @@ Item {
   function openHaven() {
     if (mode === "wallhaven") return
     havenFail = ""
+    havenFilters = false
     mode = "wallhaven"
     if (!Wallhaven.count && !Wallhaven.loading) Wallhaven.search(Wallhaven.query)
     Qt.callLater(() => search.input.forceActiveFocus())
@@ -160,11 +162,13 @@ Item {
     if (mode !== "wallhaven") return
     if (Wallhaven.savingId) Wallhaven.detach()
     mode = "local"
+    havenFilters = false
     havenFail = ""
     Qt.callLater(() => root.forceActiveFocus())
   }
   function runSearch() {
     havenFail = ""
+    havenFilters = false
     hv.currentIndex = -1
     hv.contentY = 0
     Wallhaven.search(search.input.text)
@@ -175,6 +179,7 @@ Item {
     Wallhaven.download(it, (path) => {
       wantPath = path
       moved = true
+      havenFilters = false
       mode = "local"
       Cfg.set("wall.path", path)
       Walls.scan()
@@ -265,7 +270,11 @@ Item {
 
   Keys.onPressed: (e) => {
     if (root.mode === "wallhaven") {
-      if (e.key === Qt.Key_Escape) { root.closeHaven(); e.accepted = true }
+      if (e.key === Qt.Key_Escape) {
+        if (root.havenFilters) { root.havenFilters = false; Qt.callLater(() => root.forceActiveFocus()) }
+        else root.closeHaven()
+        e.accepted = true
+      }
       return
     }
     if (!root.files.length && e.key !== Qt.Key_Escape) return
@@ -295,7 +304,7 @@ Item {
       spacing: 1
       Say { text: root.haven ? "Wallhaven" : "Wallpapers"; pt: 17; weight: Font.Bold }
       Say {
-        text: root.haven ? "Safe-for-work pictures from wallhaven.cc"
+        text: root.haven ? "Pictures and filters from wallhaven.cc"
           : root.files.length ? "Preview as you go, then keep one" : "Your pictures and videos on the desktop"
         pt: 11; color: Theme.dim
       }
@@ -431,12 +440,27 @@ Item {
           Layout.fillWidth: true
           implicitHeight: 40
           icon: "search"
-          hint: "Search Wallhaven (SFW)"
+          hint: "Search Wallhaven: tag, @user, id:123, type:png, like:ID"
           Component.onCompleted: if (Wallhaven.query) input.text = Wallhaven.query
           input.Keys.onReturnPressed: (e) => { root.runSearch(); e.accepted = true }
-          input.Keys.onEscapePressed: (e) => { root.closeHaven(); e.accepted = true }
+          input.Keys.onEscapePressed: (e) => { if (root.havenFilters) root.havenFilters = false; else root.closeHaven(); e.accepted = true }
         }
         Btn { h: 40; on: true; text: "Search"; onClicked: root.runSearch() }
+        Btn {
+          h: 40
+          icon: root.havenFilters ? "grid_view" : "tune"
+          text: root.havenFilters ? "Results" : "Filters" + (Wallhaven.filterCount ? " (" + Wallhaven.filterCount + ")" : "")
+          on: root.havenFilters || Wallhaven.filterCount > 0
+          Accessible.name: root.havenFilters ? "Show Wallhaven results" : "Wallhaven filters"
+          onClicked: { if (root.havenFilters) root.runSearch(); else root.havenFilters = true }
+        }
+      }
+
+      WallFilters {
+        visible: root.havenFilters
+        enabled: visible
+        anchors { left: parent.left; right: parent.right; top: searchBar.bottom; bottom: parent.bottom; topMargin: 10 }
+        onApplied: root.runSearch()
       }
 
       GridView {
@@ -445,7 +469,7 @@ Item {
         readonly property int cols: Math.max(1, Math.floor(width / 230))
         cellWidth: width / Math.max(1, cols)
         cellHeight: Math.ceil((cellWidth - 10) * 9 / 16) + 30
-        visible: count > 0
+        visible: !root.havenFilters && count > 0
         clip: true
         model: Wallhaven.items
         boundsBehavior: Flickable.StopAtBounds
@@ -542,7 +566,7 @@ Item {
 
       Item {
         anchors { left: parent.left; right: parent.right; top: searchBar.bottom; bottom: parent.bottom; topMargin: 12 }
-        visible: hv.count === 0
+        visible: !root.havenFilters && hv.count === 0
         Column {
           anchors.centerIn: parent
           width: Math.min(parent.width - 32, 440)
@@ -601,13 +625,14 @@ Item {
         Layout.fillWidth: true
         elide: Text.ElideRight
         text: root.haven
-          ? (root.havenFail ? root.havenFail
+          ? (root.havenFilters ? "Choose any Wallhaven filter, then Apply filters"
+            : root.havenFail ? root.havenFail
             : Wallhaven.savingId ? "Downloading..."
             : Wallhaven.loading ? (Wallhaven.count ? "Loading more..." : "Searching Wallhaven...")
             : Wallhaven.error ? Wallhaven.error
             : Wallhaven.count ? (Wallhaven.page < Wallhaven.lastPage ? "Scroll for more · click a picture to use it" : "Click a picture to use it")
             : Wallhaven.query ? "No wallpapers for " + Wallhaven.query
-            : "Safe-for-work wallpapers from wallhaven.cc")
+            : "Wallpapers from wallhaven.cc")
           : (root.files.length ? "← →, scroll or drag to browse · Enter to use · Esc to cancel" : Cfg.o.wall.dir)
         pt: 11
         color: root.haven && (root.havenFail || Wallhaven.error) ? Theme.bad : Theme.dim
