@@ -103,6 +103,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **AI:** ask Claude Code or OpenCode for a theme, a bar, a whole look or any other change, from Settings > AI or a terminal. See [Skills](#skills-for-claude-code-and-opencode).
 - **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Panels > App launcher and Settings > Bar > App launcher.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
+- **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Pick "Discord space" or "Spotify space" as the action of a shortcut in Settings > Input > Keybinds. From then on, that app always opens in its space.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, dashboard, bar, dock, notifications, windows, power, default apps, date and time.
 - **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Thunar, Kitty, fish, btop, cava, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Thunar also follows the Opacity setting. Reopen Thunar to see new colours and transparency.
@@ -162,7 +163,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | File | What's in it |
 |---|---|
 | `~/.config/akari/settings.json` | Your settings. You can edit it by hand and changes show up live |
-| `~/.config/hypr/akari.lua`, `akari/` | Written by the settings: `monitors`, `pointer`, `look`, `input`, `animations`, `rules`, `binds` and `autostart`. Loaded by `hyprland.lua` |
+| `~/.config/hypr/akari.lua`, `akari/` | Written by the settings: `monitors`, `pointer`, `look`, `input`, `animations`, `rules`, `spaces`, `binds` and `autostart`. Loaded by `hyprland.lua` |
 | `~/.config/hypr/hyprland.lua`, `modules/`, `custom.lua` | Copied once by the installer, then yours. `hyprland.lua` only loads the others, one line each |
 | `~/.config/akari/hypridle.conf`, `hyprlock.conf` | Idle and lock screen |
 | `~/.config/akari/looks/` | Looks you saved |

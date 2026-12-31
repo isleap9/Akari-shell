@@ -192,6 +192,7 @@ Singleton {
     const a = Schema.ACTIONS.find((x) => x.a === id), J = JSON.stringify
     if (!a) return ""
     if (a.lua) return a.lua
+    if (a.space) return "function() akariSpace(" + J(a.space) + ", " + J(" " + Schema.SPACES[a.space][0].join(" ") + " ") + ", " + J(Schema.SPACES[a.space][1]) + ") end"
     const cmd = a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd ? a.cmd : a.app === "terminal" ? o.apps.terminal
       : a.app ? "gtk-launch " + (o.apps[a.app] || (a.app === "files" ? "thunar" : "firefox")).replace(/\.desktop$/, "") : custom || "true"
     return "hl.dsp.exec_cmd(" + J(cmd) + ")"
@@ -253,6 +254,28 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = ${S(5)}, bezier = "a
 hl.layer_rule({ name = "bar-wave", match = { namespace = "bar-wave-akari" }, no_anim = true })
 hl.window_rule({ name = "akari-picture", match = { title = "^Choose your picture$" }, float = true, center = true, size = "900 600" })
 hl.window_rule({ name = "akari-settings", match = { class = "^org.quickshell$", title = "^Settings$" }, float = true, center = true })`)
+    // Only the spaces that have a shortcut, or their apps would open where you can't get to them.
+    file("spaces")
+    const used = Object.keys(Schema.SPACES).filter((n) => o.keys.some((b) => b.k && Schema.ACTIONS.find((x) => x.a === b.a)?.space === n))
+    if (used.length) add(`-- Shows or hides a space. Starts its app when it isn't running, and fetches its windows from other workspaces.
+function akariSpace(name, classes, cmd)
+  local space, there, fetched = "special:" .. name, false, false
+  for _, w in ipairs(hl.get_windows()) do
+    if classes:find(" " .. w.class:lower() .. " ", 1, true) then
+      there = true
+      if not w.workspace or w.workspace.name ~= space then
+        hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = space, follow = false }))
+        fetched = true
+      end
+    end
+  end
+  local now = hl.get_active_special_workspace()
+  local open = now and now.name == space
+  if not there and not open then hl.exec_cmd(cmd) end
+  if not (open and fetched) then hl.dispatch(hl.dsp.workspace.toggle_special(name)) end
+end`)
+    for (const n of used) add(`hl.workspace_rule({ workspace = "special:${n}", gaps_out = 60 })
+hl.window_rule({ name = "akari-${n}", match = { class = "(?i)^(${Schema.SPACES[n][0].join("|")})$" }, workspace = "special:${n}" })`)
     file("binds")
     for (const b of o.keys) { const a = action(b.a, b.c); if (b.k && a) add("hl.bind(" + J(b.k) + ", " + a + ")") }
     // On release, and Hyprland itself skips it when Super was used for a shortcut, a drag or scrolling.

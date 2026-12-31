@@ -395,6 +395,11 @@ var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces
   ["tray", "System tray", "widgets"], ["status", "Status", "tune"], ["settings", "Settings", "settings"], ["session", "Power", "power_settings_new"]]
 
 // Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.
+// Spaces that slide in over your windows, each for one app: the window classes that live there, in lower case, and what starts it.
+var SPACES = {
+  chat: [["discord", "vesktop", "equibop"], "for a in discord vesktop equibop; do command -v $a >/dev/null && exec $a; done; notify-send -a Akari 'Install Discord to use its space'"],
+  music: [["spotify"], "command -v spotify >/dev/null && exec spotify; notify-send -a Akari 'Install Spotify to use its space'"]
+}
 var ACTIONS = [
   { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
   { a: "dashboard", n: "Open dashboard", ipc: "panel dashboard" }, { a: "media", n: "Open media", ipc: "panel media" },
@@ -417,6 +422,7 @@ var ACTIONS = [
   { a: "focusLeft", n: "Focus left", lua: "hl.dsp.focus({ direction = \"left\" })" }, { a: "focusRight", n: "Focus right", lua: "hl.dsp.focus({ direction = \"right\" })" },
   { a: "focusUp", n: "Focus up", lua: "hl.dsp.focus({ direction = \"up\" })" }, { a: "focusDown", n: "Focus down", lua: "hl.dsp.focus({ direction = \"down\" })" },
   { a: "scratch", n: "Scratchpad", lua: "hl.dsp.workspace.toggle_special(\"magic\")" },
+  { a: "chatSpace", n: "Discord space", space: "chat" }, { a: "musicSpace", n: "Spotify space", space: "music" },
   { a: "shotArea", n: "Screenshot an area", cmd: "hyprshot -m region --output-folder ~/Pictures/Screenshots" },
   { a: "shotWindow", n: "Screenshot a window", cmd: "hyprshot -m window --output-folder ~/Pictures/Screenshots" },
   { a: "shotScreen", n: "Screenshot a screen", cmd: "hyprshot -m output --output-folder ~/Pictures/Screenshots" },
