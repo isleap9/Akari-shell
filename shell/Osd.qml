@@ -33,7 +33,7 @@ PanelWindow {
     id: box
     anchors.horizontalCenter: parent.horizontalCenter
     y: win.low ? (win.on ? 40 : 70) : (win.on ? 40 : 10)
-    width: 316; height: 64; radius: 32; color: Theme.bg
+    width: 316; height: 64; radius: 32; color: Theme.glass
     opacity: win.on ? 1 : 0
     Behavior on y { Move { base: 340 } }
     Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }

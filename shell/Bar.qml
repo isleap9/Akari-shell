@@ -158,8 +158,6 @@ PanelWindow {
     anchors.fill: parent
     focus: true
     Keys.onEscapePressed: win.close()
-    layer.enabled: Theme.opacity < 1
-    opacity: Theme.opacity
     property real slide: win.away ? -(win.t + win.m) : 0
     Behavior on slide { Move { base: 360 } }
     transform: Translate { x: win.vertical ? (win.far ? -stage.slide : stage.slide) : 0; y: win.vertical ? 0 : (win.far ? -stage.slide : stage.slide) }
@@ -191,6 +189,12 @@ PanelWindow {
       Behavior on height { Move { base: 480 } }
       Behavior on radius { NumberAnimation { duration: Theme.ms(300) } }
     }
+    // Every background is in here and fades as one, so overlaps don't show and text on top stays solid.
+    Item {
+    id: back
+    anchors.fill: parent
+    layer.enabled: Theme.opacity < 1
+    opacity: Theme.opacity
     // The frame's sides, then the curved pieces where the bar (and frame) meet the screen.
     Repeater {
       model: win.rim ? ["top", "bottom", "left", "right"].filter((e) => e !== win.edge) : []
@@ -227,6 +231,11 @@ PanelWindow {
     Join { x: box.side ? box.x - size : win.vertical ? (win.far ? box.x + box.width - size : box.x) : box.x + box.width
       y: box.side ? box.y + box.height - size : win.vertical ? box.y + box.height : win.far ? box.y + box.height - size : box.y
       turn: box.side ? 2 : win.vertical ? (win.far ? 1 : 0) : win.far ? 3 : 0 }
+
+    // The panel's background. The panel itself is `box`, below.
+    Rectangle { x: box.x; y: box.y; width: box.width; height: box.height; radius: box.radius; color: Theme.bg; opacity: box.opacity; visible: box.visible
+      topLeftRadius: box.topLeftRadius; topRightRadius: box.topRightRadius; bottomRightRadius: box.bottomRightRadius; bottomLeftRadius: box.bottomLeftRadius }
+    }
 
     // The panel.
     Rectangle {
@@ -284,7 +293,7 @@ PanelWindow {
       onHChanged: if (win.panel) place()
       onLeadChanged: if (win.panel) place()
       onHomeChanged: if (win.panel && attach) place()
-      color: Theme.bg
+      color: "transparent"
       border.width: Cfg.o.look.border && !attach && !win.flush ? 1 : 0; border.color: Theme.faint
       clip: true
       opacity: win.panel ? 1 : 0

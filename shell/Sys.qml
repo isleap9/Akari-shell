@@ -288,7 +288,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     const seed = Theme.toLch(Qt.color(p[6])), L = Theme.dark ? 0.78 : 0.5, hue = (h) => Theme.lch(L, 0.11, h)
     const ansi = [p[2], p[8], hue(2.5), hue(1.6), hue(4.4), hue(5.6), hue(3.5), p[4]]
     kitty.path = Cfg.conf + "/kitty/akari.conf"
-    kitty.setText("background " + p[0] + "\nforeground " + p[4] + "\ncursor " + p[6] + "\nselection_background " + p[6] + "\nselection_foreground " + on + "\n" + ansi.map((c, i) => "color" + i + " " + c + "\ncolor" + (i + 8) + " " + (i === 0 ? p[3] : c)).join("\n") + "\nfont_family " + o.fonts.mono + "\n")
+    kitty.setText("background_opacity " + Theme.opacity.toFixed(2) + "\nbackground " + p[0] + "\nforeground " + p[4] + "\ncursor " + p[6] + "\nselection_background " + p[6] + "\nselection_foreground " + on + "\n" + ansi.map((c, i) => "color" + i + " " + c + "\ncolor" + (i + 8) + " " + (i === 0 ? p[3] : c)).join("\n") + "\nfont_family " + o.fonts.mono + "\n")
     writeKde(p, on, hue(2.5))
     writeMonitors(p, on, seed)
     // Universal variables reach every open fish at once. The accent goes last, because it triggers the repaint.
@@ -313,7 +313,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       if (is("fonts.")) fontsT.restart()
       if (is("pointer.")) pointT.restart()
       if (is("idle.")) idleT.restart()
-      if (is("theme.")) paint.restart()
+      if (is("theme.") || key === "look.opacity") paint.restart()
       if (is("wall.path")) root.writeLock()
       if (["login.", "wall.path", "bar.clock", "look.radius", "fonts.ui"].some(is)) loginT.restart()
       if (key === "night.temp" && root.night) root.sh("hyprctl hyprsunset temperature " + root.o.night.temp)

@@ -17,7 +17,7 @@ Scope {
       title: "Settings"
       implicitWidth: 1180; implicitHeight: 820
       minimumSize: Qt.size(820, 520)
-      color: Theme.bg
+      color: Theme.glass
       onVisibleChanged: if (!visible) ld.active = false
       Component.onCompleted: Sys.refreshLists() // finds themes installed since the shell started
       property string q: ""
@@ -74,7 +74,7 @@ Scope {
         Rectangle {
           Layout.fillWidth: true; Layout.fillHeight: true
           Layout.margins: 12; Layout.leftMargin: 0
-          radius: Theme.radius; color: Theme.bg
+          radius: Theme.radius; color: "transparent"
           Flickable {
             id: flick
             anchors { fill: parent; margins: 4 }

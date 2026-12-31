@@ -86,7 +86,7 @@ var PAGES = [
       sw("theme.apps", "Colour apps too", true, "GTK, Kitty, fish, btop, cava and KDE apps such as Dolphin") ] },
     { n: "Surfaces", rows: [
       rg("look.radius", "Roundness", 28, 0, 40, " px"),
-      rg("look.opacity", "Opacity", 100, 40, 100, "%"),
+      rg("look.opacity", "Opacity", 100, 40, 100, "%", "Bar, panels, dock, notifications, Settings and Kitty"),
       sw("look.blur", "Blur behind", true, "Shows when opacity is under 100%"),
       rg("look.gap", "Spacing", 10, 4, 20, " px"),
       pk("look.shape", "Icon shapes", "cookie", [["cookie", "Cookie"], ["clover", "Clover"], ["sunny", "Sunny"], ["burst", "Burst"], ["circle", "Circle"]], "Behind the launcher, album art and notifications"),

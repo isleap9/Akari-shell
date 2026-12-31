@@ -13,7 +13,7 @@ Singleton {
   readonly property var p: preset ? preset.slice(2) : generate(source === "accent" ? toLch(Qt.color(Cfg.o.theme.accent)) : pick(quant.colors), dark, Cfg.o.theme.tone)
 
   property color bg: p[0]
-  property color card: p[1]
+  property color card: opacity < 1 ? tint(Qt.color(p[1]), 0.55) : p[1]      // lets the blur through a see-through panel
   property color ctl: p[2]
   property color line: p[3]
   property color fg: p[4]
@@ -67,6 +67,7 @@ Singleton {
   readonly property int inner: Math.max(0, radius - 10)
   readonly property int gap: Cfg.o.look.gap
   readonly property real opacity: Cfg.o.look.opacity / 100
+  readonly property color glass: tint(bg, opacity)      // for backgrounds that sit straight on the screen
   readonly property real bounce: Cfg.o.motion.bounce / 35      // 1 is Material's own
 
   function ms(n) { return Math.round(n * Cfg.o.motion.speed / 100) }

@@ -13,7 +13,7 @@ Rectangle {
   readonly property bool critical: n?.urgency === NotificationUrgency.Critical
   readonly property string pic: !n ? "" : n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "")
   implicitHeight: col.implicitHeight + 28
-  radius: popup ? 24 : 5; color: critical ? Theme.badC : Theme.card
+  radius: popup ? 24 : 5; color: critical ? Theme.badC : popup ? Theme.tint(Theme.card, Theme.opacity) : Theme.card
   readonly property color ink: critical ? Theme.badInk : Theme.fg
   RowLayout {
     id: col

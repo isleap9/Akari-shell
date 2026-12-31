@@ -29,7 +29,7 @@ PanelWindow {
     id: box
     width: row.implicitWidth + win.pad * 2; height: row.implicitHeight + win.pad * 2
     radius: Math.min(Theme.radius, Math.min(width, height) / 2.4)
-    color: Theme.tint(Theme.bg, Theme.opacity)
+    color: Theme.glass
     readonly property real off: win.out ? Theme.gap : -(win.vertical ? width : height)
     property real pos: off
     Behavior on pos { Move { base: 380 } }
