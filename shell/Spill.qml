@@ -118,6 +118,8 @@ Item {
   }
   // Where it is now: `pos` moves by itself when it follows a point, and otherwise goes with the size.
   readonly property real along2: align === "at" ? pos : along(sideways ? h : w)
+  readonly property real wantLen: sideways ? wantH : wantW
+  readonly property real wantDepth: sideways ? wantW : wantH
 
   // The stretch of the edge it covers. On the island that opens up from the island's own ends.
   readonly property real part_: Math.max(0, grow)
@@ -131,18 +133,28 @@ Item {
   visible: depth > 0
   clip: true
 
+  // Where it will sit once fully open. The mask uses this so the pointer can move into a drawer while it grows.
+  readonly property rect target: {
+    const d = wantDepth, len = wantLen
+    const x = edge === "left" ? bar.inset("left") + push : edge === "right" ? bar.width - bar.inset("right") - push - d : pos
+    const y = edge === "top" ? bar.inset("top") + push : edge === "bottom" ? bar.height - bar.inset("bottom") - push - d : pos
+    return Qt.rect(x, y, sideways ? d : len, sideways ? len : d)
+  }
+  readonly property rect maskArea: open ? target : Qt.rect(0, 0, 0, 0)
+
   // Where it listens for the pointer on the frame: along the edge it counts as long as it is, or was when it last stood open,
   // plus the corner radius at both ends. `within` adds how far it reaches from the edge of the screen right now. A closed
   // drawer on the bar's own edge takes only the last pixels of the screen, or crossing the bar would open it, unless a drag
-  // (`all`) starts there. The popout counts in full from the start, so the pointer can outrun it.
+  // (`all`) starts there. An open drawer counts at its full size, so the pointer can outrun it while it grows.
   property real seen: 0
   function spans(px, py) {
-    const p = sideways ? py : px, g = bar.c.radius, len = grow > 0 ? (sideways ? h : w) : seen || reach, a = grow > 0 ? along2 : along(len)
+    const p = sideways ? py : px, g = bar.c.radius
+    const len = open ? wantLen : grow > 0 ? (sideways ? h : w) : seen || reach
+    const a = open ? pos : grow > 0 ? along2 : along(len)
     return p >= a - g && p <= a + len + g
   }
   function within(px, py, corner, all) {
-    // An open drawer counts at its full size so the pointer can outrun it while it grows.
-    const deep = open ? size : align === "at" ? 0 : depth
+    const deep = open ? wantDepth : align === "at" ? 0 : depth
     const lim = deep > 0 || all || edge !== bar.edge ? Math.max(2, bar.inset(edge) + push + deep) + (corner ? bar.c.radius : 0) : 3
     return bar.dist(edge, px, py) <= lim && spans(px, py)
   }

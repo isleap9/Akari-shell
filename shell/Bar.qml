@@ -329,14 +329,14 @@ PanelWindow {
     // pointer that has left the surface, even with its button down.
     readonly property bool all: win.pulling || win.panel !== "" && !win.passive
     width: all ? win.width : 0; height: all ? win.height : 0
-    Region { x: dashboard.x; y: dashboard.y; width: dashboard.open ? dashboard.width : 0; height: dashboard.open ? dashboard.height : 0 }
-    Region { x: finder.x; y: finder.y; width: finder.open ? finder.width : 0; height: finder.open ? finder.height : 0 }
-    Region { x: power.x; y: power.y; width: power.open ? power.width : 0; height: power.open ? power.height : 0 }
-    Region { x: levels.x; y: levels.y; width: levels.open ? levels.width : 0; height: levels.open ? levels.height : 0 }
-    Region { x: sidebar.x; y: sidebar.y; width: sidebar.open ? sidebar.width : 0; height: sidebar.open ? sidebar.height : 0 }
-    Region { x: tools.x; y: tools.y; width: tools.open ? tools.width : 0; height: tools.open ? tools.height : 0 }
-    Region { x: notices.x; y: notices.y; width: notices.open ? notices.width : 0; height: notices.open ? notices.height : 0 }
-    Region { x: popout.x; y: popout.y; width: popout.open ? popout.width : 0; height: popout.open ? popout.height : 0 }
+    Region { x: dashboard.maskArea.x; y: dashboard.maskArea.y; width: dashboard.maskArea.width; height: dashboard.maskArea.height }
+    Region { x: finder.maskArea.x; y: finder.maskArea.y; width: finder.maskArea.width; height: finder.maskArea.height }
+    Region { x: power.maskArea.x; y: power.maskArea.y; width: power.maskArea.width; height: power.maskArea.height }
+    Region { x: levels.maskArea.x; y: levels.maskArea.y; width: levels.maskArea.width; height: levels.maskArea.height }
+    Region { x: sidebar.maskArea.x; y: sidebar.maskArea.y; width: sidebar.maskArea.width; height: sidebar.maskArea.height }
+    Region { x: tools.maskArea.x; y: tools.maskArea.y; width: tools.maskArea.width; height: tools.maskArea.height }
+    Region { x: notices.maskArea.x; y: notices.maskArea.y; width: notices.maskArea.width; height: notices.maskArea.height }
+    Region { x: popout.maskArea.x; y: popout.maskArea.y; width: popout.maskArea.width; height: popout.maskArea.height }
     // The frame itself listens for the pointer.
     Region { width: win.ringed ? win.width : 0; height: win.rim }
     Region { y: win.height - win.rim; width: win.ringed ? win.width : 0; height: win.rim }
