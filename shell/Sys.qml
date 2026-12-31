@@ -514,7 +514,6 @@ ${tr("background-color")}}
 .thunar .standard-view .rubberband {
   background-color: ${col(c.primary, 0.15)};
   border: 1px solid ${col(c.primary, 0.45)};
-  border-radius: 6px;
 }
 .thunar .standard-view treeview.view header button {
   background-color: transparent;
