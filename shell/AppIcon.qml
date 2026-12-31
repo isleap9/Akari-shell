@@ -10,10 +10,21 @@ Item {
   property string source
   property int size: 32
   property color tint: "transparent"      // when opaque, draws the icon in this colour
-  readonly property string name: icon || (/^image:\/\/icon\/([^?]+)$/.exec(source) ?? [])[1] || ""
-  readonly property string themed: name ? Quickshell.iconPath(name, true) : source
+  // Icon names and image URLs both work; a `?path=` query falls back to the file next to the theme icon.
+  readonly property string asked: icon || (/^image:\/\/icon\/([^?]+)/.exec(source) ?? [])[1] || ""
+  readonly property string folder: {
+    const at = icon ? -1 : source.indexOf("?path=")
+    return at >= 0 ? source.slice(at + 6) : ""
+  }
+  readonly property string name: asked ? (folder ? asked.slice(asked.lastIndexOf("/") + 1) : asked) : ""
+  readonly property string themed: name ? Quickshell.iconPath(name, true) : ""
+  readonly property string beside: {
+    if (!folder || themed) return ""
+    const f = (folder.endsWith("/") ? folder : folder + "/") + name
+    return /^(\/|~)/.test(f) ? "file://" + Cfg.path(f) : Qt.resolvedUrl(f)
+  }
   property string found: ""
-  readonly property string src: themed || found
+  readonly property string src: themed || beside || found || (name ? "" : source)
   readonly property bool tinted: tint.a > 0
   implicitWidth: size; implicitHeight: size
   IconImage { visible: !root.tinted && root.src; implicitSize: root.size; source: root.src }

@@ -360,16 +360,10 @@ Item {
       HoverHandler { id: compactHover; margin: tr.pad; onHoveredChanged: if (tr.compact) tr.expanded = hovered }
       onCompactChanged: if (tr.compact) tr.expanded = compactHover.hovered
       function url(p) { const s = String(p); if (s.startsWith("~")) return "file://" + Cfg.path(s); return s.includes("://") || s.startsWith("/") ? Qt.resolvedUrl(s) : s }
-      // A per-app override, then icons that point at a file next to a theme icon.
+      // A per-app override, then the icon as the app gave it (AppIcon resolves ?path= too).
       function iconFor(i) {
         for (const s of Cfg.o.tray.iconSubs ?? []) if (s.id === i.id) { if (s.image) return url(s.image); if (s.icon) return Quickshell.iconPath(s.icon, true) }
-        let src = i.icon || ""
-        const at = src.indexOf("?path=")
-        if (at >= 0) {
-          const name = src.slice(0, at), path = src.slice(at + 6), file = name.slice(name.lastIndexOf("/") + 1)
-          src = Quickshell.iconPath(file, true) || url(path + "/" + file)
-        }
-        return src
+        return i.icon || ""
       }
       Repeater {
         model: ScriptModel { values: tr.list }

@@ -54,7 +54,7 @@ Item {
             Txt {
               id: name; anchors.verticalCenter: parent.verticalCenter
               text: row.modelData.text; color: row.ink; step: row.modelData.enabled ? 0 : -1; weight: row.modelData.enabled ? Font.Medium : Font.Normal
-              width: Math.min(implicitWidth, root.wide - 14 - (more.visible ? 46 : 14))
+              width: Math.min(implicitWidth, root.wide - lead.x - name.x - (more.visible ? 34 : 14))
             }
           }
           Icon { id: more; visible: !row.line && row.modelData.hasChildren; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } name: "chevron_right"; size: 20; color: row.ink }
