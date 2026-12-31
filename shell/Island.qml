@@ -5,10 +5,10 @@ import Quickshell.Services.UPower
 
 // The live island: the time, with whatever is going on beside it. Volume, brightness, charging and
 // layout changes take it over for a moment. Notifications open it (see Bar.qml and PanelContent.qml).
-Grid {
+Along {
   id: root
   readonly property bool tall: bar.vertical
-  columns: tall ? 1 : 99; horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
+  vertical: tall; horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
   required property var bar
   required property int cell
   readonly property var c: Cfg.o.island

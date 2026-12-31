@@ -17,8 +17,6 @@ Item {
   Component.onCompleted: Perf.users++
   Component.onDestruction: Perf.users--
   property string up: ""
-  property string face: ""
-  FileView { path: Cfg.home + "/.face"; printErrors: false; onLoaded: td.face = "file://" + path }
   FileView { id: upF; path: "/proc/uptime"; onLoaded: { const m = Math.floor(parseFloat(text()) / 60), h = Math.floor(m / 60) % 24, d = Math.floor(m / 1440), s = (n, w) => n + " " + w + (n === 1 ? "" : "s"); td.up = "up " + [d ? s(d, "day") : "", h ? s(h, "hour") : "", d ? "" : s(m % 60, "minute")].filter((x) => x).join(", ") } }
   Timer { interval: 60000; repeat: true; running: true; onTriggered: upF.reload() }
 
@@ -44,10 +42,14 @@ Item {
         id: me
         x: 26; width: 85; height: 85
         Form { anchors.fill: parent; kind: "pill"; color: Theme.ctl }
-        Icon { visible: !td.face; anchors.centerIn: parent; name: "person"; on: true; size: 48; color: Theme.dim }
+        Icon { visible: !Sys.face; anchors.centerIn: parent; name: "person"; on: true; size: 48; color: Theme.dim }
         Item { id: cutF; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true; Form { anchors.fill: parent; crisp: false; kind: "pill"; color: "black" } }
-        Image { id: face; anchors.fill: parent; visible: false; source: td.face; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(170, 170); asynchronous: true }
+        Image { id: face; anchors.fill: parent; visible: false; cache: false; source: Sys.face; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(170, 170); asynchronous: true }
         MultiEffect { visible: face.status === Image.Ready; anchors.fill: parent; source: face; maskEnabled: true; maskSource: cutF; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+        // Click to choose another picture.
+        Form { visible: !!Sys.face; anchors.fill: parent; kind: "pill"; color: Theme.tint(Theme.bg, 0.6); opacity: fm.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } } }
+        Form { anchors.centerIn: parent; size: 40; kind: "circle"; color: Theme.accent; opacity: fm.containsMouse ? 1 : 0; scale: fm.pressed ? 0.9 : fm.containsMouse ? 1 : 0.5; Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } } Behavior on scale { Move { base: 300 } } Icon { anchors.centerIn: parent; name: "person_edit"; on: true; size: 24; color: Theme.ink } }
+        MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: "Change your picture"; onClicked: { bar.close(); Sys.pickFace() } }
       }
       Form { x: 4; size: 46; kind: "gem"; color: Theme.primaryC; ArchLogo { anchors.centerIn: parent; size: 26; color: Theme.primaryInk } }
       Form { id: since; x: 79; y: 47; size: 46; kind: "clam"; color: Theme.thirdC; Icon { anchors.centerIn: parent; name: "history"; size: 24; color: Theme.thirdInk } }
@@ -144,23 +146,21 @@ Item {
     id: song
     readonly property var p: Media.player
     x: 639; width: 200; height: parent.height; radius: 56
-    Component.onCompleted: Cava.users++
-    Component.onDestruction: Cava.users--
     Timer { running: song.p?.isPlaying ?? false; interval: 1000; repeat: true; triggeredOnStart: true; onTriggered: song.p.positionChanged() }
     Turn { anchors.centerIn: art; size: 172; line: 6; from: -180; sweep: 180; wavy: true; moving: song.p?.isPlaying ?? false; value: (song.p?.position ?? 0) / Math.max(1, song.p?.length ?? 1) }
     FrameCover { id: art; x: 34; y: 34; width: 132; height: 132 }
     Column {
-      y: 178; width: parent.width; spacing: 8
+      id: words; y: 178; width: parent.width; spacing: 8
       Mid { x: 16; width: 168; text: song.p ? song.p.trackTitle || "Unknown title" : "No media"; pt: 14; weight: Font.Medium; color: Theme.accent }
       Mid { x: 16; width: 168; text: song.p ? song.p.trackAlbum || "Unknown album" : "No media"; color: Theme.line }
       Mid { x: 16; width: 168; text: song.p ? song.p.trackArtist || "Unknown artist" : "No media"; color: Theme.second }
       Item { width: 1; height: 0 }
       FramePlay { x: 16; width: 168 }
     }
-    Row {
-      anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 24 }
-      spacing: 4; height: 44
-      Repeater { model: 14; Rectangle { required property int index; anchors.bottom: parent.bottom; width: 4; radius: 2; height: 4 + 40 * Math.min(1, Cava.bars[index * 2] ?? 0); color: index % 3 ? Theme.accent : Theme.third } }
+    AnimatedImage {
+      id: cat
+      x: 32; y: words.y + words.height + 8; width: 136; height: parent.height - y - 16; source: Qt.resolvedUrl("art/bongocat.gif"); asynchronous: true
+      playing: (song.p?.isPlaying ?? false) && Cfg.o.motion.speed > 0; speed: 0.4; fillMode: Image.PreserveAspectFit
     }
   }
 }

@@ -38,9 +38,11 @@ Item {
       readonly property var item: root.bar.trayItem
       readonly property bool alive: SystemTray.items.values.includes(item)
       onAliveChanged: if (!alive) root.bar.close()
-      implicitWidth: 320; implicitHeight: body.implicitHeight + 24
+      implicitWidth: root.bar.framed ? slimT.implicitWidth + 32 : 320; implicitHeight: root.bar.framed ? slimT.implicitHeight + 32 : body.implicitHeight + 24
+      FrameTray { id: slimT; visible: root.bar.framed; x: 16; y: 16; menu: root.bar.framed && tm.alive ? tm.item.menu : null; onDone: root.bar.close() }
       Column {
         id: body
+        visible: !root.bar.framed
         x: 12; y: 12; width: parent.width - 24
         spacing: 6
         Row {
@@ -48,7 +50,7 @@ Item {
           AppIcon { size: 24; source: tm.item?.icon ?? ""; anchors.verticalCenter: parent.verticalCenter }
           Txt { width: Math.min(implicitWidth, 230); text: tm.item?.tooltipTitle || tm.item?.title || tm.item?.id || ""; weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
         }
-        TrayMenu { width: parent.width; menu: tm.alive ? tm.item.menu : null; onDone: root.bar.close() }
+        TrayMenu { width: parent.width; menu: tm.alive && !root.bar.framed ? tm.item.menu : null; onDone: root.bar.close() }
       }
     }
   }

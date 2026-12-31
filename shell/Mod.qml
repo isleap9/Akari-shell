@@ -66,10 +66,10 @@ Item {
       onClicked: (e) => { if (pill.panel && e.button === Qt.LeftButton) root.bar.toggle(pill.panel, pill); else pill.clicked(e) }
       onWheel: (e) => { const d = e.angleDelta.y > 0 ? 1 : -1; if (root.framed && !pill.scrolls) { const p = mapToItem(null, e.x, e.y); root.bar.scroll(root.vertical ? p.y : p.x, d) } else pill.wheel(d) }
     }
-    Grid {
+    Along {
       id: grid
       anchors.centerIn: parent
-      columns: root.vertical ? 1 : 99
+      vertical: root.vertical
       spacing: 10
       horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
     }
@@ -232,7 +232,7 @@ Item {
       Txt { visible: !root.vertical && text; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: ck.active ? ck.ink : Theme.dim }
       Repeater {
         model: root.vertical ? Qt.formatDateTime(time.date, Cfg.o.bar.clock).split(/[: ]/) : []
-        Txt { required property string modelData; required property int index; text: modelData; font.pixelSize: root.framed ? Theme.size + 2 : Math.round(root.cell * 0.56); font.features: ({ tnum: 1 }); lineHeight: 0.9; weight: root.framed ? Font.Medium : Font.Bold; color: ck.active || root.framed ? ck.ink : index === 1 ? Theme.accent : Theme.fg }
+        Txt { required property string modelData; required property int index; text: modelData; font.pixelSize: root.framed ? Theme.size + 2 : Math.round(root.cell * 0.56); font.features: ({ tnum: 1 }); lineHeight: 0.9; height: implicitHeight - (root.framed ? 6 : 0); verticalAlignment: Text.AlignVCenter; weight: root.framed ? Font.Medium : Font.Bold; color: ck.active || root.framed ? ck.ink : index === 1 ? Theme.accent : Theme.fg }
       }
     }
   }
@@ -343,9 +343,11 @@ Item {
     id: tray
     Pill {
       id: tr
-      shown: SystemTray.items.values.length > 0
+      // On the frame, icons that call themselves inactive stay hidden.
+      readonly property var list: SystemTray.items.values.filter((i) => !root.framed || i.status !== Status.Passive)
+      shown: list.length > 0; pad: root.framed ? 4 : 10; spacing: root.framed ? 8 : 10
       Repeater {
-        model: SystemTray.items
+        model: ScriptModel { values: tr.list }
         AppIcon {
           id: it
           required property var modelData
@@ -357,7 +359,9 @@ Item {
             onClicked: (e) => {
               const i = it.modelData
               // Many tray apps ignore a plain click, so any click opens the menu and the middle button goes to the app.
-              if (e.button !== Qt.MiddleButton && i.hasMenu) root.bar.trayMenu(i, it)
+              // On the frame the menu already opens under the pointer, so a plain click goes to the app too.
+              const plain = e.button === Qt.LeftButton && root.framed && Cfg.o.bar.hover && !i.onlyMenu
+              if (e.button !== Qt.MiddleButton && !plain && i.hasMenu) root.bar.trayMenu(i, it)
               else i.activate()
             }
           }
@@ -384,7 +388,7 @@ Item {
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
       }
       Txt { visible: Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink; Spot { bar: root.bar; to: "layout" } }
-      Icon { name: Net.icon; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "net" } }
+      Icon { name: root.framed && Net.icon === "lan" ? "cable" : Net.icon; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "net" } }
       Icon { visible: (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "blue" } }
       Icon { name: Sys.volumeIcon; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "sound" } }
       Txt { visible: st.bat?.isLaptopBattery ?? false; text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; weight: Font.Bold; color: st.ink; Spot { bar: root.bar; to: "battery" } }

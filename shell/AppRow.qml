@@ -4,13 +4,11 @@ import Quickshell.Widgets
 import Quickshell.Wayland
 
 // Pinned and running apps. Left click: open or focus. Middle: new window. Right: pin or unpin.
-Grid {
+Along {
   id: root
-  property bool vertical: false
   property int size: 32
   property bool running: true
   readonly property bool shown: list.length > 0
-  columns: vertical ? 1 : 99
   spacing: 6
   readonly property var list: {
     DesktopEntries.applications.values.length      // update once the apps have loaded

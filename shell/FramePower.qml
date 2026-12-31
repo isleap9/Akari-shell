@@ -5,7 +5,7 @@ Item {
   required property var bar
   readonly property var items: [
     ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff")],
-    ["lock", "Lock", () => Sys.lock()], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")], ["cached", "Restart", () => Sys.sh("systemctl reboot")]]
+    [], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")], ["cached", "Restart", () => Sys.sh("systemctl reboot")]]
   implicitWidth: 16 + 80 + 6; implicitHeight: items.length * 96 - 16 + 32
   Column {
     id: list
@@ -13,8 +13,9 @@ Item {
     x: 16; y: 16; spacing: 16; focus: true
     Component.onCompleted: forceActiveFocus()
     function go(i) { root.bar.close(); root.items[i][2]() }
-    Keys.onUpPressed: cur = Math.max(0, cur - 1)
-    Keys.onDownPressed: cur = Math.min(root.items.length - 1, cur + 1)
+    function step(d) { let i = cur + d; if (root.items[i] && !root.items[i].length) i += d; if (root.items[i]) cur = i }
+    Keys.onUpPressed: step(-1)
+    Keys.onDownPressed: step(1)
     Keys.onReturnPressed: go(cur)
     Repeater {
       model: root.items
@@ -23,13 +24,15 @@ Item {
         required property var modelData
         required property int index
         readonly property bool sel: list.cur === index
-        width: 80; height: 80; radius: bm.pressed ? 12 : sel ? 28 : 20; color: sel ? Theme.secondC : Theme.card
-        Accessible.role: Accessible.Button; Accessible.name: modelData[1]
+        width: 80; height: 80; radius: bm.pressed ? 12 : sel ? 28 : 20; color: pic ? "transparent" : sel ? Theme.secondC : Theme.card
+        readonly property bool pic: !modelData.length      // the picture between the buttons
+        Accessible.role: pic ? Accessible.Graphic : Accessible.Button; Accessible.name: pic ? "" : modelData[1]
         Behavior on radius { NumberAnimation { duration: Theme.ms(200); easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: Theme.ms(200) } }
         Ripple { area: bm; ink: b.sel ? Theme.secondInk : Theme.fg }
-        Icon { anchors.centerIn: parent; name: b.modelData[0]; on: true; size: 41; color: b.sel ? Theme.secondInk : Theme.fg }
-        MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: list.cur = b.index; onClicked: list.go(b.index) }
+        AnimatedImage { visible: b.pic; anchors.fill: parent; source: b.pic ? Qt.resolvedUrl("art/kurukuru.gif") : ""; playing: visible && Cfg.o.motion.speed > 0; speed: 0.7; fillMode: Image.PreserveAspectFit; asynchronous: true }
+        Icon { visible: !b.pic; anchors.centerIn: parent; name: b.modelData[0] ?? ""; on: true; size: 41; color: b.sel ? Theme.secondInk : Theme.fg }
+        MouseArea { id: bm; anchors.fill: parent; enabled: !b.pic; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: list.cur = b.index; onClicked: list.go(b.index) }
       }
     }
   }

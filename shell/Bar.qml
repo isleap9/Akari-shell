@@ -462,9 +462,9 @@ PanelWindow {
       Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
       Behavior on x { Move { base: 480 } }
       Behavior on y { Move { base: 480 } }
-      Grid {
+      Along {
         id: grid
-        columns: win.vertical ? 1 : 99
+        vertical: win.vertical
         spacing: 4
         Repeater { model: mods.names; Mod { required property string modelData; name: modelData; bar: win } }
       }
