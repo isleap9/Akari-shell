@@ -141,7 +141,8 @@ Item {
     return p >= a - g && p <= a + len + g
   }
   function within(px, py, corner, all) {
-    const deep = align === "at" ? (open ? size : 0) : depth
+    // An open drawer counts at its full size so the pointer can outrun it while it grows.
+    const deep = open ? size : align === "at" ? 0 : depth
     const lim = deep > 0 || all || edge !== bar.edge ? Math.max(2, bar.inset(edge) + push + deep) + (corner ? bar.c.radius : 0) : 3
     return bar.dist(edge, px, py) <= lim && spans(px, py)
   }
