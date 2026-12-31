@@ -89,6 +89,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/akari/hypridle.conf`, `hyprlock.conf` | Idle and lock screen |
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
 | `/var/lib/akari/` | Colours and wallpaper for the login screen |
+| `~/.config/gtk-3.0/settings.ini` | Dark or light for older GTK apps. They only get the shell's full colours with `adw-gtk-theme` installed |
 | `~/.config/gtk-3.0/akari.css`, `gtk-4.0/akari.css`, `kitty/akari.conf` | App colours |
 | `~/.config/fish/akari.fish`, `kitty/akari-look.conf` | Links to the prompt and the Kitty look in this repo. Loaded from `config.fish` and `kitty.conf` |
 | `~/.config/fastfetch/config.jsonc` | Link to the fastfetch logo setting in this repo, unless you have your own |

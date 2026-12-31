@@ -259,9 +259,22 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       + ["Window", "Header", "Complementary"].map((n) => set(n, p[0], p[1], p[4], p[5], p[6])).join("")
       + set("View", p[1], p[0], p[4], p[5], p[6]) + set("Tooltip", p[1], p[0], p[4], p[5], p[6]) + set("Button", p[2], p[1], p[4], p[5], p[6]) + set("Selection", p[6], p[6], on, on, on))
   }
+  // GTK 3 ignores color-scheme. It needs its own switch, and adw-gtk3 (if installed) to use the shell's colours.
+  // A GTK theme you picked yourself is left alone.
+  function writeGtk3() {
+    const dark = Theme.dark
+    sh(`d=${q(Cfg.conf + "/gtk-3.0")}; f="$d/settings.ini"; k=gtk-application-prefer-dark-theme; mkdir -p "$d"; touch "$f"
+      if grep -q "^$k *=" "$f"; then sed -i "s/^$k *=.*/$k=${dark ? 1 : 0}/" "$f"
+      elif grep -q '^\\[Settings\\]' "$f"; then sed -i "/^\\[Settings\\]/a $k=${dark ? 1 : 0}" "$f"
+      else printf '[Settings]\\n%s\\n' "$k=${dark ? 1 : 0}" >> "$f"; fi
+      case "$(gsettings get org.gnome.desktop.interface gtk-theme)" in "''"|"'Adwaita'"|"'adw-gtk3'"|"'adw-gtk3-dark'") ;; *) exit ;; esac
+      t=Adwaita; for x in "$HOME/.themes" "$HOME/.local/share/themes" /usr/share/themes; do [ -d "$x/adw-gtk3" ] && t=adw-gtk3${dark ? "-dark" : ""}; done
+      gsettings set org.gnome.desktop.interface gtk-theme "$t"`)
+  }
   function writeApps() {
     gset("color-scheme", Theme.dark ? "prefer-dark" : "prefer-light")
     if (!o.theme.apps) return
+    writeGtk3()
     const p = Theme.p, on = String(Theme.preset ? Theme.ink : p[0])
     gtk.path = Cfg.dir + "/gtk.css"
     gtk.setText([["accent_color", p[6]], ["accent_bg_color", p[6]], ["accent_fg_color", on], ["window_bg_color", p[0]], ["window_fg_color", p[4]], ["view_bg_color", p[1]], ["view_fg_color", p[4]], ["headerbar_bg_color", p[0]], ["headerbar_fg_color", p[4]], ["sidebar_bg_color", p[0]], ["card_bg_color", p[1]], ["card_fg_color", p[4]], ["dialog_bg_color", p[1]], ["dialog_fg_color", p[4]], ["popover_bg_color", p[1]], ["popover_fg_color", p[4]], ["destructive_color", p[8]], ["warning_color", p[7]],
