@@ -357,8 +357,7 @@ Item {
       fill: bg ? Theme.card : "transparent"
       Behavior on implicitWidth { enabled: tr.compact; Move { base: 320 } }
       Behavior on implicitHeight { enabled: tr.compact; Move { base: 320 } }
-      HoverHandler { id: compactHover; margin: tr.pad; onHoveredChanged: if (tr.compact) tr.expanded = hovered }
-      onCompactChanged: if (tr.compact) tr.expanded = compactHover.hovered
+      onCompactChanged: if (tr.compact) tr.expanded = false
       function url(p) { const s = String(p); if (s.startsWith("~")) return "file://" + Cfg.path(s); return s.includes("://") || s.startsWith("/") ? Qt.resolvedUrl(s) : s }
       // A per-app override, then the icon as the app gave it (AppIcon resolves ?path= too).
       function iconFor(i) {

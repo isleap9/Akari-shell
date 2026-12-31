@@ -161,7 +161,7 @@ var PAGES = [
     { n: "System tray", rows: [
       sw("tray.background", "Background", false, "Draw a pill behind the icons"),
       sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent"),
-      sw("tray.compact", "Compact", false, "Show one arrow until you point at the tray"),
+      sw("tray.compact", "Compact", false, "Show one arrow until you click the tray"),
       sw("tray.popouts", "Menus on hover", true, "Show an icon's menu when you point at it") ] },
     { n: "Status icons", rows: [
       sw("status.background", "Background", true, "Draw a pill behind the icons"),
