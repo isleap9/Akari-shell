@@ -11,6 +11,37 @@ Item {
   readonly property var p: Media.player
   readonly property bool playing: p?.isPlaying ?? false
   function clock(s) { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0") }
+  // Per-app volume: the player's PipeWire stream when there is one (Chrome ignores MPRIS Volume),
+  // and MPRIS volume only as a fallback.
+  function norm(s) { return String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "") }
+  readonly property var appStreams: {
+    if (!p) return []
+    const keys = [p.desktopEntry, p.identity].map(md.norm).filter((k) => k)
+    if (!keys.length) return []
+    let best = 0, out = []
+    for (const s of Sys.streams) {
+      if (!s.audio) continue
+      const pr = s.properties ?? {}
+      const vals = [pr["application.name"], pr["application.icon-name"], pr["application.process.binary"], s.name].map(md.norm).filter((v) => v)
+      let score = 0
+      for (const k of keys) for (const v of vals) {
+        if (k === v) score = Math.max(score, 3)
+        else if (k.length >= 4 && v.length >= 4 && (k.includes(v) || v.includes(k))) score = Math.max(score, 2)
+      }
+      if (score > best) { best = score; out = [s] }
+      else if (score && score === best) out.push(s)
+    }
+    return out
+  }
+  readonly property bool viaPw: appStreams.length > 0
+  readonly property bool viaMpris: !viaPw && (p?.volumeSupported ?? false)
+  readonly property bool canVolume: viaPw || viaMpris
+  readonly property real appVolume: viaPw ? appStreams.reduce((a, s) => a + (s.audio?.volume ?? 0), 0) / appStreams.length : viaMpris ? (p?.volume ?? 0) : 0
+  readonly property bool appMuted: viaPw && appStreams.some((s) => s.audio?.muted)
+  function setAppVolume(v) {
+    if (viaPw) for (const s of appStreams) if (s.audio) { s.audio.muted = false; s.audio.volume = v }
+    else if (viaMpris && p) p.volume = v
+  }
   implicitWidth: 1000; implicitHeight: 320
   Component.onCompleted: { Lyrics.wants++; Cava.users++ }
   Component.onDestruction: { Lyrics.wants--; Cava.users-- }
@@ -58,9 +89,9 @@ Item {
     }
     RowLayout {
       Layout.topMargin: 12; Layout.fillWidth: true; spacing: 8
-      Icon { Layout.alignment: Qt.AlignVCenter; size: 22; color: Theme.dim; name: !md.p?.volumeSupported || md.p.volume < 0.005 ? "volume_off" : md.p.volume < 0.5 ? "volume_down" : "volume_up" }
-      Swell { hue: Cover; Layout.fillWidth: true; h: 24; label: "Player volume"; enabled: md.p?.volumeSupported ?? false; value: md.p?.volume ?? 0; onMoved: (v) => { if (md.p) md.p.volume = v } }
-      Mid { Layout.preferredWidth: 46; text: Math.round((md.p?.volume ?? 0) * 100) + "%"; pt: 14; weight: Font.Medium; color: Theme.dim }
+      Icon { Layout.alignment: Qt.AlignVCenter; size: 22; color: Theme.dim; name: !md.canVolume || md.appMuted || md.appVolume < 0.005 ? "volume_off" : md.appVolume < 0.5 ? "volume_down" : "volume_up" }
+      Swell { hue: Cover; Layout.fillWidth: true; h: 24; label: "Player volume"; enabled: md.canVolume; value: md.appVolume; onMoved: (v) => md.setAppVolume(v) }
+      Mid { Layout.preferredWidth: 46; text: Math.round((md.appMuted ? 0 : md.appVolume) * 100) + "%"; pt: 14; weight: Font.Medium; color: Theme.dim }
     }
   }
   // Lyrics, and which player.
