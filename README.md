@@ -20,6 +20,34 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 |---|---|
 | ![Performance](screenshots/performance.png) | ![Displays page](screenshots/settings-displays.png) |
 
+| AI chat | AI usage |
+|---|---|
+| ![AI chat](screenshots/ai.png) | ![AI usage](screenshots/ai-usage.png) |
+
+| Music with synced lyrics | Weather |
+|---|---|
+| ![Music with synced lyrics](screenshots/media.png) | ![Weather](screenshots/weather.png) |
+
+| Wallpaper switcher with Wallhaven search | Capture menu |
+|---|---|
+| ![Wallpaper switcher with Wallhaven search](screenshots/wallpapers.png) | ![Capture menu](screenshots/capture.png) |
+
+| Emoji | Keybinds |
+|---|---|
+| ![Emoji](screenshots/emoji.png) | ![Keybinds](screenshots/keybinds.png) |
+
+| Wallpaper and style | Themes, bars and looks made by AI |
+|---|---|
+| ![Wallpaper and style](screenshots/settings-style.png) | ![Themes, bars and looks made by AI](screenshots/settings-ai.png) |
+
+| Bar settings | Power menu |
+|---|---|
+| ![Bar settings](screenshots/settings-bar.png) | ![Power menu](screenshots/power-menu.png) |
+
+Seven of the ready-made bar layouts, from the top: Pills, Notch, Neon Blades, Beads, Ticket, Tabs and Cockpit.
+
+![Bar layouts](screenshots/bar-layouts.png)
+
 ## Install
 
 ### A whole new system
