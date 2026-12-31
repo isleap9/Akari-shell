@@ -178,7 +178,7 @@ Item {
     id: overview
     Item {
       implicitWidth: ws.implicitWidth + 32; implicitHeight: ws.implicitHeight + 32
-      Spaces { id: ws; bar: root.bar; columns: root.bar.vertical ? 2 : 5; cell: 190; anchors.centerIn: parent }
+      Spaces { id: ws; bar: root.bar; anchors.centerIn: parent }
     }
   }
 }

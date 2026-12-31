@@ -3,44 +3,54 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
-// Workspaces as a grid of small screens with their windows in place.
+// The overview: the workspaces you're using, big enough to read, and one empty one to start something new.
 // Click to go there, drag a window onto another workspace to move it, middle click a window to close it.
 Item {
   id: root
   required property var bar
-  property int columns: 5
-  property int count: 10
-  property int cell: 200                 // width of one workspace
   readonly property var mon: bar.hyprMonitor
-  readonly property real shape: { const w = mon?.width || bar.screen.width, h = mon?.height || bar.screen.height; return Math.max(0.4, Math.min(0.75, h / w)) }
-  readonly property int cellH: Math.round(cell * shape)
-  readonly property int gap: 6
   readonly property int current: mon?.activeWorkspace?.id ?? 1
-  readonly property int base: Math.floor((current - 1) / count) * count
+  readonly property var ids: {
+    const all = Hyprland.workspaces.values.filter((w) => w.id > 0), taken = all.map((w) => w.id)
+    const mine = all.filter((w) => (!mon || w.monitor === mon) && (w.id === current || w.toplevels.values.length > 0)).map((w) => w.id)
+    if (!mine.includes(current)) mine.push(current)
+    let free = 1
+    while (taken.includes(free) || mine.includes(free)) free++
+    return mine.sort((a, b) => a - b).concat([free])
+  }
+  readonly property int columns: bar.vertical ? 2 : Math.min(ids.length, ids.length > 8 ? 5 : 4)
+  readonly property int lines: Math.ceil(ids.length / columns)
+  readonly property real shape: { const w = mon?.width || bar.screen.width, h = mon?.height || bar.screen.height; return Math.max(0.4, Math.min(0.75, h / w)) }
+  readonly property int cell: Math.round(Math.min(340, (bar.spare - 32) / columns - gap, (bar.height * 0.6 / lines - gap) / shape))      // width of one workspace
+  readonly property int cellH: Math.round(cell * shape)
+  readonly property int gap: 12
   property int over: -1
   implicitWidth: columns * (cell + gap) - gap
-  implicitHeight: Math.ceil(count / columns) * (cellH + gap) - gap
+  implicitHeight: lines * (cellH + gap) - gap
   Component.onCompleted: Hyprland.refreshToplevels()
   function go(id) { bar.close(); bar.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })", "workspace " + id) }
-  function slotX(id) { return ((id - 1) % count % columns) * (cell + gap) }
-  function slotY(id) { return Math.floor(((id - 1) % count) / columns) * (cellH + gap) }
-  function at(x, y) { const c = Math.floor(x / (cell + gap)), r = Math.floor(y / (cellH + gap)); return c < 0 || r < 0 || c >= columns || r * columns + c >= count ? -1 : base + r * columns + c + 1 }
+  function slotX(id) { return (Math.max(0, ids.indexOf(id)) % columns) * (cell + gap) }
+  function slotY(id) { return Math.floor(Math.max(0, ids.indexOf(id)) / columns) * (cellH + gap) }
+  function at(x, y) { const c = Math.floor(x / (cell + gap)), r = Math.floor(y / (cellH + gap)); return c < 0 || r < 0 || c >= columns ? -1 : ids[r * columns + c] ?? -1 }
 
   Repeater {
-    model: root.count
+    model: root.ids
     Rectangle {
       id: sp
+      required property int modelData
       required property int index
-      readonly property int ws: root.base + index + 1
+      readonly property int ws: modelData
+      readonly property bool fresh: index === root.ids.length - 1
       x: root.slotX(ws); y: root.slotY(ws); width: root.cell; height: root.cellH
-      radius: 14; color: root.over === ws ? Theme.primaryC : sm.containsMouse ? Theme.high : Theme.card
+      radius: 22; color: root.over === ws ? Theme.primaryC : sm.containsMouse ? Theme.high : Theme.card
       Behavior on color { ColorAnimation { duration: Theme.ms(140) } }
-      Txt { anchors.centerIn: parent; text: sp.ws; font.pixelSize: Math.round(root.cellH * 0.36); weight: Font.DemiBold; color: Theme.dim; opacity: 0.3 }
+      MShape { visible: sp.fresh; anchors.centerIn: parent; size: Math.min(84, root.cellH * 0.5); color: Theme.secondC; turn: sm.containsMouse || root.over === sp.ws ? 60 : 0; Behavior on turn { Move { base: 500 } } Icon { anchors.centerIn: parent; name: "add"; size: 30; color: Theme.secondInk } }
+      Txt { visible: !sp.fresh; anchors.centerIn: parent; text: sp.ws; font.pixelSize: Math.round(root.cellH * 0.36); weight: Font.DemiBold; color: Theme.dim; opacity: 0.3 }
       MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.go(sp.ws) }
     }
   }
   Repeater {
-    model: ScriptModel { values: Hyprland.toplevels.values.filter((t) => t.workspace && t.workspace.id > root.base && t.workspace.id <= root.base + root.count) }
+    model: ScriptModel { values: Hyprland.toplevels.values.filter((t) => t.workspace && root.ids.includes(t.workspace.id)) }
     Item {
       id: tw
       required property var modelData
@@ -60,7 +70,7 @@ Item {
       Binding on y { when: !wm.held; value: tw.hy }
       scale: wm.held ? 0.92 : 1
       Behavior on scale { Move { base: 200 } }
-      Rectangle { anchors.fill: parent; radius: 12; color: wm.containsMouse || wm.held ? Theme.primaryC : Theme.secondC; border.width: 1; border.color: Theme.faint }
+      Rectangle { anchors.fill: parent; radius: 16; color: wm.containsMouse || wm.held ? Theme.primaryC : Theme.secondC; border.width: 1; border.color: Theme.faint }
       ScreencopyView { id: shot; anchors.fill: parent; anchors.margins: 2; captureSource: tw.modelData.wayland ?? null; live: false; visible: hasContent; opacity: wm.containsMouse ? 0.75 : 1 }
       AppIcon { anchors.centerIn: parent; size: Math.max(18, Math.min(40, Math.min(parent.width, parent.height) * 0.42)); icon: Sys.iconFor(tw.ipc?.class) }
       MouseArea {
@@ -89,7 +99,7 @@ Item {
   }
   Rectangle {
     x: root.slotX(root.current) - 2; y: root.slotY(root.current) - 2; z: 4
-    width: root.cell + 4; height: root.cellH + 4; radius: 16; color: "transparent"; border.width: 2; border.color: Theme.accent
+    width: root.cell + 4; height: root.cellH + 4; radius: 24; color: "transparent"; border.width: 3; border.color: Theme.accent
     Behavior on x { Move { base: 320 } }
     Behavior on y { Move { base: 320 } }
   }

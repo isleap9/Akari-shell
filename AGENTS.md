@@ -50,3 +50,4 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `Lock.qml`, `VideoWall.qml` and `Mirror.qml` need optional Qt or Quickshell modules, so they are only ever loaded by file name. The shell has to start without them.
 - `Presets.qml` reads files from strangers. Keep commands, paths and personal things out of `keep`, and strings through `fits()`.
 - To test without Hyprland: sway in an X window (`WLR_BACKENDS=x11`) runs the unmodified shell, lock screen and file dragging included.
+- The launcher shows apps, never workspaces: the owner turned down a search pill with the workspace grid under it. The overview is its own panel. On a live bar `overBar` gives the island's row to the search field.

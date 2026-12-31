@@ -6,25 +6,34 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "Schema.js" as Schema
 
-// Apps, open windows, shell actions, settings, sums and commands. Start with ">" to run a command, ";" for clipboard history, ":" for emoji, "@" to translate.
+// The app launcher. On a live bar the island itself turns into the search field and opens downwards.
+// Empty: your apps, the ones you use most first. Typing: results on the left, the chosen one up close on the right.
+// Start with ">" to run a command, ";" for clipboard history, ":" for emoji, "@" to translate.
 Item {
   id: root
   required property var bar
-  readonly property bool wide: !bar.vertical                        // a search pill with the workspaces under it
-  readonly property bool cards: wide && !bar.merges && !bar.flush    // floating next to the bar, so it needs its own background
-  readonly property int cell: Math.min(230, Math.round((bar.spare - 60) / 5.1))
-  implicitWidth: wide ? Math.max(600, spaces.implicitWidth + 24) : 440
-  implicitHeight: wide ? 64 + 10 + (q ? Math.min(540, 24 + results.length * 62) : spaces.implicitHeight + 24) : 540
-  Rectangle { visible: root.cards; width: 480; height: 64; radius: 32; color: Theme.bg; anchors.horizontalCenter: parent.horizontalCenter; border.width: Cfg.o.look.border ? 1 : 0; border.color: Theme.faint }
-  Rectangle {
-    visible: root.wide; anchors.horizontalCenter: parent.horizontalCenter
-    y: 74; width: root.q ? 600 : spaces.implicitWidth + 24; height: parent.height - 74; radius: Theme.radius; color: root.cards ? Theme.bg : "transparent"
-    border.width: root.cards && Cfg.o.look.border ? 1 : 0; border.color: Theme.faint
-    Behavior on width { Move { base: 320 } }
-    clip: true
-    Spaces { id: spaces; bar: root.bar; cell: root.cell; x: 12; y: 12; visible: root.wide && !root.q; opacity: visible ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
-  }
-  readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
+  readonly property var c: Cfg.o.launcher
+  readonly property bool inBar: bar.overBar           // the field sits where the island was
+  readonly property int fieldH: inBar ? bar.t : 60
+  readonly property int tile: c.size + 56
+  readonly property int inner: Math.max(560, c.columns * (c.size + 60))
+  readonly property bool listing: q.trim() !== "" && kind !== "emoji"
+  implicitWidth: inner + 32
+  implicitHeight: fieldH + 76 + (listing ? Math.max(!c.preview ? 120 : 250 + 40 * extras, Math.min(c.rows * tile, results.length * 58 + 8))
+    : kind === "emoji" ? Math.min(6, Math.max(2, Math.ceil(results.length / Math.floor(inner / 56)))) * 56 + 8 : Math.max(1, Math.min(c.rows, Math.ceil(shownApps.length / c.columns))) * tile)
+  readonly property int extras: Math.min(3, results[list.currentIndex]?.entry?.actions.length ?? 0)      // the chosen app's own shortcuts
+
+  // ---- groups ----
+  property string group: ""
+  readonly property var groups: [["", "All", []], ["games", "Games", ["Game"]], ["web", "Internet", ["Network"]], ["code", "Code", ["Development"]], ["media", "Media", ["AudioVideo", "Audio", "Video", "Graphics"]], ["office", "Office", ["Office"]], ["system", "System", ["System", "Settings", "Utility"]]]
+    .filter((g) => !g[0] || all.some((a) => a.categories.some((x) => g[2].includes(x))))
+  readonly property var shownApps: { const g = groups.find((x) => x[0] === group); return g && g[0] ? all.filter((a) => a.categories.some((x) => g[2].includes(x))) : all }
+  function start(a) { const u = Object.assign({}, used); u[a.id] = (u[a.id] ?? 0) + 1; Cfg.set("used", u); a.execute() }
+  function pinned(a) { return Cfg.o.dock.pinned.includes(a.id) }
+  function pin(a) { Cfg.set("dock.pinned", pinned(a) ? Cfg.o.dock.pinned.filter((x) => x !== a.id) : Cfg.o.dock.pinned.concat([a.id])) }
+
+  readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay).sort((a, b) => (used[b.id] ?? 0) - (used[a.id] ?? 0) || a.name.localeCompare(b.name))
+  readonly property var used: Cfg.o.used      // how often you opened each app
   property string q: ({ clipboard: ";", emoji: ":" })[bar.mode] ?? ""
   property var clips: []
   property var emoji: []
@@ -67,7 +76,7 @@ Item {
       const f = t.slice(1).trim(), none = (m) => [{ name: m, icon: "info", run: () => {} }]
       if (kind === "clipboard") {
         const hits = clips.filter((l) => l.toLowerCase().includes(f)).slice(0, 200)
-        return hits.length ? hits.map((l) => { const i = l.indexOf("\t"), id = l.slice(0, i), pic = l.includes("[[ binary data"); return { name: pic ? "Picture" : l.slice(i + 1).trim(), sub: pic ? l.slice(i + 1).replace(/[\[\]]/g, "").trim() : "", pic: pic && unpacked ? "file://" + pics + "/" + id : "", icon: pic ? "image" : "content_paste", drop: () => { Sys.sh("printf %s " + Sys.q(l) + " | cliphist delete"); clips = clips.filter((x) => x !== l) }, run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") } }) : none("Nothing copied yet")
+        return hits.length ? hits.map((l) => { const i = l.indexOf("\t"), id = l.slice(0, i), pic = l.includes("[[ binary data"); return { full: pic ? "" : l.slice(i + 1), name: pic ? "Picture" : l.slice(i + 1).trim(), sub: pic ? l.slice(i + 1).replace(/[\[\]]/g, "").trim() : "", pic: pic && unpacked ? "file://" + pics + "/" + id : "", icon: pic ? "image" : "content_paste", drop: () => { Sys.sh("printf %s " + Sys.q(l) + " | cliphist delete"); clips = clips.filter((x) => x !== l) }, run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") } }) : none("Nothing copied yet")
       }
       const hits = emoji.filter((e) => f.split(" ").every((w) => e.n.toLowerCase().includes(w))).slice(0, 300)
       return hits.length ? hits.map((e) => ({ name: e.n, emoji: e.c, run: () => Quickshell.clipboardText = e.c })) : none("No matches")
@@ -75,7 +84,7 @@ Item {
     const out = [], n = t && sum(t)
     if (n !== null && n !== "") out.push({ name: String(n), sub: "Copy the result", icon: "calculate", run: () => Quickshell.clipboardText = String(n) })
     const apps = t ? all.map((a) => ({ a: a, r: Math.min(rank(a.name, t), 3 + rank(a.genericName + " " + a.keywords.join(" "), t)) })).filter((x) => x.r < 6).sort((x, y) => x.r - y.r).map((x) => x.a) : all
-    for (const a of apps) out.push({ name: a.name, sub: a.genericName || a.comment, app: a.icon, run: () => a.execute() })
+    for (const a of apps) out.push({ name: a.name, sub: a.genericName || a.comment, app: a.icon, entry: a, run: () => start(a) })
     if (t.length > 1) {
       const go = (id) => Sys.sh("qs -c akari ipc call shell page " + id), all = t.split(/\s+/), hit = (s) => { s = s.toLowerCase(); return all.every((w) => s.includes(w)) }
       const wins = ToplevelManager.toplevels.values.filter((w) => hit(w.title + " " + w.appId)).slice(0, 5).map((w) => ({ name: w.title || w.appId, sub: "Open window", app: Sys.iconFor(w.appId), run: () => w.activate() }))
@@ -90,49 +99,179 @@ Item {
     return out
   }
   function run(r) { if (r) { bar.close(); r.run() } }
-  ColumnLayout {
-    anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; margins: root.wide ? 6 : 16 }
-    width: root.wide ? 600 : parent.width - 32
-    spacing: root.wide ? 24 : 12
-    Field {
-      Layout.fillWidth: !root.wide; Layout.alignment: Qt.AlignHCenter | Qt.AlignTop; Layout.preferredWidth: root.wide ? 468 : -1; implicitHeight: root.wide ? 52 : 56
-      icon: "search"; hint: "Apps, sums, > run, ; clipboard, : emoji, @ translate"
-      color: Theme.high; input.font.pixelSize: Theme.size + 1
-      Component.onCompleted: { text = root.q; input.forceActiveFocus() }
-      onEdited: (t) => { root.q = t; list.currentIndex = 0 }
-      input.Keys.onDownPressed: list.incrementCurrentIndex()
-      input.Keys.onUpPressed: list.decrementCurrentIndex()
-      input.Keys.onReturnPressed: root.run(root.results[list.currentIndex])
-      input.Keys.onEscapePressed: root.bar.close()
+  function mode(m) { field.text = kind === m ? "" : ({ clipboard: ";", emoji: ":", translate: "@" })[m]; q = field.text; list.currentIndex = 0; faces.currentIndex = 0; field.input.forceActiveFocus(); field.input.cursorPosition = field.text.length }
+  function go() {
+    if (listing) run(results[list.currentIndex])
+    else if (kind === "emoji") run(results[faces.currentIndex])
+    else { const a = shownApps[grid.currentIndex]; if (a) { bar.close(); start(a) } }
+  }
+
+  Field {
+    id: field
+    anchors { top: parent.top; left: parent.left; right: tools.left; leftMargin: root.inBar ? 8 : 16; rightMargin: 4; topMargin: root.inBar ? 0 : 14 }
+    implicitHeight: root.inBar ? root.fieldH : 48
+    icon: "search"; hint: "Search or type a sum"; color: "transparent"; border.width: 0
+    input.font.pixelSize: Theme.size + 2
+    Component.onCompleted: { text = root.q; input.forceActiveFocus() }
+    onEdited: (t) => { root.q = t; list.currentIndex = 0; faces.currentIndex = 0 }
+    readonly property var area: root.kind === "emoji" ? faces : grid
+    input.Keys.onDownPressed: root.listing ? list.incrementCurrentIndex() : area.moveCurrentIndexDown()
+    input.Keys.onUpPressed: root.listing ? list.decrementCurrentIndex() : area.moveCurrentIndexUp()
+    input.Keys.onLeftPressed: (e) => { if (root.listing) e.accepted = false; else area.moveCurrentIndexLeft() }
+    input.Keys.onRightPressed: (e) => { if (root.listing) e.accepted = false; else area.moveCurrentIndexRight() }
+    input.Keys.onTabPressed: { if (root.q) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; grid.currentIndex = 0 }
+    input.Keys.onReturnPressed: root.go()
+    input.Keys.onEscapePressed: { if (root.q) { text = ""; root.q = "" } else root.bar.close() }
+  }
+  Row {
+    id: tools
+    anchors { right: parent.right; rightMargin: 12; verticalCenter: field.verticalCenter }
+    spacing: 2
+    Repeater {
+      model: [["clipboard", "content_paste", "Clipboard"], ["emoji", "mood", "Emoji"], ["translate", "translate", "Translate"]]
+      Btn { required property var modelData; h: 36; flat: root.kind !== modelData[0]; on: root.kind === modelData[0]; icon: modelData[1]; Accessible.name: modelData[2]; onClicked: root.mode(modelData[0]) }
     }
+  }
+
+  // Groups, or what you're looking through.
+  Item {
+    id: strip
+    anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: root.fieldH + 6; leftMargin: 16; rightMargin: 16 }
+    height: 40
+    Row {
+      spacing: 6; visible: !root.q
+      Repeater {
+        model: root.groups
+        Rectangle {
+          id: chip
+          required property var modelData
+          readonly property bool here: root.group === modelData[0]
+          width: ct.implicitWidth + (here ? 36 : 28); height: 36; radius: here ? 12 : 18; color: here ? Theme.accent : cm.containsMouse ? Theme.high : Theme.card
+          Behavior on radius { Move { base: 300 } }
+          Behavior on width { Move { base: 300 } }
+          Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
+          Txt { id: ct; anchors.centerIn: parent; text: chip.modelData[1]; step: -1; weight: chip.here ? Font.Bold : Font.Medium; color: chip.here ? Theme.ink : Theme.fg }
+          MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.group = chip.modelData[0]; grid.currentIndex = 0; field.input.forceActiveFocus() } }
+        }
+      }
+    }
+    Txt { visible: !!root.q; anchors.verticalCenter: parent.verticalCenter; x: 6; step: -1; weight: Font.Bold; color: Theme.accent; text: ({ clipboard: "Copied earlier", emoji: "Emoji", translate: "Translate" })[root.kind] ?? (root.results.length === 1 ? "1 result" : root.results.length + " results") }
+  }
+
+  // Every app. The shape behind the chosen one glides from app to app.
+  GridView {
+    id: grid
+    visible: opacity > 0; opacity: root.q ? 0 : 1
+    Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
+    anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; topMargin: 8; bottomMargin: 6 }
+    clip: true; boundsBehavior: Flickable.StopAtBounds
+    cellWidth: Math.floor(width / root.c.columns); cellHeight: root.tile
+    model: root.shownApps
+    highlightMoveDuration: Theme.ms(260)
+    highlight: Item {
+      MShape { anchors.horizontalCenter: parent.horizontalCenter; y: 2; size: root.c.size + 26; color: Theme.primaryC; turn: grid.currentIndex * 40; Behavior on turn { Move { base: 500 } } }
+    }
+    delegate: Item {
+      id: app
+      required property var modelData
+      required property int index
+      readonly property bool here: GridView.isCurrentItem
+      width: grid.cellWidth; height: grid.cellHeight
+      AppIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 15; size: root.c.size; icon: app.modelData.icon; scale: am.pressed ? 0.88 : app.here ? 1.08 : 1; Behavior on scale { Move { base: 260 } } }
+      Txt { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4; bottomMargin: 6 } horizontalAlignment: Text.AlignHCenter; text: app.modelData.name; step: -2; weight: app.here ? Font.Bold : Font.Normal }
+      Icon { visible: root.pinned(app.modelData) && am.containsMouse; name: "keep"; on: true; size: 14; color: Theme.dim; anchors { right: parent.right; top: parent.top; margins: 10 } }
+      MouseArea {
+        id: am
+        anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor
+        onPositionChanged: grid.currentIndex = app.index
+        onClicked: (e) => { if (e.button === Qt.RightButton) { field.text = app.modelData.name; root.q = field.text; list.currentIndex = 0 } else { grid.currentIndex = app.index; root.go() } }
+      }
+    }
+  }
+
+  // Emoji.
+  GridView {
+    id: faces
+    visible: root.kind === "emoji"
+    anchors.fill: grid
+    clip: true; boundsBehavior: Flickable.StopAtBounds
+    cellWidth: Math.floor(width / Math.floor(width / 56)); cellHeight: 56
+    model: visible ? root.results : []
+    highlightMoveDuration: Theme.ms(200)
+    highlight: Item { MShape { anchors.centerIn: parent; size: 54; color: Theme.primaryC } }
+    delegate: Item {
+      id: face
+      required property var modelData
+      required property int index
+      width: faces.cellWidth; height: faces.cellHeight
+      Text { anchors.centerIn: parent; text: face.modelData.emoji ?? ""; font.pixelSize: 28 }
+      Txt { visible: !face.modelData.emoji; x: 8; anchors.verticalCenter: parent.verticalCenter; text: face.modelData.name; color: Theme.dim; width: faces.width - 16 }
+      MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: faces.currentIndex = face.index; onClicked: root.run(face.modelData) }
+    }
+  }
+
+  // Results, with the chosen one up close.
+  Item {
+    id: found
+    visible: root.listing
+    anchors.fill: grid
+    readonly property var r: root.results[list.currentIndex] ?? null
+    readonly property int side: root.c.preview ? 236 : 0
     ListView {
       id: list
-      Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: root.wide ? 8 : 0; Layout.topMargin: 0
-      visible: !root.wide || root.q !== ""
-      clip: true; model: root.results; spacing: 2
-      highlightMoveDuration: Theme.ms(180); highlightResizeDuration: 0
+      anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: parent.right; rightMargin: found.side ? found.side + 12 : 0 }
+      clip: true; model: root.listing ? root.results : []; spacing: 2; boundsBehavior: Flickable.StopAtBounds
+      highlightMoveDuration: Theme.ms(200); highlightResizeDuration: 0
       highlight: Rectangle { radius: 20; color: Theme.secondC }
       delegate: Item {
         id: row
         required property var modelData
         required property int index
-        width: list.width; height: 60
-        RowLayout {
-          anchors { fill: parent; leftMargin: 12; rightMargin: 16 }
-          spacing: 14
-          Text { visible: !!row.modelData.emoji; text: row.modelData.emoji ?? ""; font.pixelSize: 26; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignHCenter }
-          AppIcon { visible: !row.modelData.icon && !row.modelData.emoji; size: 34; icon: row.modelData.app ?? "" }
-          ClippingRectangle { visible: !!row.modelData.pic; implicitWidth: 84; implicitHeight: 50; radius: 10; color: Theme.high; Image { anchors.fill: parent; source: row.modelData.pic ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize.width: 168; asynchronous: true } }
-          Icon { visible: !!row.modelData.icon && !row.modelData.pic; name: row.modelData.icon ?? ""; size: 26; Layout.preferredWidth: 34; color: Theme.accent }
-          ColumnLayout {
-            spacing: 0; Layout.fillWidth: true
-            Txt { Layout.fillWidth: true; text: row.modelData.name; weight: Font.Medium }
-            Txt { Layout.fillWidth: true; visible: text; text: row.modelData.sub ?? ""; step: -3; color: Theme.dim }
-          }
+        width: list.width; height: 56
+        Item {
+          id: lead
+          x: 10; width: 38; height: 38; anchors.verticalCenter: parent.verticalCenter
+          AppIcon { visible: !row.modelData.icon; anchors.centerIn: parent; size: 34; icon: row.modelData.app ?? "" }
+          Icon { visible: !!row.modelData.icon; anchors.centerIn: parent; name: row.modelData.icon ?? ""; size: 24; color: Theme.accent }
         }
-        Ripple { area: rm; radius: 20; hover: 0 }
-        MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: list.currentIndex = row.index; onClicked: root.run(row.modelData) }
-        Btn { visible: !!row.modelData.drop && list.currentIndex === row.index; h: 36; flat: true; icon: "delete"; Accessible.name: "Forget this"; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } onClicked: row.modelData.drop() }
+        Column {
+          anchors { left: lead.right; right: parent.right; leftMargin: 12; rightMargin: 14; verticalCenter: parent.verticalCenter }
+          Txt { width: parent.width; text: row.modelData.name; weight: Font.Medium; maximumLineCount: 1 }
+          Txt { width: parent.width; visible: text; text: row.modelData.sub ?? ""; step: -3; color: Theme.dim }
+        }
+        MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: list.currentIndex = row.index; onClicked: root.run(row.modelData) }
+      }
+    }
+    Rectangle {
+      visible: found.side > 0 && !!found.r
+      anchors { right: parent.right; top: parent.top; bottom: parent.bottom; bottomMargin: 10 }
+      width: found.side; radius: 28; color: Theme.card; clip: true
+      ColumnLayout {
+        anchors { fill: parent; margins: 14 }
+        spacing: 6
+        Item {
+          visible: !found.r?.pic && !found.r?.full
+          Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 4; implicitWidth: 104; implicitHeight: 104
+          MShape { anchors.fill: parent; color: Theme.primaryC; turn: list.currentIndex * 40; Behavior on turn { Move { base: 500 } } }
+          AppIcon { visible: !found.r?.icon; anchors.centerIn: parent; size: 58; icon: found.r?.app ?? "" }
+          Icon { visible: !!found.r?.icon; anchors.centerIn: parent; name: found.r?.icon ?? ""; on: true; size: 48; color: Theme.primaryInk }
+        }
+        ClippingRectangle { visible: !!found.r?.pic; Layout.fillWidth: true; implicitHeight: 140; radius: 18; color: Theme.high; Image { anchors.fill: parent; source: found.r?.pic ?? ""; fillMode: Image.PreserveAspectFit; sourceSize.width: 480; asynchronous: true } }
+        Txt { visible: !found.r?.full; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: found.r?.name ?? ""; step: 2; weight: Font.Bold; wrapMode: Text.Wrap; maximumLineCount: root.kind === "translate" ? 5 : 2 }
+        Txt { visible: !!found.r?.full; Layout.fillWidth: true; Layout.fillHeight: true; verticalAlignment: Text.AlignTop; text: found.r?.full ?? ""; step: -1; wrapMode: Text.WrapAnywhere; maximumLineCount: 11 }
+        Txt { visible: !!text; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: found.r?.entry?.comment || found.r?.sub || ""; step: -2; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 2 }
+        // The app's own shortcuts, such as a new private window.
+        Repeater {
+          model: (found.r?.entry?.actions ?? []).slice(0, 3)
+          Btn { required property var modelData; Layout.fillWidth: true; h: 34; text: modelData.name; onClicked: { root.bar.close(); modelData.execute() } }
+        }
+        Item { Layout.fillHeight: true; visible: !found.r?.full }
+        RowLayout {
+          Layout.fillWidth: true; spacing: 6
+          Btn { Layout.fillWidth: true; h: 40; on: true; text: found.r?.entry ? "Open" : root.kind === "clipboard" || root.kind === "translate" ? "Copy" : "Go"; onClicked: root.run(found.r) }
+          Btn { visible: !!found.r?.entry; h: 40; readonly property bool held: !!found.r?.entry && root.pinned(found.r.entry); on: held; square: held; icon: "keep"; Accessible.name: "Keep in the dock"; onClicked: root.pin(found.r.entry) }
+          Btn { visible: !!found.r?.drop; h: 40; icon: "delete"; Accessible.name: "Forget this"; onClicked: found.r.drop() }
+        }
       }
     }
   }

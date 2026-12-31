@@ -42,7 +42,6 @@ PanelWindow {
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item) { if (panel === "tray" && trayItem === i) { close(); return } trayItem = i; open("tray", item) }
   function open(name, item) {
-    if (name === "overview" && !vertical) name = "launcher"      // it shows every workspace under the search
     let i = item ?? homes[name] ?? null
     if (i && !i.visible) i = null
     if (name === "launcher" && !vertical) i = null               // centred, like a search bar
@@ -78,6 +77,7 @@ PanelWindow {
   readonly property bool cells: c.join && (style === "live" || style === "split")       // each piece opens on its own
   readonly property bool merges: style === "island" || cells || (vertical && c.tall && !rim)
   // Room in the middle that doesn't run into the side pieces.
+  readonly property bool overBar: cells && !vertical && content.name === "launcher"      // the search takes the island's place
   readonly property real spare: cells && !vertical ? len - 2 * Math.max(stage.plan.bg[0][1], stage.plan.bg[2][1]) - 2 * m - 24 : len - 160
   readonly property bool flush: c.join && !merges && (flat || style === "floating")
   function close() { panel = ""; mode = ""; soft = false; box.shut() }
@@ -239,10 +239,9 @@ PanelWindow {
       readonly property bool attach: !side && win.merges
       readonly property bool tall: attach && win.vertical && !win.cells && win.style !== "island"
       readonly property bool high: win.cells && !win.vertical && content.name === "controls" && win.c.controls === "sidebar"      // the sidebar, grown out of a piece
-      readonly property bool bare: content.name === "launcher" && !win.merges && !win.flush      // the launcher draws its own cards
       readonly property real w: Math.min(content.implicitWidth, win.width - 16)
       readonly property real h: Math.min(content.implicitHeight, win.height - 32 - lead)
-      readonly property real lead: attach ? win.t : 0      // room for the bar itself
+      readonly property real lead: attach && !win.overBar ? win.t : 0      // room for the bar itself
       function place() {
         if (side) {
           const g = win.flush ? 0 : 8, top = win.edge === "top" ? win.m + win.t + g : g + win.rim, low = win.edge === "bottom" ? win.m + win.t + g : g + win.rim
@@ -285,8 +284,8 @@ PanelWindow {
       onHChanged: if (win.panel) place()
       onLeadChanged: if (win.panel) place()
       onHomeChanged: if (win.panel && attach) place()
-      color: bare ? "transparent" : Theme.bg
-      border.width: Cfg.o.look.border && !attach && !bare && !win.flush ? 1 : 0; border.color: Theme.faint
+      color: Theme.bg
+      border.width: Cfg.o.look.border && !attach && !win.flush ? 1 : 0; border.color: Theme.faint
       clip: true
       opacity: win.panel ? 1 : 0
       visible: opacity > 0
@@ -315,7 +314,7 @@ PanelWindow {
       id: mods
       property int i
       property var names: []
-      readonly property bool gone: i !== 1 && win.shrunk
+      readonly property bool gone: (i !== 1 && win.shrunk) || (i === 1 && win.overBar && win.panel === "launcher")
       readonly property real len: names.length ? (win.vertical ? grid.implicitHeight : grid.implicitWidth) + (any ? pad * 2 : 0) : 0
       readonly property bool any: (win.vertical ? grid.implicitHeight : grid.implicitWidth) > 0
       readonly property int pad: win.style === "island" && i === 1 && Cfg.o.bar.start.concat(Cfg.o.bar.end).length ? 2 : 6

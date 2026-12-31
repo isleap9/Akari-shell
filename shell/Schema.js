@@ -205,6 +205,13 @@ var PAGES = [
       pk("idle.lock", "Lock after", 15, [[0, "Never"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"], [30, "30 minutes"], [60, "1 hour"]]),
       pk("idle.screen", "Turn off screens after", 20, [[0, "Never"], [5, "5 minutes"], [10, "10 minutes"], [20, "20 minutes"], [30, "30 minutes"], [60, "1 hour"]]),
       pk("idle.sleep", "Sleep after", 0, [[0, "Never"], [30, "30 minutes"], [60, "1 hour"], [120, "2 hours"]]) ] } ] },
+  { id: "launcher", icon: "grid_view", n: "App launcher", groups: [
+    { n: "Apps", rows: [
+      rg("launcher.columns", "Columns", 6, 4, 9),
+      rg("launcher.rows", "Rows", 4, 2, 7),
+      rg("launcher.size", "Icon size", 48, 32, 80, " px", "", { step: 4 }) ] },
+    { n: "Results", rows: [
+      sw("launcher.preview", "Show the chosen result up close", true, "With the app's own shortcuts, or the whole text you copied") ] } ] },
   { id: "apps", icon: "apps", n: "Default apps", groups: [
     { n: "Open with", rows: [
       pk("apps.browser", "Browser", "", "browsers"),
@@ -249,7 +256,7 @@ var PAGES = [
 var EXTRA = {
   "bar.style": "live", "bar.edge": "top",
   "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["stats", "weather", "updates", "shelf", "tray", "status"],
-  "look.preset": "live", "look.live": false, "days": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "look.preset": "live", "look.live": false, "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
