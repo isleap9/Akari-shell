@@ -32,7 +32,7 @@ J
         [ "$user" = VSCodium ] && [ "$cmd" != codium ] && continue
         [ "$user" = "Code - OSS" ] && [ "$cmd" != code ] && continue
         user=$conf/$user/User/settings.json; mkdir -p "${user%/*}"
-        if [ ! -s "$user" ]; then printf '{\n  "workbench.colorTheme": "Akari"\n}\n' > "$user"
+        if [ -z "$(tr -d '{}[:space:]' 2> /dev/null < "$user")" ]; then printf '{\n  "workbench.colorTheme": "Akari"\n}\n' > "$user"
         elif ! grep -q '"workbench.colorTheme"' "$user" && head -n 1 "$user" | grep -q '^[[:space:]]*{'; then
           cp "$user" "$user.akari-backup"; sed -i '1s/{/{\n  "workbench.colorTheme": "Akari",/' "$user"
         fi
