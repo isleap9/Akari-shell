@@ -22,7 +22,7 @@ var PAGES = [
   { id: "looks", up: "style", icon: "style", n: "Saved looks", s: "Keep, share and switch whole looks", body: [
     { hero: "looks", finds: [["Save the look you have now", "Shape, colours, fonts, widgets and windows"], ["Open the looks folder", "To share or add looks"]] } ] },
   { id: "desktop", up: "style", icon: "widgets", n: "Desktop widgets", s: "Clock, weather and more on the wallpaper", body: [
-    { hero: "desktop", finds: [["Arrange widgets", "Or right click the wallpaper"], ["Add a widget", "Clock, weather, music, system, calendar, to do, notes, visualiser, lyrics, picture"]] }, { from: "desktop", g: "Widgets" }, { from: "desktop", g: "Clock" } ] },
+    { hero: "desktop", finds: [["Arrange widgets", "Or right click the wallpaper"], ["Add a widget", "Clock, weather, music, system, calendar, to do, notes, visualiser with lyrics, picture"]] }, { from: "desktop", g: "Widgets" }, { from: "desktop", g: "Clock" } ] },
 
   { id: "network", cat: "connectivity", icon: "wifi", n: "Network", s: "Wi-Fi, ethernet", body: [
     { hero: "network", finds: [["Wi-Fi", "Turn it on, join and forget networks"], ["Wired", "Ethernet"], ["Advanced connections", "VPN, fixed addresses and more"]] } ] },

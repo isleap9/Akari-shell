@@ -16,8 +16,20 @@ PanelWindow {
   readonly property string shown: Walls.still       // the picture, or a frame of the video
   property Item front: a
   onShownChanged: swap()
-  Component.onCompleted: swap()
+  Component.onCompleted: { swap(); Qt.callLater(tidyDesk) }
   function swap() { const back = front === a ? b : a; back.src = shown ? "file://" + shown : ""; if (!shown) front = back }
+  // The visualiser and lyrics are one widget now: fold any old separate Lyrics item into the visualiser.
+  function tidyDesk() {
+    if (!Cfg.ready) return
+    const items = Desk.items
+    const at = items.findIndex((i) => i.t === "lyrics")
+    if (at < 0) return
+    const hasWave = items.some((i) => i.t === "wave")
+    const next = items.filter((i) => i.t !== "lyrics")
+    if (!hasWave) next.push(Object.assign({}, items[at], { t: "wave" }))
+    Cfg.set("desk.items", next)
+  }
+  Connections { target: Cfg; function onChanged(k) { if (k === "" || k === "desk.items") Qt.callLater(win.tidyDesk) } }
   component Pic: Item {
     id: pic
     property string src
@@ -57,7 +69,7 @@ PanelWindow {
 
   // ---- visualiser ----
   // Like Caelestia, it is part of the wallpaper, not a box in the widget grid: full screen, under the frame.
-  readonly property var visItem: Desk.items.find((i) => i.t === "wave") ?? null
+  readonly property var visItem: Desk.items.find((i) => i.t === "wave") ?? Desk.items.find((i) => i.t === "lyrics") ?? null
   DeskVis {
     anchors.fill: parent
     z: 1
@@ -96,7 +108,7 @@ PanelWindow {
         for (let i = 0, k = 0; i <= height; i += step, k++) row(i, k % 4 === 0 ? strong : weak)
       }
     }
-    Repeater { model: ScriptModel { values: desk.on ? Desk.items : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData; backdrop: win.front } }
+    Repeater { model: ScriptModel { values: desk.on ? Desk.items.filter((i) => i.t !== "lyrics") : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData; backdrop: win.front } }
   }
   MouseArea { anchors.fill: parent; z: 1; acceptedButtons: Qt.RightButton; onClicked: if (desk.on) Desk.edit = !Desk.edit }
   Rectangle {

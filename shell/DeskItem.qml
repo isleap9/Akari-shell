@@ -9,7 +9,7 @@ Item {
   required property var d
   property Item backdrop: null
   readonly property bool edit: Desk.edit
-  readonly property var parts: ({ clock, weather, media, system, calendar, todo, notes, wave, lyrics, photo })
+  readonly property var parts: ({ clock, weather, media, system, calendar, todo, notes, wave, photo })
   property real sizeNow: d.s
   readonly property real viewScale: d.t === "wave" ? 1 : sizeNow
   width: Math.round((ld.item?.implicitWidth ?? 0) * viewScale); height: Math.round((ld.item?.implicitHeight ?? 0) * viewScale)
@@ -244,52 +244,6 @@ Item {
             Say { text: "Visualiser"; pt: 14; weight: Font.Medium }
             Say { text: "Full width, bars at " + Math.round(root.sizeNow / 2.8 * 100) + "% height"; pt: 11; color: Theme.dim }
           }
-        }
-      }
-    }
-  }
-
-  // Caelestia's synced lyrics, in the same list style as the media tab.
-  Component {
-    id: lyrics
-    Item {
-      id: ly
-      readonly property bool live: Media.player?.isPlaying ?? false
-      Component.onCompleted: Lyrics.wants++
-      Component.onDestruction: Lyrics.wants--
-      Timer { running: ly.live && Lyrics.lines.length > 0; interval: 250; repeat: true; onTriggered: Media.player.positionChanged() }
-      implicitWidth: 520; implicitHeight: 220
-      Say { visible: Lyrics.lines.length === 0 && Desk.edit; anchors.centerIn: parent; text: "Lyrics show up here"; pt: 14; color: Theme.line }
-      ListView {
-        id: verse
-        anchors.fill: parent
-        clip: true; spacing: 8; model: Lyrics.lines
-        function follow() {
-          if (moving || Lyrics.at < 0 || Lyrics.lines.length === 0) return
-          glide.stop()
-          const was = contentY
-          positionViewAtIndex(Lyrics.at, ListView.Center)
-          glide.to = contentY
-          contentY = was
-          glide.start()
-        }
-        onCountChanged: Qt.callLater(follow)
-        NumberAnimation { id: glide; target: verse; property: "contentY"; duration: Theme.ms(600); easing.type: Easing.OutCubic }
-        Connections { target: Lyrics; function onAtChanged() { verse.follow() } }
-        delegate: Say {
-          id: line
-          required property var modelData
-          required property int index
-          readonly property bool here: index === Lyrics.at
-          readonly property real at: y - verse.contentY + height / 2
-          width: ListView.view.width; text: modelData.s || ". . ."; wrapMode: Text.Wrap; pt: 14
-          color: here ? Theme.accent : lh.hovered ? Theme.fg : Theme.line
-          opacity: Math.max(0, Math.min(1, Math.min(at, verse.height - at) / 30))
-          layer.enabled: here
-          layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Theme.accent; shadowOpacity: 0.5; shadowBlur: 0.6; blur: 0.4 }
-          Behavior on color { ColorAnimation { duration: Theme.ms(300) } }
-          HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }
-          TapHandler { enabled: Media.player?.canSeek ?? false; onTapped: Media.player.position = line.modelData.t }
         }
       }
     }

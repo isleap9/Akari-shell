@@ -8,7 +8,7 @@ Singleton {
   property bool edit: false
   property real wavePreview: 0       // live height scale while the visualiser is being resized
   readonly property var kinds: [["clock", "Clock", "schedule"], ["weather", "Weather", "partly_cloudy_day"], ["media", "Music", "music_note"], ["system", "System", "speed"],
-    ["calendar", "Calendar", "calendar_month"], ["todo", "To do", "task_alt"], ["notes", "Notes", "edit_note"], ["wave", "Visualiser", "graphic_eq"], ["lyrics", "Lyrics", "lyrics"], ["photo", "Picture", "image"]]
+    ["calendar", "Calendar", "calendar_month"], ["todo", "To do", "task_alt"], ["notes", "Notes", "edit_note"], ["wave", "Visualiser", "graphic_eq"], ["photo", "Picture", "image"]]
   readonly property var items: Cfg.o.desk.items
   function put(id, d) { Cfg.set("desk.items", items.map((i) => i.id === id ? Object.assign({}, i, d) : i)) }
   function add(t) { Cfg.set("desk.items", items.concat([{ id: Date.now(), t: t, x: 0.5, y: 0.5, s: t === "wave" ? 2.8 : 1 }])) }
