@@ -1,22 +1,46 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
-// Settings > Wallpapers: every picture and video in the folder.
+// Settings > Wallpapers: every picture and video in the folder, or a search on Wallhaven.
 ColumnLayout {
   id: root
+  property string mode: "local"       // local grid or Wallhaven search
+  readonly property bool haven: mode === "wallhaven"
   spacing: 8
   Component.onCompleted: Walls.scan()
+  function openHaven() {
+    if (root.haven) return
+    root.mode = "wallhaven"
+    havenView.open()
+  }
   RowLayout {
-    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 12; spacing: 8
+    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 4; spacing: 8
+    SetTap {
+      tone: "tonal"; toggle: true; on: !root.haven
+      icon: "photo_library"; text: "Library"
+      Accessible.name: "Wallpapers in your folder"
+      onClicked: root.mode = "local"
+    }
+    SetTap {
+      tone: "tonal"; toggle: true; on: root.haven
+      icon: "search"; text: "Wallhaven"
+      Accessible.name: "Search Wallhaven"
+      onClicked: root.openHaven()
+    }
+  }
+  RowLayout {
+    visible: !root.haven
+    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 8; spacing: 8
     SetWide { icon: "photo_library"; text: "Open folder"; onClicked: Sys.sh("xdg-open " + Sys.q(Walls.dir)) }
     SetWide { icon: "shuffle"; text: "Random"; enabled: Walls.files.length > 1; onClicked: { const o = Walls.files.filter((f) => f !== Cfg.o.wall.path); Cfg.set("wall.path", o[Math.floor(Math.random() * o.length)]) } }
   }
-  SetEmpty { visible: !Walls.files.length; first: true; last: true; icon: "hide_image"; text: "No pictures in " + Cfg.o.wall.dir + " yet" }
+  SetEmpty { visible: !root.haven && !Walls.files.length; first: true; last: true; icon: "hide_image"; text: "No pictures in " + Cfg.o.wall.dir + " yet" }
+  SetWallhaven { id: havenView; visible: root.haven; Layout.fillWidth: true }
   GridView {
     id: gv
     readonly property int across: width > 560 ? 4 : 3
     Layout.fillWidth: true; Layout.leftMargin: -8; Layout.rightMargin: -8; Layout.preferredHeight: Math.min(4, Math.ceil(count / across)) * cellHeight
-    visible: count > 0; clip: true; model: Walls.files; boundsBehavior: Flickable.StopAtBounds
+    visible: !root.haven && count > 0; clip: true; model: Walls.files; boundsBehavior: Flickable.StopAtBounds
     cellWidth: Math.floor(width / across); cellHeight: cellWidth + 20
     activeFocusOnTab: true
     Accessible.role: Accessible.List; Accessible.name: "Wallpapers"

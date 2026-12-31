@@ -14,7 +14,7 @@ var PAGES = [
     { links: ["fonts", "looks", "desktop"] },
     { from: "appearance", g: "Surfaces" }, { from: "appearance", g: "Icons" }, { from: "appearance", g: "Motion" } ] },
   { id: "wallpapers", up: "style", icon: "wallpaper", n: "Wallpapers", s: "Pictures, videos, how they change", body: [
-    { hero: "wallpaper", finds: [["Choose a wallpaper", "Pictures and videos from your folder"], ["Random wallpaper", ""]] }, { from: "wallpaper", g: "Wallpaper", n: "Behaviour" } ] },
+    { hero: "wallpaper", finds: [["Choose a wallpaper", "Pictures and videos from your folder"], ["Random wallpaper", ""], ["Search Wallhaven", "Find wallpapers on wallhaven.cc and save them to your folder"], ["Wallhaven filters", "Categories, purity, resolution, colour and sorting"]] }, { from: "wallpaper", g: "Wallpaper", n: "Behaviour" } ] },
   { id: "colours", up: "style", icon: "colors", n: "Colours", s: "Theme, light or dark, your accent", body: [
     { hero: "themes", finds: [["Theme", "E-Ink, Mocha, Tokyo, Gruvbox, Rosé, Carbon, Latte, accent or from the wallpaper"]] }, { from: "appearance", g: "Colour" } ] },
   { id: "fonts", up: "style", icon: "text_fields", n: "Fonts", s: "Families, sizes, smoothing", body: [
