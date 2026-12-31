@@ -9,9 +9,10 @@ Item {
   id: root
   required property var bar
   readonly property var files: Walls.files
-  // Only the cards around the current place are built; 283 files made the carousel heavy.
-  readonly property int firstCard: files.length ? Math.max(0, Math.floor(pos) - 2) : 0
-  readonly property int lastCard: files.length ? Math.min(files.length - 1, Math.ceil(pos) + 2) : -1
+  // Only the cards around the current place exist. Each keeps its picture while the row moves: a step gives
+  // one card at the far end the next picture, out of sight, and the others stay as they are.
+  readonly property int cards: 7
+  readonly property int firstCard: Math.round(pos) - 3
   readonly property real maxW: Math.max(320, bar.width - bar.inset("left") - bar.inset("right") - 48)
   readonly property real maxH: Math.max(280, bar.height - bar.inset("top") - bar.inset("bottom") - 48)
   implicitWidth: Math.min(1160, maxW)
@@ -78,7 +79,7 @@ Item {
   }
   // Only once it rests: each preview reads a whole picture and recolours the shell.
   function preview() { rest.restart() }
-  Timer { id: rest; interval: 160; onTriggered: root.previewAt(root.index) }
+  Timer { id: rest; interval: 400; onTriggered: root.previewAt(root.index) }
   function snapTo() {
     if (pos === index) return
     snap.to = index
@@ -342,15 +343,15 @@ Item {
     }
 
     Repeater {
-      model: Math.max(0, root.lastCard - root.firstCard + 1)
+      model: root.cards
       Item {
         id: card
         required property int index
-        readonly property int at: root.firstCard + index
+        readonly property int at: root.firstCard + ((index - root.firstCard) % root.cards + root.cards) % root.cards
         readonly property string path: root.files[at] ?? ""
         readonly property real offset: at - root.pos
         readonly property real dist: Math.abs(offset)
-        readonly property bool near: dist < 2 && !root.haven
+        readonly property bool near: dist < 2 && !root.haven && !!path
         readonly property bool here: at === root.index && !root.haven
         readonly property bool hovered: cardMa.containsMouse
         width: root.cardW; height: root.cardH + 30
@@ -371,11 +372,11 @@ Item {
           Loader {
             id: thumb
             anchors.fill: parent
-            active: card.near
+            active: !!card.path
             sourceComponent: thumbComp
             onLoaded: {
               item.path = Qt.binding(() => card.path)
-              item.active = Qt.binding(() => card.near)
+              item.active = true      // also the ones just out of sight, so they are ready when they come in
               item.wantW = Qt.binding(() => root.cardW)
             }
           }
@@ -660,7 +661,7 @@ Item {
       property bool ready: false
 
       function ensure() {
-        if (active && path && video && !ready && !grab.running) grab.running = true
+        if (active && Walls.isVideo(path) && !ready && !grab.running) { grab.of = path; grab.running = true }
       }
       onActiveChanged: ensure()
       onPathChanged: { ready = false; ensure() }
@@ -668,8 +669,9 @@ Item {
 
       Process {
         id: grab
-        command: ["sh", "-c", "[ -s \"$2\" ] || { mkdir -p \"$(dirname \"$2\")\"; t=\"$2.$$.tmp\"; ffmpeg -v error -y -ss 1 -i \"$1\" -frames:v 1 -vf scale=960:-2 -q:v 3 \"$t\" && mv -f \"$t\" \"$2\" || rm -f \"$t\"; }", "sh", th.path, th.video ? Walls.thumb(th.path) : ""]
-        onExited: th.ready = true
+        property string of: ""      // the card may have got another video meanwhile
+        command: ["sh", "-c", "[ -s \"$2\" ] || { mkdir -p \"$(dirname \"$2\")\"; t=\"$2.$$.tmp\"; ffmpeg -v error -y -ss 1 -i \"$1\" -frames:v 1 -vf scale=960:-2 -q:v 3 -f mjpeg \"$t\" && mv -f \"$t\" \"$2\" || rm -f \"$t\"; }", "sh", of, Walls.thumb(of)]
+        onExited: { if (of === th.path) th.ready = true; else Qt.callLater(th.ensure) }
       }
       Image {
         id: pic

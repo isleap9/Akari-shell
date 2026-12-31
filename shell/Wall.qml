@@ -17,7 +17,10 @@ PanelWindow {
   property Item front: a
   onShownChanged: swap()
   Component.onCompleted: { swap(); Qt.callLater(tidyDesk) }
+  // A picture still fading in shows the old one underneath, so the next has to wait for it. Otherwise the background flashes through.
+  property bool late: false
   function swap() {
+    if (front.moving) { late = true; return }
     const back = front === a ? b : a, src = shown ? "file://" + shown : ""
     if (src && front.src === src) { back.src = ""; return }      // back to what is on screen before the other one had loaded
     const same = back.src === src
@@ -41,6 +44,7 @@ PanelWindow {
     id: pic
     property string src
     property real t: 1
+    readonly property alias moving: grow.running
     anchors.fill: parent
     z: win.front === this ? 1 : 0
     readonly property string kind: Cfg.o.wall.anim
@@ -62,7 +66,7 @@ PanelWindow {
       anchors.fill: parent; layer.enabled: true; visible: false
       Rectangle { anchors.centerIn: parent; width: pic.t * Math.hypot(pic.width, pic.height); height: width; radius: width / 2 }
     }
-    NumberAnimation { id: grow; target: pic; property: "t"; from: 0; to: 1; duration: Theme.ms(900); easing.type: Easing.InOutCubic }
+    NumberAnimation { id: grow; target: pic; property: "t"; from: 0; to: 1; duration: Theme.ms(900); easing.type: Easing.InOutCubic; onFinished: if (win.late) { win.late = false; Qt.callLater(win.swap) } }
   }
   Pic { id: a }
   Pic { id: b }
