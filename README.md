@@ -32,7 +32,7 @@ cd akari-shell
 
 The installer asks before it installs packages, downloads the fonts, links `shell/` to `~/.config/quickshell/akari`, backs up any `hyprland.lua` you already have, and sets up SDDM. Then put some pictures in `~/Pictures/Wallpapers` and restart.
 
-It can also turn on `multilib` and install the apps that the default shortcuts and dock open (Chrome, VS Code, Discord, Spotify, Dolphin, Firefox and Steam), and the open NVIDIA driver if your card has none. It lists what is missing and asks first. Some of the apps come from the AUR, so it installs `yay` if you don't have it.
+It can also turn on `multilib` and install the apps that the default shortcuts and dock open (Chrome, VS Code, Discord, Spotify, Dolphin and Firefox), Steam with what games need (Wine, GameMode, MangoHud, Gamescope and 32-bit libraries), and the open NVIDIA driver if your card has none. It lists what is missing and asks about each group first. Some of the apps come from the AUR, so it installs `yay` if you don't have it.
 
 To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again if the login screen changed.
 

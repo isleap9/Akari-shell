@@ -31,7 +31,7 @@ else
   echo "pacman isn't here, so install these yourself: ${want[*]}"
 fi
 
-# --- apps and driver --- (optional: what the default shortcuts and dock open, and NVIDIA)
+# --- apps, gaming and driver --- (optional: what the default shortcuts and dock open, Steam, and NVIDIA)
 get=()
 offer() {   # offer "Name" package...: asks only about what is missing
   local name="$1" miss yes; shift
@@ -59,16 +59,19 @@ driver() {
 }
 if command -v pacman >/dev/null; then
   if ! multilib && grep -q '^#\[multilib\]' /etc/pacman.conf; then
-    read -rp "Turn on the multilib repository? Steam needs it. [y/N] " yes || yes=n
+    read -rp "Turn on the multilib repository? Steam and games need it. [y/N] " yes || yes=n
     if [[ "$yes" == [yY]* ]]; then
       sudo cp /etc/pacman.conf "/etc/pacman.conf.bak-$stamp"
       sudo sed -i '/^#\[multilib\]/,/^#Include/s/^#//' /etc/pacman.conf
       echo "Kept the old file as /etc/pacman.conf.bak-$stamp"
     fi
   fi
-  apps=(google-chrome visual-studio-code-bin discord spotify dolphin firefox)
-  if multilib; then apps+=(steam); else echo "Steam is left out, because multilib is off."; fi
-  offer "Apps" "${apps[@]}"
+  offer "Apps" google-chrome visual-studio-code-bin discord spotify dolphin firefox
+  # Steam, Wine for other Windows games, the 32-bit Vulkan and sound libraries, an overlay, and fonts games expect.
+  games=(steam gamemode lib32-gamemode mangohud lib32-mangohud gamescope wine winetricks protontricks umu-launcher
+    vulkan-icd-loader lib32-vulkan-icd-loader vulkan-tools lib32-pipewire lib32-libpulse lib32-alsa-plugins
+    ttf-liberation wqy-zenhei)
+  if multilib; then offer "Gaming" "${games[@]}"; else echo "Steam and gaming are left out, because multilib is off."; fi
   if has_nvidia && [ -n "$(pacman -T NVIDIA-MODULE || true)" ]; then   # a driver that is already there stays
     mapfile -t drv < <(driver)
     offer "NVIDIA driver" "${drv[@]}"
