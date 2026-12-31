@@ -116,12 +116,14 @@ var PAGES = [
       pk("desk.screens", "Show on", "main", SCREENS),
       tx("desk.photo", "Picture", "", "The file the Picture widget shows") ] },
     { n: "Clock", rows: [
-      pk("desk.style", "Style", "cookie", [["cookie", "Hands"], ["digital", "Digits"]]),
-      rg("desk.size", "Size", 230, 100, 600, " px", "", { step: 10 }),
-      sw("desk.marks", "Hour marks", true),
-      sw("desk.date", "Date", true),
-      sw("desk.seconds", "Seconds", false),
-      sw("desk.weather", "Weather", true) ] } ] },
+      rg("desk.scale", "Scale", 1, 0.5, 3, "×", "Size of the clock on the wallpaper", { step: 0.05 }),
+      sw("desk.bg", "Background", false, "Put a card behind it"),
+      sw("desk.blur", "Blur the wallpaper", true, "Behind the card", { when: "desk.bg" }),
+      rg("desk.opacity", "Background opacity", 70, 0, 100, "%", "", { when: "desk.bg" }),
+      sw("desk.invert", "Invert colours", false, "Use the container palette instead"),
+      sw("desk.shadow", "Shadow", true),
+      rg("desk.shadowBlur", "Shadow blur", 0.4, 0, 1, "", "", { step: 0.05, when: "desk.shadow" }),
+      rg("desk.shadowOpacity", "Shadow opacity", 70, 0, 100, "%", "", { when: "desk.shadow" }) ] } ] },
   { id: "lock", icon: "lock", n: "Lock screen", groups: [
     { n: "Lock screen", rows: [
       pk("lock.app", "Lock with", "shell", [["shell", "This shell"], ["hyprlock", "Hyprlock"]]),

@@ -13,6 +13,4 @@ Singleton {
   function add(t) { Cfg.set("desk.items", items.concat([{ id: Date.now(), t: t, x: 0.5, y: 0.5, s: 1 }])) }
   function drop(id) { Cfg.set("desk.items", items.filter((i) => i.id !== id)) }
   function has(t) { return Cfg.ready && Cfg.o.desk.on && items.some((i) => i.t === t) }
-  // Rough load for the System widget, measured only while one is on the desktop.
-  Binding { target: Sys; property: "watch"; value: root.has("system") }
 }

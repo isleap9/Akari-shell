@@ -1,64 +1,109 @@
 import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 
-// The clock on the wallpaper: a Material cookie with hands, or big digits.
+// The clock on the wallpaper, like Caelestia's desktop clock: hours and minutes, a bar, then the date.
 Item {
   id: root
   readonly property var c: Cfg.o.desk
-  readonly property int s: c.size
+  readonly property real s: c.scale ?? 1
+  property Item wallpaper: null
+  property real itemScale: 1
+  property rect wallRect: Qt.rect(0, 0, 0, 0)
+  readonly property bool bg: c.bg
+  readonly property bool blur: bg && c.blur && wallpaper !== null
+  readonly property bool shadow: c.shadow
+  readonly property bool light: Theme.dark ? !!c.invert : !c.invert
+  readonly property color primary: light ? Theme.primaryC : Theme.accent
+  readonly property color secondary: light ? Theme.secondC : Theme.second
+  readonly property color tertiary: light ? Theme.thirdC : Theme.third
+  readonly property bool twelve: Cfg.o.bar.clock.includes("AP")
+  SystemClock { id: clock; precision: SystemClock.Minutes }
+  readonly property string hour: Qt.formatDateTime(clock.date, twelve ? "hh" : "HH")
+  readonly property string minute: Qt.formatDateTime(clock.date, "mm")
+  readonly property string ampm: Qt.formatDateTime(clock.date, "AP")
+  implicitWidth: layout.implicitWidth + 64 * s
+  implicitHeight: layout.implicitHeight + 32 * s
   visible: c.on
-  readonly property bool sky: c.weather && Weather.ok
-  implicitWidth: Math.max(c.style === "cookie" ? s : digits.implicitWidth, sky ? chip.width : 0)
-  implicitHeight: (c.style === "cookie" ? s : digits.implicitHeight) + (sky ? chip.height + 14 : 0)
-  Rectangle {
-    id: chip
-    visible: root.sky; anchors { bottom: parent.bottom; horizontalCenter: root.c.style === "cookie" ? parent.horizontalCenter : undefined }
-    width: sk.implicitWidth + 32; height: 44; radius: 22; color: Theme.secondC
-    Row {
-      id: sk
-      anchors.centerIn: parent; spacing: 8
-      Icon { name: Weather.icon; on: true; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-      Txt { text: root.sky ? Weather.now.t + "°" : ""; step: 2; weight: Font.Bold; color: Theme.secondInk; anchors.verticalCenter: parent.verticalCenter }
-      Txt { text: Weather.text; step: -1; color: Theme.secondInk; anchors.verticalCenter: parent.verticalCenter }
-    }
-  }
-  SystemClock { id: t; enabled: root.c.on; precision: root.c.seconds && root.c.style === "cookie" ? SystemClock.Seconds : SystemClock.Minutes }
 
-  component Hand: Item {
-    property real angle; property real reach; property real thick; property color tone
-    anchors.fill: parent; rotation: angle
-    Behavior on rotation { RotationAnimation { direction: RotationAnimation.Clockwise; duration: Theme.ms(400); easing.type: Easing.OutBack } }
-    Rectangle { x: (parent.width - width) / 2; y: parent.height / 2 - height + width / 2; width: root.s * thick; height: root.s * reach; radius: width / 2; color: tone }
+  onXChanged: measure()
+  onYChanged: measure()
+  onWidthChanged: measure()
+  onHeightChanged: measure()
+  onWallpaperChanged: measure()
+  onItemScaleChanged: measure()
+  function measure() {
+    if (!wallpaper) { wallRect = Qt.rect(0, 0, 0, 0); return }
+    const a = root.mapToItem(wallpaper, 0, 0), b = root.mapToItem(wallpaper, root.width, root.height)
+    wallRect = Qt.rect(a.x, a.y, b.x - a.x, b.y - a.y)
   }
+  Component.onCompleted: Qt.callLater(measure)
+
   Item {
-    visible: root.c.style === "cookie"
-    width: root.s; height: root.s; anchors.horizontalCenter: parent.horizontalCenter
-    MShape { anchors.fill: parent; color: Theme.secondC }
-    Repeater {
-      model: root.c.marks ? 12 : 0
-      Item {
-        required property int index
-        anchors.fill: parent; rotation: index * 30
-        Rectangle { x: (parent.width - width) / 2; y: root.s * 0.1; width: index % 3 ? root.s * 0.022 : root.s * 0.03; height: index % 3 ? width : root.s * 0.07; radius: width / 2; color: Theme.secondInk; opacity: index % 3 ? 0.45 : 0.8 }
+    id: box
+    anchors.fill: parent
+    layer.enabled: root.shadow
+    layer.effect: MultiEffect {
+      shadowEnabled: true
+      shadowColor: "black"
+      shadowOpacity: Math.max(0, Math.min(1, Cfg.o.desk.shadowOpacity / 100))
+      shadowBlur: Math.max(0, Math.min(1, Cfg.o.desk.shadowBlur))
+    }
+
+    Loader {
+      anchors.fill: parent
+      active: root.blur
+      sourceComponent: MultiEffect {
+        source: ShaderEffectSource { sourceItem: root.wallpaper; sourceRect: root.wallRect; live: true }
+        maskSource: plate
+        maskEnabled: true
+        blurEnabled: true
+        blur: 1
+        blurMax: 64
+        autoPaddingEnabled: false
       }
     }
-    Hand { angle: t.hours % 12 * 30 + t.minutes / 2; reach: 0.27; thick: 0.09; tone: Theme.accent }
-    Hand { angle: t.minutes * 6; reach: 0.38; thick: 0.09; tone: Theme.third }
-    Item {
-      visible: root.c.seconds; anchors.fill: parent; rotation: t.seconds * 6
-      Rectangle { x: (parent.width - width) / 2; y: root.s * 0.13; width: root.s * 0.06; height: width; radius: width / 2; color: Theme.primaryInk }
+
+    Rectangle {
+      id: plate
+      visible: root.bg
+      anchors.fill: parent
+      radius: 28 * root.s
+      opacity: Cfg.o.desk.opacity / 100
+      color: Theme.surface
+      layer.enabled: root.blur
     }
-    Rectangle { anchors.centerIn: parent; width: root.s * 0.035; height: width; radius: width / 2; color: Theme.secondC }
-    MShape {
-      visible: root.c.date; size: root.s * 0.27; kind: "burst"; color: Theme.primaryC
-      anchors { right: parent.right; bottom: parent.bottom; margins: root.s * 0.02 }
-      Txt { anchors.centerIn: parent; text: t.date.getDate(); font.pixelSize: root.s * 0.12; weight: Font.Bold; color: Theme.primaryInk }
+
+    RowLayout {
+      id: layout
+      anchors.centerIn: parent
+      spacing: 16 * root.s
+
+      RowLayout {
+        spacing: 8 * root.s
+        Say { text: root.hour; pt: 84 * root.s; weight: Font.Bold; color: root.primary }
+        Say { text: ":"; pt: 84 * root.s; color: root.tertiary; opacity: 0.8; Layout.topMargin: -24 * root.s }
+        Say { text: root.minute; pt: 84 * root.s; weight: Font.Bold; color: root.secondary }
+        Say { visible: root.twelve; text: root.ampm; pt: 16 * root.s; color: root.secondary; Layout.alignment: Qt.AlignTop; Layout.topMargin: 22.4 * root.s }
+      }
+
+      Rectangle {
+        Layout.fillHeight: true
+        Layout.preferredWidth: 4 * root.s
+        Layout.topMargin: 16 * root.s
+        Layout.bottomMargin: 16 * root.s
+        radius: width / 2
+        color: root.primary
+        opacity: 0.8
+      }
+
+      ColumnLayout {
+        spacing: 0
+        Say { text: Qt.formatDate(clock.date, "MMMM").toUpperCase(); pt: 16 * root.s; font.letterSpacing: 4; weight: Font.Bold; color: root.secondary }
+        Say { text: Qt.formatDate(clock.date, "dd"); pt: 28 * root.s; font.letterSpacing: 2; weight: Font.Medium; color: root.primary }
+        Say { text: Qt.formatDate(clock.date, "dddd"); pt: 16 * root.s; font.letterSpacing: 2; color: root.secondary }
+      }
     }
-  }
-  Column {
-    id: digits
-    visible: root.c.style === "digital"
-    Txt { text: Qt.formatDateTime(t.date, Cfg.o.bar.clock.replace(":ss", "")); font.pixelSize: root.s * 0.5; weight: Font.Bold; color: Theme.primaryC; style: Text.Outline; styleColor: Theme.tint(Theme.bg, 0.12) }
-    Txt { visible: root.c.date; text: Qt.formatDate(t.date, "dddd d MMMM"); font.pixelSize: root.s * 0.11; weight: Font.DemiBold; color: Theme.primaryC }
   }
 }

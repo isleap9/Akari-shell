@@ -62,7 +62,7 @@ PanelWindow {
     anchors { fill: parent; margins: 24; topMargin: 24 + gap("top"); bottomMargin: 24 + gap("bottom"); leftMargin: 24 + gap("left"); rightMargin: 24 + gap("right") }
     function gap(e) { return Cfg.o.bar.edge === e ? Cfg.o.bar.size : 0 }
     readonly property bool on: Cfg.ready && Cfg.o.desk.on && Sys.shows(Cfg.o.desk.screens, win.screen)
-    Repeater { model: ScriptModel { values: desk.on ? Desk.items : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData } }
+    Repeater { model: ScriptModel { values: desk.on ? Desk.items : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData; backdrop: win.front } }
   }
   MouseArea { anchors.fill: parent; z: 1; acceptedButtons: Qt.RightButton; onClicked: if (desk.on) Desk.edit = !Desk.edit }
   Rectangle {
