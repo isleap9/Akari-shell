@@ -84,9 +84,9 @@ PanelWindow {
   function dashOk(tab) { return ({ today: Cfg.o.dashboard.showDashboard, media: Cfg.o.dashboard.showMedia, perf: Cfg.o.dashboard.showPerformance, weather: Cfg.o.dashboard.showWeather, ai: Cfg.o.dashboard.showAi })[tab] ?? true }
   function dash(tab, item) {
     if (!Cfg.o.dashboard.enabled || (tab && !dashOk(tab))) return
-    if (panel === "calendar" && Cfg.o.dash === tab) { airy && !glance(panel) ? airy = false : close(); return }
+    if (panel === "dashboard" && Cfg.o.dash === tab) { airy && !glance(panel) ? airy = false : close(); return }
     if (tab) Cfg.set("dash", tab)
-    if (panel !== "calendar") open("calendar", item)
+    if (panel !== "dashboard") open("dashboard", item)
   }
   readonly property bool aiTab: Cfg.o.dashboard.enabled && Cfg.o.dashboard.showAi      // the chat is a tab of the dashboard
   function toggle(name, item) { if (name === "ai" && aiTab) { dash("ai", item); return } panel !== name ? open(name, item) : airy && !glance(name) ? airy = false : close() }      // a press keeps what pointing opened
@@ -102,10 +102,10 @@ PanelWindow {
     return vertical ? i.mapToItem(stage, 0, i.height / 2).y : i.mapToItem(stage, i.width / 2, 0).x
   }
   // The drawer a panel opens in.
-  function spill(name) { return ({ calendar: dashboard, launcher: finder, session: power, tools: pod ? null : tools, controls: c.controls === "sidebar" ? sidebar : null })[name] ?? popout }
+  function spill(name) { return ({ dashboard: dashboard, launcher: finder, session: power, tools: pod ? null : tools, controls: c.controls === "sidebar" ? sidebar : null })[name] ?? popout }
   readonly property bool loose: panel !== "" && spill(panel) === popout
   function open(name, item, air) {
-    if (name === "calendar" && !Cfg.o.dashboard.enabled) return
+    if (name === "dashboard" && !Cfg.o.dashboard.enabled) return
     airy = !!air; beside = false; deep = false
     const s = spill(name)
     let i = item ?? homes[name] ?? null
@@ -171,16 +171,16 @@ PanelWindow {
   function unpoint() { if (spot) return; pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
   Timer { id: drift; interval: win.pod ? 300 : 60; onTriggered: if (win.airy && !win.deep && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
   // Resting on the clock or the live island opens the dashboard. It waits a moment, as you cross it to reach the rest.
-  Timer { id: dwell; interval: 220; onTriggered: if (win.lively && (!win.panel || win.airy) && win.nearBar && Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover) win.open("calendar", null, true) }
+  Timer { id: dwell; interval: 220; onTriggered: if (win.lively && (!win.panel || win.airy) && win.nearBar && Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover) win.open("dashboard", null, true) }
   function overHeart(x, y) {
-    const h = homes.heart ?? homes.calendar
+    const h = homes.heart ?? homes.dashboard
     if (!h?.visible) return false
     const at = h.mapToItem(stage, 0, 0), p = vertical ? y - at.y : x - at.x
     return p >= 0 && p <= (vertical ? h.height : h.width)
   }
   // Frame drawers that open by pointing and never cover the screen: opened by a shortcut they stay until you have pointed at
   // them, and then go when the pointer does.
-  function glance(name) { return ringed && points && (name === "calendar" ? Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover : name === "tools" && Cfg.o.drawers.toolsHover) }
+  function glance(name) { return ringed && points && (name === "dashboard" ? Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover : name === "tools" && Cfg.o.drawers.toolsHover) }
   function track() { follow(hover.hovered, hover.point.position.x, hover.point.position.y) }
   function follow(on, x, y) {
     nearBar = on && dist(edge, x, y) <= inset(edge) && (!pod || (vertical ? y >= isle.y && y <= isle.y + isle.height : x >= isle.x && x <= isle.x + isle.width))
@@ -200,8 +200,8 @@ PanelWindow {
     if (mine) at = panel
     else if (!s && !(nearBar && pointed)) {
       // On the bar's own edge a closed drawer leaves the widgets alone, except the clock.
-      const free = (n) => !shares(n) || !loose && dist(edge, x, y) <= 3 && (!widget(x, y) || n === "calendar" && overHeart(x, y))
-      if (glance("calendar") && dashboard.within(x, y) && free("calendar")) at = "calendar"
+      const free = (n) => !shares(n) || !loose && dist(edge, x, y) <= 3 && (!widget(x, y) || n === "dashboard" && overHeart(x, y))
+      if (glance("dashboard") && dashboard.within(x, y) && free("dashboard")) at = "dashboard"
       else if (glance("tools") && tools.within(x, y, true) && free("tools")) at = "tools"
       else if (D.sidebarHover && c.controls === "sidebar" && (panel === "controls" ? sidebar.within(x, y) : !nearBar && dist(drawerEdge, x, y) <= rim && y <= Math.max(200, notices.y + notices.height + rim))) at = "controls"
       else if (D.launcherHover && finder.within(x, y) && free("launcher")) at = "launcher"
@@ -221,14 +221,14 @@ PanelWindow {
   // pointer leaves, and the drawer opens only after a short rest on the edge, or reaching for an icon would set it off.
   property string wanted: ""
   function shares(name) { return ringed && spill(name).edge === edge && spill(name) !== popout }
-  function owns(x, y) { return airy && (panel === "calendar" || panel === "tools") && panel !== shut && shares(panel) && spill(panel).within(x, y, panel === "tools") }
+  function owns(x, y) { return airy && (panel === "dashboard" || panel === "tools") && panel !== shut && shares(panel) && spill(panel).within(x, y, panel === "tools") }
   Timer { id: linger; interval: 220; onTriggered: { const n = win.wanted; win.wanted = ""; if (n && win.lively && (!win.panel || win.airy)) win.open(n, null, n !== "launcher") } }
   function followIsle(on, x, y) {
-    const wantDwell = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover && nearBar && lively && panel !== "calendar" && overHeart(x, y)
+    const wantDwell = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover && nearBar && lively && panel !== "dashboard" && overHeart(x, y)
     if (wantDwell) { if (!dwell.running) dwell.start() } else dwell.stop()
     if (!lively || pulling) return
     nearLevels = on && levels.open && levels.holds(x, y)
-    if (panel && !airy) { if (on && panel === "calendar" && dashboard.holds(x, y, 0)) airy = true; return }
+    if (panel && !airy) { if (on && panel === "dashboard" && dashboard.holds(x, y, 0)) airy = true; return }
     if (!on) { spot = null; pointed = false; if (airy) close(); return }
     look(nearBar ? spotAt(x, y) : null)
     if (!airy) return
@@ -250,7 +250,7 @@ PanelWindow {
     if (!inside && !onFrame && panel && !passive) { close(); return }
     shut = ""
     grab = { x: x, y: y, bar: !inside && dist(edge, x, y) <= inset(edge), rim: out <= inset(drawerEdge), side: sidebar.depth > 0 && out <= inset(drawerEdge) + sidebar.depth,
-      power: ringed && power.within(x, y, false, true), dash: ringed ? dashboard.within(x, y, false, true) : inside && panel === "calendar", finder: ringed && finder.within(x, y, false, true) }
+      power: ringed && power.within(x, y, false, true), dash: ringed ? dashboard.within(x, y, false, true) : inside && panel === "dashboard", finder: ringed && finder.within(x, y, false, true) }
     pulling = true
   }
   function release() { if (!pulling) return; pulling = false; shut = ""; if (pod) track() }
@@ -261,12 +261,12 @@ PanelWindow {
     const drop = (n) => { shut = n; if (panel === n) close() }
     const d = dist(edge, x, y) - dist(edge, grab.x, grab.y), dy = y - grab.y
     if (pod) {
-      if (grab.bar && d > far) put("calendar")
-      else if ((grab.bar || grab.dash) && d < -far && panel === "calendar") close()
+      if (grab.bar && d > far) put("dashboard")
+      else if ((grab.bar || grab.dash) && d < -far && panel === "dashboard") close()
       return
     }
     if (c.hide && grab.bar && Math.abs(d) > D.barDrag) pinned = d > 0
-    if (grab.dash && dashboard.spans(x, y)) { if (dy > far) { shut = ""; put("calendar") } else if (dy < -far) drop("calendar") }
+    if (grab.dash && dashboard.spans(x, y)) { if (dy > far) { shut = ""; put("dashboard") } else if (dy < -far) drop("dashboard") }
     if (grab.finder && !D.launcherHover && finder.spans(x, y)) { if (dy < -D.launcherDrag) put("launcher"); else if (dy > D.launcherDrag) drop("launcher") }
 
     // The power menu and the sidebar share an edge and can stand side by side.
@@ -293,7 +293,7 @@ PanelWindow {
   Connections { target: Bright; function onShown(v) { win.popLevels() } }
 
   Connections { target: Sys; function onLockedChanged() { if (Sys.locked && win.panel) win.close() } }
-  Connections { target: Cfg; function onChanged(k) { if (k === "dashboard.enabled" && !Cfg.o.dashboard.enabled && win.panel === "calendar") win.close() } }
+  Connections { target: Cfg; function onChanged(k) { if (k === "dashboard.enabled" && !Cfg.o.dashboard.enabled && win.panel === "dashboard") win.close() } }
 
   // `soft` panels leave the keyboard and the rest of the screen alone: notifications, and files being dragged.
   property bool soft: false
@@ -434,7 +434,7 @@ PanelWindow {
     Component { id: formed; Formed { bar: win; drops: stage.drops } }
     // The drawers.
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
-    Spill { id: dashboard; bar: win; part: "calendar"; edge: win.pod ? win.edge : "top"; reach: 854; open: win.panel === "calendar" }
+    Spill { id: dashboard; bar: win; part: "dashboard"; edge: win.pod ? win.edge : "top"; reach: 854; open: win.panel === "dashboard" }
     Spill { id: finder; bar: win; part: "launcher"; edge: win.pod ? win.edge : "bottom"; reach: 630; open: win.panel === "launcher" }
     Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; align: win.pod ? "at" : "mid"; push: win.pod ? 0 : sidebar.depth; reach: 496; open: win.panel === "session" || win.beside }
     Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: win.pod ? 0 : sidebar.depth + power.depth; open: !win.covered && !(win.pod && (win.panel || notices.open)) && (win.showLevels || win.nearLevels) }

@@ -47,7 +47,7 @@ complete -c akari -n "__fish_use_subcommand" -a version -d "Show the shell versi
 # panel
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a launcher -d "App launcher"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a controls -d "Quick settings"
-complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a calendar -d "Dashboard"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a dashboard -d "Dashboard"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a media -d "Now playing"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a session -d "Power menu"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a overview -d "Workspace overview"

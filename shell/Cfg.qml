@@ -79,6 +79,7 @@ Singleton {
       const now = merge(Schema.defaults(), mine)
       now.bar.style = shape(now.bar.style)
       now.look.preset = shape(now.look.preset)
+      now.keys = now.keys.map((k) => k.a === "calendar" ? Object.assign({}, k, { a: "dashboard" }) : k)      // its name until December 2026
       o = now; changed("")
     }
     catch (e) { console.warn("settings.json isn't valid JSON, keeping the last good settings:", e) }

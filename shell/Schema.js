@@ -339,7 +339,7 @@ var EXTRA = {
     { k: "SUPER + T", a: "terminal" }, { k: "SUPER + Q", a: "close" },
     { k: "SUPER + B", a: "custom", c: "google-chrome-stable" }, { k: "SUPER + C", a: "custom", c: "code" },
     { k: "SUPER + P", a: "session" }, { k: "SUPER + ALT + E", a: "custom", c: "dolphin" }, { k: "SUPER + E", a: "files" },
-    { k: "SUPER + SPACE", a: "launcher" }, { k: "SUPER + A", a: "calendar" }, { k: "SUPER + X", a: "controls" },
+    { k: "SUPER + SPACE", a: "launcher" }, { k: "SUPER + A", a: "dashboard" }, { k: "SUPER + X", a: "controls" },
     { k: "SUPER + TAB", a: "overview" }, { k: "SUPER + R", a: "reload" },
     { k: "SUPER + D", a: "custom", c: "discord" }, { k: "SUPER + M", a: "custom", c: "spotify" },
     { k: "SUPER + W", a: "float" }, { k: "SUPER + F", a: "maximize" }, { k: "SUPER + SHIFT + F", a: "fullscreen" },
@@ -373,7 +373,7 @@ var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces
 // Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.
 var ACTIONS = [
   { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
-  { a: "calendar", n: "Open dashboard", ipc: "panel calendar" }, { a: "media", n: "Open media", ipc: "panel media" },
+  { a: "dashboard", n: "Open dashboard", ipc: "panel dashboard" }, { a: "media", n: "Open media", ipc: "panel media" },
   { a: "overview", n: "Workspace overview", ipc: "panel overview" }, { a: "capture", n: "Capture menu", ipc: "panel capture" },
   { a: "cheatsheet", n: "Show all keybinds", ipc: "panel keys" }, { a: "performance", n: "Open performance", ipc: "dash perf" }, { a: "lyrics", n: "Open lyrics", ipc: "dash media" },
   { a: "assistant", n: "Open assistant", ipc: "panel ai" }, { a: "aiPage", n: "Make a theme with AI", ipc: "page ai" }, { a: "mirror", n: "Open mirror", ipc: "panel mirror" }, { a: "shelf", n: "Open file shelf", ipc: "panel shelf" }, { a: "arrange", n: "Arrange desktop widgets", ipc: "arrange" },

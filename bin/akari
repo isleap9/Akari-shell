@@ -228,7 +228,7 @@ cmd_status() {
 declare -A panel_help=(
   [launcher]="App launcher"
   [controls]="Quick settings"
-  [calendar]="Dashboard"
+  [dashboard]="Dashboard"
   [media]="Now playing"
   [session]="Power menu"
   [overview]="Workspace overview"
@@ -248,7 +248,7 @@ declare -A panel_help=(
   [notices]="Notifications drawer"
   [tools]="Quick tools"
 )
-panel_order=(launcher controls calendar media session overview capture keys shelf mirror ai net blue sound battery layout locks window levels notices tools)
+panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery layout locks window levels notices tools)
 
 cmd_panel() {
   if (($# == 0)); then
@@ -260,7 +260,7 @@ cmd_panel() {
   if (($# > 1)); then usage_error "usage: akari panel [name]"; fi
   local name=$1
   case $name in
-    dashboard) name=calendar ;;
+    calendar) name=dashboard ;;
     sidebar | quick | quick-settings) name=controls ;;
     assistant) name=ai ;;
     music) name=media ;;
@@ -290,7 +290,7 @@ cmd_launcher() {
 cmd_dashboard() {
   if (($# > 1)); then usage_error "usage: akari dashboard [today|perf|media|weather|ai]"; fi
   case ${1:-} in
-    "") shell_ipc panel calendar ;;
+    "") shell_ipc panel dashboard ;;
     today | perf | media | weather | ai) shell_ipc dash "$1" ;;
     *) usage_error "usage: akari dashboard [today|perf|media|weather|ai]" ;;
   esac

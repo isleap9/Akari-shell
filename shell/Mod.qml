@@ -224,7 +224,7 @@ Item {
     Pill {
       id: ck
       readonly property bool bg: Cfg.o.bar.clockBg
-      panel: "calendar"; pad: bg ? 12 : 8; fill: bg ? Theme.card : "transparent"; rest: Cfg.o.bar.clockRecolour ? Theme.second : Theme.third; spacing: 4
+      panel: "dashboard"; pad: bg ? 12 : 8; fill: bg ? Theme.card : "transparent"; rest: Cfg.o.bar.clockRecolour ? Theme.second : Theme.third; spacing: 4
       SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
       Icon { name: "calendar_month"; size: root.ic - 2; color: ck.ink }
       Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; weight: Font.Bold; font.features: ({ tnum: 1 }) }
@@ -321,7 +321,7 @@ Item {
     }
   }
   Component { id: mirror; Pill { id: mp; panel: "mirror"; pad: 0; Icon { name: "photo_camera_front"; size: root.ic; color: mp.ink } } }
-  Component { id: ai; Pill { id: aip; panel: "ai"; active: root.bar.panel === "ai" || root.bar.panel === "calendar" && Cfg.o.dash === "ai"; pad: 0; Icon { name: "auto_awesome"; size: root.ic; color: aip.ink } } }
+  Component { id: ai; Pill { id: aip; panel: "ai"; active: root.bar.panel === "ai" || root.bar.panel === "dashboard" && Cfg.o.dash === "ai"; pad: 0; Icon { name: "auto_awesome"; size: root.ic; color: aip.ink } } }
 
   // Small tools. Add your own: [icon, what it does].
   Component {

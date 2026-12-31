@@ -12,7 +12,7 @@ Item {
   id: root
   required property var bar
   property string name
-  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, layout, window, levels, notices, tools })
+  readonly property var parts: ({ launcher, controls, dashboard, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, layout, window, levels, notices, tools })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -39,7 +39,7 @@ Item {
     }
   }
 
-  Component { id: calendar; FrameDash { bar: root.bar } }
+  Component { id: dashboard; FrameDash { bar: root.bar } }
   Component { id: shelf; ShelfPanel { bar: root.bar } }
   Component { id: ai; Chat { bar: root.bar } }
   Component { id: mirror; Item { implicitWidth: 560; implicitHeight: 420; ClippingRectangle { anchors { fill: parent; margins: 14 } radius: 26; color: Theme.card; Loader { anchors.fill: parent; source: "Mirror.qml" } } } }

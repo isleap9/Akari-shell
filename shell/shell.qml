@@ -44,7 +44,7 @@ ShellRoot {
   // qs -c akari ipc call shell <name> [argument]
   IpcHandler {
     target: "shell"
-    function panel(name: string): void { root.bar()?.toggle(name, null) }
+    function panel(name: string): void { root.bar()?.toggle(name === "calendar" ? "dashboard" : name, null) }      // its old name, for shortcuts made by hand
     function close(): void { root.bar()?.close() }
     function tray(id: string): void { const i = SystemTray.items.values.find((x) => x.id.toLowerCase() === id.toLowerCase()); if (i) root.bar()?.trayMenu(i, null) }
     function dash(tab: string): void { root.bar()?.dash(tab, null) }
