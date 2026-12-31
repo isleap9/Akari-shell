@@ -11,7 +11,7 @@ GridLayout {
       id: th
       required property var modelData
       readonly property bool here: Cfg.o.theme.source === modelData[0]
-      readonly property var p: Schema.THEMES[modelData[0]]?.slice(2) ?? (here ? Theme.p : Theme.generate(modelData[0] === "accent" ? Theme.toLch(Qt.color(Cfg.o.theme.accent)) : { l: 0.7, c: 0.06, h: -1.7 }, Cfg.o.theme.mode !== "light", Cfg.o.theme.tone))
+      readonly property var p: Schema.THEMES[modelData[0]]?.slice(2) ?? Theme.short(Theme.scheme(modelData[0]))
       function pick() { Cfg.set("theme.source", modelData[0]) }
       Layout.fillWidth: true; implicitHeight: 96
       radius: tm.pressed ? 12 : here ? Theme.radius : Math.min(20, Theme.radius); color: p[0]

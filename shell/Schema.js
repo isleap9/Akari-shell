@@ -80,8 +80,8 @@ var PAGES = [
       pk("fonts.rgb", "Subpixel order", "rgb", [["rgb", "RGB"], ["bgr", "BGR"], ["vrgb", "Vertical RGB"], ["vbgr", "Vertical BGR"]]) ] } ] },
   { id: "appearance", icon: "palette", n: "Appearance", hero: "themes", groups: [
     { n: "Colour", rows: [
-      pk("theme.mode", "Mode", "dark", [["dark", "Dark"], ["light", "Light"], ["auto", "Light by day"]], "For the wallpaper and accent themes"),
-      pk("theme.tone", "Palette style", "tonal", [["neutral", "Neutral"], ["tonal", "Tonal spot"], ["vivid", "Vibrant"], ["expressive", "Expressive"], ["fidelity", "Fidelity"], ["content", "Content"], ["rainbow", "Rainbow"], ["fruitsalad", "Fruit salad"], ["monochrome", "Monochrome"]], "Material dynamic colour scheme, like Matugen's variants"),
+      pk("theme.mode", "Mode", "wallpaper", [["wallpaper", "Match wallpaper"], ["dark", "Dark"], ["light", "Light"], ["auto", "Light by day"]], "For the wallpaper and accent themes"),
+      pk("theme.tone", "Palette style", "auto", [["auto", "Match wallpaper"], ["neutral", "Neutral"], ["tonal", "Tonal spot"], ["vivid", "Vibrant"], ["expressive", "Expressive"], ["fidelity", "Fidelity"], ["content", "Content"], ["rainbow", "Rainbow"], ["fruitsalad", "Fruit salad"], ["monochrome", "Monochrome"]], "Material dynamic colour scheme, like Matugen's variants"),
       cl("theme.accent", "Your accent", "#b3c7ec", "Used by the Accent theme"),
       sw("theme.apps", "Colour apps too", true, "GTK, Kitty, fish, btop, cava and KDE apps such as Dolphin") ] },
     { n: "Surfaces", rows: [

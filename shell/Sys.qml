@@ -399,7 +399,9 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   // ---- what to redo when a setting changes ----
   readonly property string colors: Object.values(Theme.all).join()
   onColorsChanged: if (Cfg.ready) paint.restart()
-  Timer { id: paint; interval: 600; onTriggered: { root.writeApps(); root.writeLock(); root.writeLogin(); hypr.restart() } }
+  // At login the wallpaper may take a moment to read. Other apps shouldn't flash through the wrong colours meanwhile.
+  property int waits: 0
+  Timer { id: paint; interval: 600; onTriggered: { if (!Theme.ready && root.waits++ < 5) { restart(); return } root.writeApps(); root.writeLock(); root.writeLogin(); hypr.restart() } }
   Timer { id: fontsT; interval: 500; onTriggered: { root.writeFonts(); root.writeApps(); root.writeLock() } }
   Timer { id: pointT; interval: 300; onTriggered: root.writePointer() }
   Timer { id: idleT; interval: 500; onTriggered: root.writeIdle() }

@@ -18,7 +18,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `shell/shell.qml`: entry point and IPC. `shell/` is flat, so every file sees every type.
 - `Schema.js`: every setting, its default and its label, plus themes, widgets and shortcut actions. Start here.
 - `Cfg.qml`: the settings store. Read `Cfg.o.bar.size`, write `Cfg.set("bar.size", 52)`.
-- `Theme.qml`: colours, type, motion. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua`.
+- `Theme.qml`: colours, type, motion. `Scheme.js`: makes the Material colours. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua`.
 - `Bar.qml`: the bar, as a frame or an island, and the drawers that grow from it. `Mod.qml`: bar widgets. `PanelContent.qml`: panels.
 - `Launcher.qml` and `Spaces.qml`: search and the workspace overview. `FrameSide.qml`: quick settings. `DeskClock.qml`: the wallpaper clock.
 - `Prefs.qml`: the settings window. `Places.js`: which page shows which setting, and where the old page ids went. `Set*.qml`: its pieces, with the custom blocks listed in `SetParts.qml`.
@@ -35,6 +35,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - A `Shape` used as a mask has to be visible, or Qt never draws it.
 - Hyprland config is Lua: comments are `--`, and dispatchers are `hl.dsp.*`.
 - Take every colour from `Theme` and every duration from `Theme.ms()`, so themes and the animation setting always apply.
+- `Scheme.js` gives exactly the colours of Google's material-color-utilities (2025 spec, phone, normal contrast). Its numbers are not tuning knobs: compare with Google's code after touching it. `Scheme.analyse()` picks the seed, dark or light, and the style from the wallpaper.
 - Don't name a property `onSomething` with a capital after `on`: QML treats it as a signal handler.
 - `mask` regions must not depend on items under a moving `transform`; use plain numbers, as `Bar.qml` does.
 
