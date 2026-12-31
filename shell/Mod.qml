@@ -329,7 +329,7 @@ Item {
       panel: "usage"; shown: AiUsage.list.length > 0; fill: Theme.card; pad: 12
       Component.onCompleted: AiUsage.users++
       Component.onDestruction: AiUsage.users--
-      Spot { bar: root.bar; to: "usage" }
+      Spot { bar: root.bar; to: "usage"; active: Cfg.o.drawers.aiHover }
       Repeater {
         model: AiUsage.list
         Grid {
