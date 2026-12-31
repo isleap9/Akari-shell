@@ -17,7 +17,7 @@ Loader {
   Component { id: slide; SetSlide { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; value: root.v; from: root.r.min; to: root.r.max; step: root.r.step; shown: (root.r.step < 1 ? root.v.toFixed(root.r.step < 0.1 ? 2 : 1) : root.v) + root.r.u; onMoved: (v) => root.put(v) } }
   Component { id: step; SetStep { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; value: root.v; from: root.r.min; to: root.r.max; step: root.r.step; unit: root.r.u; onMoved: (v) => root.put(v) } }
   Component { id: pick; SetPick { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; value: root.v; options: root.list ? Sys.options(root.r.o) : root.r.o; fontPreview: root.r.o === "fonts"; onPicked: (v) => root.put(v) } }
-  Component { id: text; SetText { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; value: root.v; placeholder: root.r.d || "None"; onEdited: (t) => root.put(t) } }
+  Component { id: text; SetText { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; value: root.v; placeholder: root.r.d || "None"; browse: !!root.r.browse; onEdited: (t) => root.put(t) } }
   Component { id: color; SetColor { first: root.first; last: root.last; key: root.key; title: root.r.n; hint: root.r.s; value: root.v; onPicked: (v) => root.put(v) } }
   Component {
     id: app
