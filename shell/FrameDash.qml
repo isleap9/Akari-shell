@@ -321,7 +321,7 @@ Item {
       readonly property bool card: Perf.v.gpu !== undefined
       Row {
         anchors.centerIn: parent; anchors.horizontalCenterOffset: -14; spacing: 58
-        Dial { implicitWidth: 200; anchors.verticalCenter: parent.verticalCenter; big: pf.card ? Math.round(Perf.num("gtemp")) + "°C" : "None"; label: "GPU temp"; side: Math.round(Perf.num("gpu")) + "%"; sideLabel: "Usage"; one: Perf.num("gtemp") / 100; two: Perf.num("gpu") / 100 }
+        Dial { implicitWidth: 200; anchors.verticalCenter: parent.verticalCenter; big: pf.card ? Math.round(Perf.num("gtemp")) + "°C" : Perf.v.memt ? "None" : "--"; label: "GPU temp"; side: Math.round(Perf.num("gpu")) + "%"; sideLabel: "Usage"; one: Perf.num("gtemp") / 100; two: Perf.num("gpu") / 100 }
         Dial { implicitWidth: 250; big: Perf.v.ctemp ? Math.round(Perf.num("ctemp")) + "°C" : "--"; label: "CPU temp"; side: Perf.num("cpu") + "%"; sideLabel: "Usage"; one: Perf.num("ctemp") / 100; two: Perf.num("cpu") / 100 }
         Dial { implicitWidth: 200; anchors.verticalCenter: parent.verticalCenter; big: pf.gib(Perf.num("mem")); label: "Memory"; side: pf.gib(Perf.num("disk")); sideLabel: "Storage"; one: Perf.num("mem") / Math.max(1, Perf.num("memt")); two: Perf.num("disk") / Math.max(1, Perf.num("diskt")) }
       }
