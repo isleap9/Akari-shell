@@ -25,7 +25,7 @@ Item {
         Keys.onSpacePressed: pick()
         SetWave { area: cm }
         SetFocus {}
-        Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 42 - size / 2; name: "arrow_selector_tool"; on: true; size: Math.max(18, Math.min(60, Cfg.o.pointer.size * 1.2)); color: cu.here ? Theme.accent : Theme.dim }
+        CursorPic { anchors.horizontalCenter: parent.horizontalCenter; y: 42 - height / 2; path: modelData[2] ?? ""; size: Math.round(Math.max(18, Math.min(60, Cfg.o.pointer.size * 1.2))); color: cu.here ? Theme.accent : Theme.dim }
         Say { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 } horizontalAlignment: Text.AlignHCenter; text: cu.modelData[1]; pt: 11; weight: Font.Medium; color: cu.here ? Theme.secondInk : Theme.fg }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cu.pick() }
       }

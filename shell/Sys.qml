@@ -469,9 +469,9 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   Process {
     id: listProc
     running: true
-    command: ["sh", "-c", `for d in "$HOME/.icons" "$HOME/.local/share/icons" /usr/share/icons; do for t in "$d"/*/; do n=$(basename "$t"); [ -d "$t/cursors" ] && echo "c $n"; grep -qs '^Directories=.' "$t/index.theme" && echo "i $n"; done; done | sort -u; timedatectl list-timezones 2>/dev/null | sed 's/^/z /'`]
+    command: ["sh", "-c", `{ for d in "$HOME/.icons" "$HOME/.local/share/icons" /usr/share/icons; do for t in "$d"/*/; do [ -d "$t" ] || continue; n=$(basename "$t"); if [ -d "$t"cursors ]; then f=; for c in left_ptr default arrow pointer; do if [ -f "$t"cursors/"$c" ]; then f="$t"cursors/"$c"; break; fi; done; printf 'c %s\\t%s\\n' "$n" "$f"; fi; grep -qs '^Directories=.' "$t"index.theme && printf 'i %s\\n' "$n"; done; done; timedatectl list-timezones 2>/dev/null | sed 's/^/z /'; } | awk -F '\\t' '!seen[$1]++' | sort -t "$(printf '\\t')" -k1,1`]
     stdout: StdioCollector { onStreamFinished: {
-      const by = (p) => text.split("\n").filter((l) => l.startsWith(p + " ")).map((l) => [l.slice(2), l.slice(2)])
+      const by = (p) => text.split("\n").filter((l) => l.startsWith(p + " ")).map((l) => { const v = l.slice(2).split("\t"); return v.length > 1 ? [v[0], v[0], v[1]] : [v[0], v[0]] })
       root.icons = by("i"); root.cursors = by("c"); root.zones = by("z")
     } }
   }
