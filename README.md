@@ -22,6 +22,24 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 
 ## Install
 
+### A whole new system
+
+Start the official [Arch ISO](https://archlinux.org/download) in UEFI mode, with Secure Boot off, connect to the internet, and run:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/isleap9/Akari-shell/main/install.sh)
+```
+
+It asks for the disk, keyboard, time zone, language, account, encryption and extra apps, shows what it will do, and starts once you type the name of the disk. Then it runs by itself until you restart into the login screen.
+
+- **Disk:** it uses the free space on a disk and leaves the rest alone, or erases the whole disk. To install beside Windows on one disk, first shrink its partition in Windows' Disk Management and leave at least 30 GB empty.
+- **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
+- **Snapshots:** Btrfs with Snapper. Every pacman run makes one, and the boot menu can start them. `limine-snapper-restore` makes the one you started permanent.
+- **Repositories:** Arch's own, plus CachyOS's as the last one, so it only gives packages that Arch doesn't have (the Limine tools and `yay`).
+- **Also:** optional disk encryption, compressed swap in memory, and drivers for AMD, Intel and NVIDIA.
+
+### On an Arch you already have
+
 You need Quickshell 0.3 or newer and a Hyprland that uses Lua config (0.55 or newer).
 
 ```bash
@@ -32,7 +50,7 @@ cd akari-shell
 
 The installer asks before it installs packages, downloads the fonts, links `shell/` to `~/.config/quickshell/akari`, backs up any `hyprland.lua` you already have, and sets up SDDM. Then put some pictures in `~/Pictures/Wallpapers` and restart.
 
-It can also turn on `multilib` and install the apps that the default shortcuts and dock open (Chrome, VS Code, Discord, Spotify, Dolphin and Firefox), Steam with what games need (Wine, GameMode, MangoHud, Gamescope and 32-bit libraries), and the open NVIDIA driver if your card has none. It lists what is missing and asks about each group first. Some of the apps come from the AUR, so it installs `yay` if you don't have it.
+It can also turn on `multilib` and install the apps that the default shortcuts and dock open (Chrome, VS Code, Discord, Spotify, Thunar with its trash, drive and thumbnail helpers, and Firefox), Steam with what games need (Wine, GameMode, MangoHud, Gamescope and 32-bit libraries), and the open NVIDIA driver if your card has none. It lists what is missing and asks about each group first. Some of the apps come from the AUR, so it installs `yay` if you don't have it.
 
 To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again if the login screen changed.
 
@@ -57,7 +75,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, dashboard, bar, dock, notifications, windows, power, default apps, date and time.
-- **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Dolphin, Kitty, fish, btop, cava, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Reopen Dolphin to see new colours.
+- **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Thunar, Kitty, fish, btop, cava, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Thunar also follows the Opacity setting. Reopen Thunar to see new colours and transparency.
 - **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Appearance.
 - **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
@@ -75,7 +93,7 @@ All of these can be changed in Settings > Keybinds.
 | Super + Comma | Settings |
 | Super + P | Power menu |
 | Super + T, B, C, D, M | Kitty, Chrome, VS Code, Discord, Spotify |
-| Super + E, Alt + E | Files, Dolphin |
+| Super + E, Alt + E | Files, Thunar |
 | Super + Q, W, F, Shift + F | Close, float, maximise, fullscreen |
 | Super + J, L, I, K | Focus left, right, up, down |
 | Super + S | Scratchpad |
@@ -127,14 +145,15 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
 | `/var/lib/akari/` | Colours and wallpaper for the login screen |
 | `~/.config/gtk-3.0/settings.ini` | Dark or light for older GTK apps. They only get the shell's full colours with `adw-gtk-theme` installed |
-| `~/.config/gtk-3.0/akari.css`, `gtk-4.0/akari.css`, `kitty/akari.conf` | App colours |
+| `~/.config/gtk-3.0/akari.css`, `gtk-4.0/akari.css`, `kitty/akari.conf` | App colours, and Thunar's cards and see-through background |
+| `~/.config/gtk-3.0/bookmarks` | Thunar's sidebar. The standard folders are added once, when it is missing or empty |
 | `~/.config/fish/akari.fish`, `kitty/akari-look.conf` | Links to the prompt and the Kitty look in this repo. Loaded from `config.fish` and `kitty.conf` |
 | `~/.config/fastfetch/config.jsonc` | Link to the fastfetch logo setting in this repo, unless you have your own |
 | `~/.config/btop/themes/akari.theme`, `cava/themes/akari` | Colours for btop and cava. Selected in their configs unless you already chose a theme |
 | `~/.local/bin/xdg-terminal-exec` | Link to a helper that opens terminal apps in your chosen terminal, unless you already have one |
 | `~/.local/bin/akari` | Link to the command line tool: `akari help` |
 | `~/.config/fish/completions/akari.fish` | Link to fish completions for `akari`, when you use fish |
-| `~/.local/share/color-schemes/Akari.colors` | Colours for Dolphin and other KDE apps. Selected in `~/.config/kdeglobals` unless you already chose a scheme |
+| `~/.local/share/color-schemes/Akari.colors` | Colours for KDE apps. Selected in `~/.config/kdeglobals` unless you already chose a scheme |
 
 Put your own Hyprland lines in `~/.config/hypr/custom.lua`. It is loaded last, so they win over the settings app. If your `hyprland.lua` is still one file, the bottom of that works too.
 

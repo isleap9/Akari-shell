@@ -24,6 +24,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `Prefs.qml`: the settings window. `Places.js`: which page shows which setting, and where the old page ids went. `Set*.qml`: its pieces, with the custom blocks listed in `SetParts.qml`.
 - `skills/`: skills for Claude Code and OpenCode, linked into `~/.claude/skills` by `akari skills install`. `bin/akari`: the command line tool they use.
 - `sddm/`: the login screen theme, copied to `/usr/share/sddm/themes/akari`. `Sys.writeLogin()` feeds it through `/var/lib/akari`.
+- `arch/setup.sh`: installs the whole system from the Arch ISO (partitions, Limine, snapshots, account). `install.sh` starts it when it runs there, and it runs `install.sh` for the new user with `AKARI_AUTO=1`. So every question in `install.sh` goes through `sure`, with an answer for when nobody is there. `arch/cachyos.gpg` is the key of CachyOS's repository, which has to stay last in `pacman.conf`. Test changes in a virtual machine with the ISO, beside a Windows partition too.
 - `hypr/`: copied once to `~/.config/hypr` by `install.sh`. `hyprland.lua` only loads `modules/`, then `akari`, then `custom.lua`, which is the user's. A new module needs a `require` line there, and Hyprland stops reading a file at a `require` of something missing.
 
 ## Conventions

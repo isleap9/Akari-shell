@@ -1,9 +1,37 @@
 #!/usr/bin/env bash
 # Installs the Akari shell on Arch Linux. Safe to run again after a git pull.
+# On the Arch ISO it installs the whole system instead: see arch/setup.sh.
 # Links this folder into ~/.config/quickshell/akari, so a git pull updates the shell.
 # Anything it has to move is kept next to the original as <name>.bak-<date>.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# --- started without the rest of the repo, or on the ISO ---
+repo="${AKARI_REPO:-https://github.com/isleap9/Akari-shell}"
+branch="${AKARI_BRANCH:-main}"
+if [ ! -e "$here/shell/shell.qml" ]; then
+  if [ -d /run/archiso ]; then   # no git there, and little room
+    here="$(mktemp -d)"
+    curl -fL "$repo/archive/refs/heads/$branch.tar.gz" | tar -xz --strip-components=1 -C "$here"
+  else
+    here="$HOME/.local/share/akari-shell"
+    if [ ! -d "$here" ]; then
+      command -v git >/dev/null || sudo pacman -S --needed git
+      git clone -b "$branch" "$repo" "$here"
+    fi
+    exec bash "$here/install.sh"
+  fi
+fi
+if [ -d /run/archiso ] && [ -z "${AKARI_AUTO:-}" ]; then exec bash "$here/arch/setup.sh"; fi
+
+# arch/setup.sh has asked everything already, and sets AKARI_AUTO=1, AKARI_APPS and AKARI_GAMES.
+auto="${AKARI_AUTO:-}"
+quiet=(); if [ "$auto" ]; then quiet=(--noconfirm); fi
+sure() {   # sure "Question" [answer when nobody is there]
+  local a
+  if [ "$auto" ]; then a="${2:-yes}"; echo "$1 $a"; else read -rp "$1 [y/N] " a || a=n; fi
+  [[ "$a" == [yY]* ]]
+}
 conf="${XDG_CONFIG_HOME:-$HOME/.config}"
 stamp="$(date +%F-%H%M%S)"
 keep() { mv "$1" "$1.bak-$stamp"; echo "Kept $1 as $1.bak-$stamp"; }
@@ -23,8 +51,7 @@ if command -v pacman >/dev/null; then
   done
   if ((${#need[@]})); then
     echo "Missing packages: ${need[*]}"
-    read -rp "Install them with pacman now? [y/N] " yes || yes=n
-    if [[ "$yes" == [yY]* ]]; then sudo pacman -S --needed "${need[@]}"; else echo "Skipped. Later: sudo pacman -S --needed ${need[*]}"; fi
+    if sure "Install them with pacman now?"; then sudo pacman -S --needed "${quiet[@]}" "${need[@]}"; else echo "Skipped. Later: sudo pacman -S --needed ${need[*]}"; fi
   fi
   if ((${#skip[@]})); then echo "Not in your repositories, check with yay -Ss: ${skip[*]}"; fi
 else
@@ -33,19 +60,18 @@ fi
 
 # --- apps, gaming and driver --- (optional: what the default shortcuts and dock open, Steam, and NVIDIA)
 get=()
-offer() {   # offer "Name" package...: asks only about what is missing
-  local name="$1" miss yes; shift
+offer() {   # offer "Name" answer package...: asks only about what is missing
+  local name="$1" answer="$2" miss; shift 2
   mapfile -t miss < <(pacman -T "$@" || true)
   if ((${#miss[@]} == 0)); then return; fi
   echo "$name: ${miss[*]}"
-  read -rp "Install these too? [y/N] " yes || yes=n
-  if [[ "$yes" == [yY]* ]]; then get+=("${miss[@]}"); fi
+  if sure "Install these too?" "$answer"; then get+=("${miss[@]}"); fi
 }
 multilib() { grep -q '^\[multilib\]' /etc/pacman.conf; }
-has_nvidia() {
+has_gpu() {   # has_gpu 0x10de: is there a graphics card from this maker
   local d
   for d in /sys/bus/pci/devices/*; do
-    if [[ "$(cat "$d/vendor")" == 0x10de && "$(cat "$d/class")" == 0x03* ]]; then return 0; fi
+    if [[ "$(cat "$d/vendor")" == "$1" && "$(cat "$d/class")" == 0x03* ]]; then return 0; fi
   done
   return 1
 }
@@ -59,32 +85,40 @@ driver() {
 }
 if command -v pacman >/dev/null; then
   if ! multilib && grep -q '^#\[multilib\]' /etc/pacman.conf; then
-    read -rp "Turn on the multilib repository? Steam and games need it. [y/N] " yes || yes=n
-    if [[ "$yes" == [yY]* ]]; then
+    if sure "Turn on the multilib repository? Steam and games need it." "${AKARI_GAMES:-}"; then
       sudo cp /etc/pacman.conf "/etc/pacman.conf.bak-$stamp"
       sudo sed -i '/^#\[multilib\]/,/^#Include/s/^#//' /etc/pacman.conf
       echo "Kept the old file as /etc/pacman.conf.bak-$stamp"
     fi
   fi
-  offer "Apps" google-chrome visual-studio-code-bin discord spotify dolphin firefox
+  offer "Apps" "${AKARI_APPS:-}" google-chrome visual-studio-code-bin discord spotify thunar gvfs thunar-volman tumbler firefox
   # Steam, Wine for other Windows games, the 32-bit Vulkan and sound libraries, an overlay, and fonts games expect.
   games=(steam gamemode lib32-gamemode mangohud lib32-mangohud gamescope wine winetricks protontricks umu-launcher
     vulkan-icd-loader lib32-vulkan-icd-loader vulkan-tools lib32-pipewire lib32-libpulse lib32-alsa-plugins
     ttf-liberation wqy-zenhei)
-  if multilib; then offer "Gaming" "${games[@]}"; else echo "Steam and gaming are left out, because multilib is off."; fi
-  if has_nvidia && [ -n "$(pacman -T NVIDIA-MODULE || true)" ]; then   # a driver that is already there stays
+  # Named here, because pacman would pick any maker's driver by itself.
+  if has_gpu 0x1002; then games+=(lib32-vulkan-radeon); fi
+  if has_gpu 0x8086; then games+=(lib32-vulkan-intel); fi
+  if multilib; then offer "Gaming" "${AKARI_GAMES:-}" "${games[@]}"; else echo "Steam and gaming are left out, because multilib is off."; fi
+  if has_gpu 0x10de && [ -n "$(pacman -T NVIDIA-MODULE || true)" ]; then   # a driver that is already there stays
     mapfile -t drv < <(driver)
-    offer "NVIDIA driver" "${drv[@]}"
+    offer "NVIDIA driver" yes "${drv[@]}"
   fi
   if ((${#get[@]})); then
     echo "This updates the whole system too, and some apps come from the AUR."
     if ! command -v yay >/dev/null; then
       echo "Installing yay, for the AUR"
       tmp="$(mktemp -d)"
-      if ! { sudo pacman -Syu --needed git base-devel && git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" && (cd "$tmp/yay-bin" && makepkg -si); }; then echo "Couldn't install yay."; fi
+      if ! { sudo pacman -Syu --needed "${quiet[@]}" git base-devel && git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" && (cd "$tmp/yay-bin" && makepkg -si "${quiet[@]}"); }; then echo "Couldn't install yay."; fi
       rm -rf "$tmp"
     fi
-    if ! command -v yay >/dev/null || ! yay -Syu --needed "${get[@]}"; then
+    if [ "$auto" ]; then   # one by one, so a single broken package doesn't take the others with it
+      repo_pkgs=(); aur=(); failed=()
+      for p in "${get[@]}"; do if pacman -Si "$p" >/dev/null 2>&1; then repo_pkgs+=("$p"); else aur+=("$p"); fi; done
+      if ((${#repo_pkgs[@]})); then sudo pacman -Syu --needed --noconfirm "${repo_pkgs[@]}" || failed+=("${repo_pkgs[@]}"); fi
+      for p in "${aur[@]}"; do yay -S --needed --noconfirm --answerdiff None --answerclean None "$p" || failed+=("$p"); done
+      if ((${#failed[@]})); then echo "These didn't install. Later: yay -Syu --needed ${failed[*]}"; fi
+    elif ! command -v yay >/dev/null || ! yay -Syu --needed "${get[@]}"; then
       echo "That didn't finish, so the rest goes on without it. Later: yay -Syu --needed ${get[*]}"
     fi
   fi
@@ -164,8 +198,7 @@ link "$here/bin/akari" "$HOME/.local/bin/akari"
 
 # --- skills for AI agents --- (only if you use one of them)
 if [ "$("$here/bin/akari" ai agents)" ] && "$here/bin/akari" skills list | grep -q missing; then
-  read -rp "Teach Claude Code and OpenCode about Akari, with skills in ~/.claude/skills? [y/N] " yes || yes=n
-  if [[ "$yes" == [yY]* ]]; then "$here/bin/akari" skills install; fi
+  if sure "Teach Claude Code and OpenCode about Akari, with skills in ~/.claude/skills?"; then "$here/bin/akari" skills install; fi
 fi
 
 # --- fastfetch --- (left alone if you have your own config)
@@ -182,8 +215,7 @@ if command -v fish >/dev/null; then
 fi
 
 if command -v systemctl >/dev/null; then
-  read -rp "Turn on NetworkManager, Bluetooth and power profiles? [y/N] " yes || yes=n
-  if [[ "$yes" == [yY]* ]]; then for s in NetworkManager bluetooth power-profiles-daemon; do sudo systemctl enable --now "$s" || true; done; fi
+  if sure "Turn on NetworkManager, Bluetooth and power profiles?"; then for s in NetworkManager bluetooth power-profiles-daemon; do sudo systemctl enable --now "$s" || true; done; fi
 fi
 
 # --- login screen (SDDM, needs sudo) ---
