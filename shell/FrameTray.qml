@@ -36,8 +36,9 @@ Item {
           activeFocusOnTab: !line && modelData.enabled
           Accessible.role: line ? Accessible.Separator : Accessible.MenuItem; Accessible.name: modelData.text
           Keys.onReturnPressed: go()
+          Keys.onEnterPressed: go()
           Keys.onSpacePressed: go()
-          function go() { if (modelData.hasChildren) root.path = root.path.concat([modelData]); else { modelData.triggered(); root.done() } }
+          function go() { if (!modelData.enabled) return; if (modelData.hasChildren) root.path = root.path.concat([modelData]); else { modelData.triggered(); root.done() } }
           Rectangle { visible: row.line; anchors.fill: parent; color: Theme.faint }
           Rectangle { visible: !row.line; anchors { fill: parent; margins: -2; leftMargin: -8; rightMargin: -8 } radius: height / 2; color: "transparent"; border { width: row.activeFocus ? 2 : 0; color: Theme.accent } Ripple { area: rm } }
           Row {
@@ -57,7 +58,14 @@ Item {
       }
       Item {
         visible: level.index > 0; width: back.implicitWidth; height: back.implicitHeight + 4
-        Rectangle { anchors { fill: back; margins: -2; leftMargin: -8; rightMargin: -16 } radius: height / 2; color: Theme.secondC; Ripple { area: bm; ink: Theme.secondInk } MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.path = root.path.slice(0, -1) } }
+        Rectangle { anchors { fill: back; margins: -2; leftMargin: -8; rightMargin: -16 } radius: height / 2; color: Theme.secondC; border.width: bm.activeFocus ? 2 : 0; border.color: Theme.accent; Ripple { area: bm; ink: Theme.secondInk } MouseArea {
+            id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            activeFocusOnTab: true; Accessible.role: Accessible.Button; Accessible.name: "Back"
+            Keys.onReturnPressed: root.path = root.path.slice(0, -1)
+            Keys.onEnterPressed: root.path = root.path.slice(0, -1)
+            Keys.onSpacePressed: root.path = root.path.slice(0, -1)
+            onClicked: root.path = root.path.slice(0, -1)
+          } }
         Row { id: back; y: 4; Icon { name: "chevron_left"; size: 20; color: Theme.secondInk; anchors.verticalCenter: parent.verticalCenter } Say { text: "Back"; color: Theme.secondInk; anchors.verticalCenter: parent.verticalCenter } }
       }
     }

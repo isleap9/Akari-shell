@@ -124,7 +124,11 @@ PanelWindow {
   readonly property bool trayHover: Cfg.o.tray.popouts && (!framed || c.hover)
   function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } }
   function pointTray(i, item) { if (!trayHover || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
-  function trayHold(on) { if (on) { pointed = true; drift.stop() } else { pointed = false; if (airy && panel === "tray") drift.restart() } }
+  function trayHold(on) {
+    if (panel !== "tray") return
+    if (on) { pointed = true; drift.stop() }
+    else { pointed = false; if (airy) drift.restart() }
+  }
   function unpoint() { pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
   Timer { id: drift; interval: 300; onTriggered: if (win.airy && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
   function track() {
