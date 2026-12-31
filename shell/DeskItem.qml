@@ -111,11 +111,7 @@ Item {
         Item { width: 1; height: 4 }
         FramePlay { x: 16; width: 168 }
       }
-      AnimatedImage {
-        id: cat
-        x: 32; y: words.y + words.height + 8; width: 136; height: parent.height - y - 16; source: Qt.resolvedUrl("art/bongocat.gif"); asynchronous: true
-        playing: (mc.p?.isPlaying ?? false) && Cfg.o.motion.speed > 0; speed: 0.4; fillMode: Image.PreserveAspectFit
-      }
+      Lantern { x: 16; y: words.y + words.height + 8; width: 168; height: parent.height - y - 14; mood: mc.p?.isPlaying ? "music" : mc.p ? "rest" : "sleep" }
     }
   }
 

@@ -86,7 +86,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - When you test pointing, move a real (or virtual) pointer: Hyprland's `cursor.move` sends no motion inside a surface.
 - The frame's panels follow Caelestia's measurements: `Say` sizes text in points, and `Pad`, `Split`, `Flip`, `Swell`, `Turn` and `Form` are its button, split button, switch, slider, progress arc and Material shapes (`Forms.js`). Don't mix them with `Btn`, `Slide` or `Ring` there.
 - Lay bar items out with `Along`, never a `Grid` with a big column count: Qt adds a gap for the first empty column and everything sits off centre.
-- `shell/art` holds the three pictures the owner asked to take from Caelestia (GPL-3.0). Its code still isn't copied.
+- `Lantern.qml` is Akari's own character, drawn in QML: `mood` is music, rest, sleep or bye. It replaced Caelestia's three pictures, so nothing in the repo is under the GPL any more. Keep it that way.
 - Hot reload can fail with "X is not a type" after adding an inline `component`. Put it in its own file.
 - `soft` panels (`shelf` while dragging) and `airy` ones must not take the keyboard or cover the screen.
 - A bar that can show popups claims that in `Notifs.hosts`; `Toasts.qml` shows them only when nobody has.

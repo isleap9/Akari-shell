@@ -211,4 +211,4 @@ The previous shell is on the [`backup/old-shell`](https://github.com/isleap9/aka
 
 ## License
 
-[MIT](LICENSE), except the three pictures in `shell/art`. Those come from [Caelestia](https://github.com/caelestia-dots/shell) and stay under its license, GPL-3.0.
+[MIT](LICENSE).

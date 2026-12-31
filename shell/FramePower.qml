@@ -36,7 +36,7 @@ Item {
         Behavior on radius { NumberAnimation { duration: Theme.ms(200); easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: Theme.ms(200) } }
         Ripple { area: bm; ink: b.sel ? Theme.secondInk : Theme.fg }
-        AnimatedImage { visible: b.pic; anchors.fill: parent; source: b.pic ? Qt.resolvedUrl("art/kurukuru.gif") : ""; playing: visible && Cfg.o.motion.speed > 0; speed: 0.7; fillMode: Image.PreserveAspectFit; asynchronous: true }
+        Loader { active: b.pic; anchors { fill: parent; margins: -4 } sourceComponent: Lantern { mood: "bye" } }
         Icon { visible: !b.pic; anchors.centerIn: parent; name: b.modelData[0] ?? ""; on: true; size: 41; color: b.sel ? Theme.secondInk : Theme.fg }
         MouseArea { id: bm; anchors.fill: parent; enabled: !b.pic; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: list.cur = b.index; onClicked: list.go(b.index) }
       }

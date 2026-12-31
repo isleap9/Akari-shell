@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 // The sidebar of the frame bar: waiting notifications on top, the utility cards underneath.
 Item {
   id: root
@@ -34,7 +33,7 @@ Item {
       Column {
         visible: root.past ? !Notifs.past.length : !Notifs.count
         anchors.centerIn: parent; spacing: 20
-        Image { id: dino; anchors.horizontalCenter: parent.horizontalCenter; width: 326; height: 143; source: Qt.resolvedUrl("art/dino.png"); sourceSize.width: 652; asynchronous: true; layer.enabled: true; layer.effect: MultiEffect { brightness: 1; colorization: 1; colorizationColor: Theme.faint } }
+        Lantern { anchors.horizontalCenter: parent.horizontalCenter; width: 150; height: 150; mood: "sleep" }
         Say { anchors.horizontalCenter: parent.horizontalCenter; text: "All up to date!"; pt: 24; weight: Font.Medium; color: Theme.faint }
       }
       Pad {
