@@ -23,6 +23,7 @@ if [ ! -e "$here/shell/shell.qml" ]; then
   fi
 fi
 if [ -d /run/archiso ] && [ -z "${AKARI_AUTO:-}" ]; then exec bash "$here/arch/setup.sh"; fi
+source "$here/arch/ui.sh"
 
 # arch/setup.sh has asked everything already, and sets AKARI_AUTO=1, AKARI_APPS and AKARI_GAMES.
 # Apps and games then only go on the list AKARI_LATER, and arch/apps.sh installs them after the first start.
@@ -30,14 +31,19 @@ auto="${AKARI_AUTO:-}"
 quiet=(); if [ "$auto" ]; then quiet=(--noconfirm); fi
 sure() {   # sure "Question" [answer when nobody is there]
   local a
-  if [ "$auto" ]; then a="${2:-yes}"; echo "$1 $a"; else read -rp "$1 [y/N] " a || a=n; fi
+  if [ "$auto" ]; then a="${2:-yes}"; echo "$1 $a"
+  elif [ -t 0 ] && [ -t 1 ]; then ui_sure "$1"; return
+  else read -rp "$1 [y/N] " a || a=n; fi
   [[ "$a" == [yY]* ]]
 }
 conf="${XDG_CONFIG_HOME:-$HOME/.config}"
 stamp="$(date +%F-%H%M%S)"
 keep() { mv "$1" "$1.bak-$stamp"; echo "Kept $1 as $1.bak-$stamp"; }
 
+if [ -z "$auto" ]; then ui_banner "The Akari desktop, for Arch Linux and Hyprland"; fi
+
 # --- packages ---
+ui_say "Packages"
 want=(hyprland quickshell sddm qt6-svg qt6-imageformats qt6-wayland hyprlock hypridle hyprsunset
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber networkmanager
   nm-connection-editor bluez upower power-profiles-daemon kitty grim slurp wl-clipboard papirus-icon-theme
@@ -85,6 +91,7 @@ driver() {
   printf '%s\n' nvidia-utils nvidia-settings libva-nvidia-driver
   if multilib; then echo lib32-nvidia-utils; fi
 }
+ui_say "Apps, games and drivers"
 if command -v pacman >/dev/null; then
   if ! multilib && grep -q '^#\[multilib\]' /etc/pacman.conf; then
     if sure "Turn on the multilib repository? Steam and games need it." "${AKARI_GAMES:-}"; then
@@ -124,6 +131,7 @@ if command -v pacman >/dev/null; then
 fi
 
 # --- fonts ---
+ui_say "Fonts"
 fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/akari"
 mkdir -p "$fonts"
 font() {
@@ -137,6 +145,7 @@ font GoogleSans.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/goo
 if command -v fc-cache >/dev/null; then fc-cache -f "$fonts"; fi
 
 # --- the shell ---
+ui_say "The shell and its settings"
 qs="$conf/quickshell"
 # A shell.qml directly in ~/.config/quickshell (like the old isleap-shell link) hides every named config.
 if [ -L "$qs" ] || [ -e "$qs/shell.qml" ]; then keep "$qs"; fi
@@ -218,6 +227,7 @@ if command -v systemctl >/dev/null; then
 fi
 
 # --- login screen (SDDM, needs sudo) ---
+ui_say "Login screen"
 theme=/usr/share/sddm/themes/akari
 if command -v sddm >/dev/null; then
   echo "Setting up the login screen. This needs your password."
@@ -239,7 +249,7 @@ else
   echo "SDDM isn't installed, so the login screen was skipped. Install sddm and run this again."
 fi
 
-echo
-echo "Done. Put pictures in ~/Pictures/Wallpapers, then restart and log in to Hyprland."
+ui_say "Done"
+echo "Put pictures in ~/Pictures/Wallpapers, then restart and log in to Hyprland."
 echo "Type 'akari help' to control the shell from a terminal."
 echo "Super+Space: launcher   Super+Comma: settings   Super+X: quick settings"

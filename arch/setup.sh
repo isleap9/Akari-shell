@@ -4,6 +4,7 @@
 # It asks everything first, and changes nothing before you type the name of the disk.
 set -Eeuo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$here/arch/ui.sh"
 repo="${AKARI_REPO:-https://github.com/isleap9/Akari-shell}"
 branch="${AKARI_BRANCH:-main}"
 log=/tmp/akari-install.log
@@ -14,67 +15,45 @@ starts=no                      # yes as soon as the new system can boot
 GiB=$((1024 * 1024 * 1024))
 smallest=$((30 * GiB))
 
-b=$'\e[1m' m=$'\e[35m' r=$'\e[31m' n=$'\e[0m'
-say() { printf '\n%s==>%s %s%s%s\n' "$m" "$n" "$b" "$*" "$n"; }
-die() { printf '\n%s%s%s\n' "$r" "$*" "$n" >&2; exit 1; }
+# The steps of the progress screen, in order. Each one starts with a call of ui_next.
+plan=("Getting ready" "Preparing the disk" "Installing the base system" "Setting up the system"
+  "Installing the kernel and the boot menu" "Installing the desktop, the long part" "Turning on snapshots")
+
+die() { ui_rest; ui_close; printf '\n%s%s%s\n' "$uRed" "$*" "$uN" >/dev/tty; exit 1; }
 oops() {
   local code=$?
   trap - ERR
-  printf '\n%sStopped while working on: %s (line %s).%s\n' "$r" "$stage" "$1" "$n" >&2
-  if [ "$stage" = questions ]; then echo "Nothing was changed." >&2
-  elif [ "$starts" = yes ]; then echo "The new system starts already, but it isn't finished. The log is in $log." >&2
-  else give_back; echo "The log is in $log. You can start again." >&2; fi
+  trap '' INT TERM   # cleaning up isn't interrupted
+  ui_rest; ui_close
+  if [ "$stage" != questions ]; then
+    { echo; tail -n 15 "$log"; } >/dev/tty
+    if [ "$starts" = no ]; then give_back; fi
+  fi
+  {
+    printf '\n%sStopped while working on: %s (line %s).%s\n' "$uRed" "$stage" "$1" "$uN"
+    if [ "$stage" = questions ]; then echo "Nothing was changed."
+    elif [ "$starts" = yes ]; then echo "The new system starts already, but it isn't finished. The log is in $log."
+    else echo "The log is in $log. You can start again."; fi
+  } >/dev/tty
+  if ((code == 0)); then code=1; fi
   exit "$code"
 }
 # Beside other partitions, a failed try may not keep the free space, or the next one has none.
 give_back() {
-  local id p
+  local id p parts=()
   umount -R "$root" 2>/dev/null || umount -Rl "$root" 2>/dev/null || true
   if [ -e /dev/mapper/akari ]; then cryptsetup close akari || true; fi
   if [ "$how" != beside ]; then return; fi
+  # Both are looked up first, because their links go away for a moment when one is deleted.
   for id in "$root_id" "$boot_id"; do
     p="$(readlink -e "/dev/disk/by-partuuid/$id" || true)"
-    if [ "$id" ] && [ -b "$p" ]; then sgdisk -d "$(cat "/sys/class/block/${p##*/}/partition")" "$disk" || true; fi
+    if [ "$id" ] && [ -b "$p" ]; then parts+=("$(cat "/sys/class/block/${p##*/}/partition")"); fi
   done
+  for p in "${parts[@]}"; do sgdisk -d "$p" "$disk" || true; done
   partprobe "$disk" || true
 }
 trap 'oops $LINENO' ERR
 trap 'oops $LINENO' INT TERM
-
-# ask VAR "Question" [default]
-ask() {
-  local _reply   # not a name a caller uses, or printf would fill this one
-  read -rp "$2${3:+ [$3]}: " _reply || die "No answer, so nothing was changed."
-  printf -v "$1" %s "${_reply:-${3:-}}"
-}
-yes() {   # yes "Question" [y]: true for yes
-  local a
-  ask a "$1 $([ "${2:-n}" = y ] && echo '(Y/n)' || echo '(y/N)')"
-  [[ "${a:-${2:-n}}" == [yY]* ]]
-}
-secret() {   # secret VAR "Name"
-  local one two
-  while :; do
-    read -rsp "$2: " one || die "No answer."; echo
-    read -rsp "$2 again: " two || die "No answer."; echo
-    if [ -z "$one" ]; then echo "It can't be empty."
-    elif [ "$one" != "$two" ]; then echo "Those two weren't the same."
-    else printf -v "$1" %s "$one"; return; fi
-  done
-}
-# pick VAR "Question" default < list: takes an exact name or a part of one
-pick() {
-  local a found list
-  list="$(cat)"
-  while :; do
-    read -rp "$2 [$3]: " a </dev/tty || die "No answer."
-    a="${a:-$3}"
-    if grep -qxF -- "$a" <<<"$list"; then printf -v "$1" %s "$a"; return; fi
-    mapfile -t found < <(grep -iF -- "$a" <<<"$list" || true)
-    if ((${#found[@]} == 1)); then echo "  ${found[0]}"; printf -v "$1" %s "${found[0]}"; return; fi
-    if ((${#found[@]})); then echo "  Which one? $(printf '%s  ' "${found[@]:0:24}")"; else echo "  Nothing is called that."; fi
-  done
-}
 
 # --- is this the right place ---
 ((EUID == 0)) || die "Run this as root, on the Arch ISO."
@@ -126,96 +105,148 @@ while read -r name type ro size; do
 done < <(lsblk -dnrbpo NAME,TYPE,RO,SIZE)
 ((${#disks[@]})) || die "There is no disk of at least $(human $smallest) to install on."
 
-clear || true
-cat <<TEXT
-$m${b}Akari$n
-Installs Arch Linux with the Akari desktop: Hyprland, the Limine boot menu with snapshots,
-a login screen, sound, network and Bluetooth. Every question comes first, then it runs by itself.
+# --- the questions --- (each one is a function that sets go to next or back)
+size_of() { lsblk -dno SIZE,MODEL "$1" | sed -E 's/ +/ /g; s/^ | $//g'; }
 
-${b}Disks$n
-TEXT
-i=0
-for d in "${disks[@]}"; do
-  i=$((i + 1))
-  printf '\n%s%s) %s%s  %s\n' "$b" "$i" "$d" "$n" "$(lsblk -dno SIZE,MODEL "$d" | xargs -0 echo -n)"
-  lsblk -no NAME,SIZE,FSTYPE,LABEL "$d" | tail -n +2 | sed 's/^/     /'
-  if has_windows "$d"; then echo "     ${r}Has Windows or Windows files on it$n"; fi
+ask_keymap() {
+  mapfile -t ui_value < <(localectl list-keymaps); ui_label=("${ui_value[@]}")
+  ui_list keymap "Which keyboard layout?" "Such as us, uk, de or it. It works right away, so passwords come out right." find
+  if [ "$go" = next ]; then loadkeys "$keymap" >/dev/null 2>&1 || true; fi
+}
+about_disk() {
+  lsblk -no NAME,SIZE,FSTYPE,LABEL "$1" | tail -n +2
+  if [[ " ${windows[*]} " == *" $1 "* ]]; then echo "Has Windows or Windows files on it"; fi
+}
+ask_disk() {
+  local d
+  while :; do
+    ui_value=("${disks[@]}"); ui_label=()
+    for d in "${disks[@]}"; do ui_label+=("$(printf '%-14s %s' "$d" "$(size_of "$d")")"); done
+    ui_about=about_disk
+    ui_list disk "Where should Akari go?" "Nothing is written to a disk before the very end."
+    if [ "$go" = back ]; then return 0; fi
+    if ! lsblk -nro MOUNTPOINTS "$disk" | grep -q .; then break; fi
+    ui_error="$disk is in use. Unmount it first, or take another one."
+  done
+}
+# Free space, or everything? Skipped when there is nothing to choose or to lose.
+ask_space() {
+  local sure=back
+  read -r first last room < <(gap "$disk")
+  if ((room >= smallest)) && lsblk -nro TYPE "$disk" | grep -qx part; then
+    ui_value=(beside erase)
+    ui_label=("Use the $(human "$room") of free space, and keep everything else" "Erase all of $disk")
+    if [ "$how" != erase ] || [ "$asked_space" != "$disk" ]; then how=beside; fi
+    ui_list how "How much of $disk?" "There is room beside what is already on it."
+    if [ "$go" = next ]; then asked_space="$disk"; fi
+  elif [[ " ${windows[*]} " == *" $disk "* ]]; then
+    ui_value=(back erase); ui_label=("Go back" "Erase all of $disk, with Windows and its files")
+    ui_list sure "This would erase Windows" "There isn't $(human $smallest) of free space on $disk. To keep Windows: start it, shrink its partition in Disk Management, and leave the space empty."
+    if [ "$sure" = back ]; then go=back; fi
+    how=erase
+  else how=erase; fi
+}
+ask_zone() {
+  mapfile -t ui_value < <(timedatectl list-timezones); ui_label=("${ui_value[@]}")
+  ui_list zone "Which time zone?" "Type a city near you." find
+}
+ask_lang() {
+  mapfile -t ui_value < <(awk '$2 == "UTF-8" { print $1 }' /usr/share/i18n/SUPPORTED); ui_label=("${ui_value[@]}")
+  ui_list lang "Which language?" "For programs, dates and numbers. it_IT is Italian in Italy, for example." find
+}
+ask_user() {
+  while :; do
+    ui_input user "What is your user name?" "The name you log in with."
+    if [ "$go" = back ]; then return 0; fi
+    if [[ ! "$user" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]]; then ui_error="Use small letters, digits, - and _, and start with a letter."
+    elif getent passwd "$user" >/dev/null || getent group "$user" >/dev/null; then ui_error="The system uses that name itself."
+    else return 0; fi
+  done
+}
+ask_pass() { ui_secret pass "Pick a password" "For logging in, and for installing things later."; }
+ask_host() {
+  while :; do
+    ui_input host "What is this computer called?" "Other devices in your network see this name."
+    if [ "$go" = back ] || [[ "$host" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]; then return 0; fi
+    ui_error="Use letters, digits and -."
+  done
+}
+ask_crypt() {
+  while :; do
+    ui_value=(no same own); ui_label=("No" "Yes, with the password of my account" "Yes, with a password of its own")
+    ui_list crypting "Encrypt the disk?" "Then nobody can read it without the password, which it asks for at every start."
+    if [ "$go" = back ] || [ "$crypting" != own ]; then return 0; fi
+    ui_secret disk_pass "Pick a password for the disk" "It asks for this one at every start."
+    if [ "$go" = next ]; then return 0; fi
+  done
+}
+ask_extras() {
+  ui_value=(apps games); ui_label=("Apps: Chrome, VS Code, Discord, Spotify, Thunar, Firefox" "Games: Steam, Wine and what games need")
+  ui_checks "Anything extra?" "These install by themselves after the first start."
+}
+# Everything at a glance. Enter on a line goes back to that question.
+ask_review() {
+  local on=install where typed=""
+  while :; do
+    if [ "$how" = erase ]; then where="ALL of $disk is erased, $(size_of "$disk")"; else where="$(human "$room") of free space on $disk, the rest stays"; fi
+    ui_value=(install disk keymap zone lang user pass host crypt extras stop)
+    ui_label=("Install now"
+      "Disk        $where" "Keyboard    $keymap" "Time zone   $zone" "Language    $lang"
+      "User name   $user" "Password    set" "Computer    $host"
+      "Encrypted   $([ "$crypting" = no ] && echo no || echo yes)" "Extras      apps $apps, games $games"
+      "Stop, and change nothing")
+    ui_list on "Is this right?" "Pick a line to change it."
+    if [ "$go" = back ]; then return 0; fi
+    case "$on" in
+      install) ;;
+      stop) die "Nothing was changed." ;;
+      *) jump="$on"; return 0 ;;
+    esac
+    ui_error=""
+    while :; do
+      ui_input typed "Type ${disk#/dev/} to start" "$where. After this there is no way back."
+      if [ "$go" = back ]; then break; fi
+      if [ "$typed" = "${disk#/dev/}" ]; then return 0; fi
+      ui_error="That isn't ${disk#/dev/}."
+    done
+  done
+}
+
+keymap=us disk="${disks[0]}" zone=UTC lang=en_US.UTF-8 user="" pass="" host=akari crypting=no disk_pass="" apps=yes games=yes
+asked_space="" jump="" changing=""
+ui_open
+ui_wait "Looking at your disks"
+windows=()
+for d in "${disks[@]}"; do if has_windows "$d"; then windows+=("$d"); fi; done
+
+questions=(keymap disk space zone lang user pass host crypt extras review)
+last_one=$((${#questions[@]} - 1)) at=0
+while ((at <= last_one)); do
+  q="${questions[at]}"; ui_at=$((at + 1)); ui_of=${#questions[@]}
+  "ask_$q"
+  if [ "$jump" ]; then   # from the review to one question
+    for i in "${!questions[@]}"; do if [ "${questions[i]}" = "$jump" ]; then at="$i"; fi; done
+    jump="" changing=yes
+  elif [ "$changing" ]; then   # and straight back. A disk always goes past the question about its space
+    case "$q $go" in
+      disk*) at=$((at + 1)); go=next ;;
+      "space back") at=$((at - 1)) ;;
+      *) at=$last_one; changing="" ;;
+    esac
+  elif [ "$go" = next ]; then at=$((at + 1))
+  elif ((at > 0)); then at=$((at - 1)); fi
 done
-echo
-while :; do
-  ask a "Install on which disk? (number)"
-  if [[ "$a" =~ ^[0-9]{1,3}$ ]] && ((10#$a >= 1 && 10#$a <= ${#disks[@]})); then disk="${disks[10#$a - 1]}"; break; fi
-done
-if lsblk -nro MOUNTPOINTS "$disk" | grep -q .; then die "$disk is in use. Unmount it first, then start again."; fi
-
-read -r first last room < <(gap "$disk")
-how=erase
-if ((room >= smallest)) && lsblk -nro TYPE "$disk" | grep -qx part; then
-  echo
-  echo "  1) Use the $(human "$room") of free space, and leave everything else on $disk alone"
-  echo "  2) Erase all of $disk"
-  while :; do ask a "Which one?" 1; case "$a" in 1) how=beside; break ;; 2) break ;; esac; done
-elif has_windows "$disk"; then
-  echo
-  echo "There isn't $(human $smallest) of free space on $disk, so going on would ERASE Windows and its files."
-  echo "To keep them: start Windows, shrink its partition in Disk Management, and leave the space empty."
-  if ! yes "Erase all of $disk anyway?"; then die "Nothing was changed."; fi
-fi
-
-# --- you ---
-say "Language and place"
-pick keymap "Keyboard layout, such as us, uk, de or it" us < <(localectl list-keymaps)
-loadkeys "$keymap" 2>/dev/null || true
-pick zone "Time zone, or just a city" UTC < <(timedatectl list-timezones)
-pick lang "Language" en_US.UTF-8 < <(awk '$2 == "UTF-8" { print $1 }' /usr/share/i18n/SUPPORTED)
-
-say "Your account"
-while :; do
-  ask user "User name"
-  if [[ ! "$user" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]]; then echo "Use small letters, digits, - and _, and start with a letter."
-  elif getent passwd "$user" >/dev/null || getent group "$user" >/dev/null; then echo "The system uses that name itself."
-  else break; fi
-done
-secret pass "Password"
-while :; do
-  ask host "Name of this computer" akari
-  [[ "$host" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]] && break
-  echo "Use letters, digits and -."
-done
-crypt=no
-if yes "Encrypt the disk? It then asks for a password at every start"; then
-  crypt=yes
-  if yes "Use the same password for that?" y; then key="$pass"; else secret key "Disk password"; fi
-fi
-
-say "Extras, which install by themselves after the first start"
-apps=no; games=no
-if yes "Chrome, VS Code, Discord, Spotify, Thunar and Firefox?" y; then apps=yes; fi
-if yes "Steam, Wine and what games need?" y; then games=yes; fi
-
-# --- last chance ---
-say "This is what will happen"
-if [ "$how" = erase ]; then echo "  Disk:      ${r}ALL of $disk is erased$n ($(lsblk -dno SIZE,MODEL "$disk" | xargs -0 echo -n))"
-else echo "  Disk:      $(human "$room") of free space on $disk. Its other partitions stay as they are"; fi
-cat <<TEXT
-  Encrypted: $crypt
-  Boot menu: Limine, with snapshots, and Windows if there is one on any disk
-  System:    $lang, keyboard $keymap, $zone
-  Account:   $user on $host
-  Extras:    apps $apps, games $games, after the first start
-  Packages:  Arch's own, some apps from the AUR, and the Limine tools from CachyOS's repository
-
-TEXT
-ask a "Type ${b}${disk#/dev/}${n} to start, anything else to stop"
-[ "$a" = "${disk#/dev/}" ] || die "Nothing was changed."
+crypt=yes
+case "$crypting" in no) crypt=no ;; same) disk_pass="$pass" ;; esac
 
 # ============================== from here on it runs by itself ==============================
-exec > >(tee -a "$log") 2>&1
+exec >>"$log" 2>&1 </dev/null
 SECONDS=0
+ui_work "Installing Akari" "$log" "${plan[@]}"
 images_again() { :; }   # redefined once there is something to undo
-trap 'rm -f "$root/etc/sudoers.d/zz-akari-install"; images_again' EXIT
+trap 'rm -f "$root/etc/sudoers.d/zz-akari-install"; images_again; ui_rest; ui_close' EXIT
 
-stage="the package keys"; say "Getting ready"
+stage="the package keys"; ui_next
 timedatectl set-ntp true || true
 for _ in {1..90}; do   # the ISO makes its keys in the background
   if [ "$(systemctl show -P ActiveState pacman-init.service)" != activating ]; then break; fi
@@ -224,7 +255,7 @@ done
 sed -i -E 's/^#?ParallelDownloads.*/ParallelDownloads = 12/' /etc/pacman.conf
 pacman -Sy --noconfirm --needed archlinux-keyring
 
-stage="the partitions"; say "Preparing $disk"
+stage="the partitions"; ui_next
 boot_id="$(uuidgen)"; root_id="$(uuidgen)"
 sector="$(blockdev --getss "$disk")"
 if [ "$how" = erase ]; then
@@ -251,8 +282,8 @@ wipefs -af "$boot_part" "$root_part"
 mkfs.fat -F 32 -n AKARI_BOOT "$boot_part"
 fs="$root_part"
 if [ "$crypt" = yes ]; then
-  printf %s "$key" | cryptsetup luksFormat --batch-mode --type luks2 --key-file - "$root_part"
-  printf %s "$key" | cryptsetup open --key-file - "$root_part" akari
+  printf %s "$disk_pass" | cryptsetup luksFormat --batch-mode --type luks2 --key-file - "$root_part"
+  printf %s "$disk_pass" | cryptsetup open --key-file - "$root_part" akari
   fs=/dev/mapper/akari
 fi
 mkfs.btrfs -f -L akari "$fs"
@@ -267,7 +298,7 @@ put @home /home; put @root /root; put @srv /srv; put @log /var/log; put @cache /
 chmod 700 "$root/root"; chmod 1777 "$root/var/tmp"
 mount --mkdir -o fmask=0077,dmask=0077 "$boot_part" "$root/boot"
 
-stage="the base system"; say "Installing the base system"
+stage="the base system"; ui_next
 base=(base sudo git base-devel btrfs-progs dosfstools networkmanager wireless-regdb zram-generator
   efibootmgr nano man-db fish bash-completion xdg-user-dirs mkinitcpio)
 case "$(grep -m1 '^vendor_id' /proc/cpuinfo)" in *GenuineIntel*) base+=(intel-ucode) ;; *AuthenticAMD*) base+=(amd-ucode) ;; esac
@@ -283,7 +314,7 @@ done
 pacstrap -K "$root" "${base[@]}"
 genfstab -U "$root" >> "$root/etc/fstab"
 
-stage="the settings"; say "Setting up the system"
+stage="the settings"; ui_next
 in_root() { arch-chroot "$root" "$@"; }
 ln -sfn "/usr/share/zoneinfo/$zone" "$root/etc/localtime"
 in_root hwclock --systohc || true
@@ -314,7 +345,7 @@ echo '%wheel ALL=(ALL:ALL) ALL' > "$root/etc/sudoers.d/10-wheel"
 chmod 440 "$root/etc/sudoers.d/10-wheel"
 in_root systemctl enable NetworkManager systemd-timesyncd fstrim.timer
 
-stage="the kernel and Limine"; say "Installing the kernel and the Limine boot menu"
+stage="the kernel and Limine"; ui_next
 # CachyOS's repository goes last, so it only gives what Arch doesn't have: the Limine tools and yay.
 cp "$here/arch/cachyos.gpg" "$root/root/cachyos.gpg"
 in_root pacman-key --add /root/cachyos.gpg
@@ -389,7 +420,7 @@ for p in $(esps); do
   echo "Added $name from $p to the boot menu."
 done
 
-stage="the desktop"; say "Installing the desktop. This is the long part"
+stage="the desktop"; ui_next
 home="$root/home/$user"
 # The settings app reads this, so the desktop starts with your keyboard layout.
 in_root install -d -o "$user" -g "$user" "/home/$user/.config" "/home/$user/.config/akari" "/home/$user/.local" "/home/$user/.local/share"
@@ -432,7 +463,7 @@ TEXT
 fi
 rm -f "$home/.akari-later"
 
-stage="the snapshots"; say "Turning on snapshots"
+stage="the snapshots"; ui_next
 in_root snapper --no-dbus -c root create-config /
 in_root snapper --no-dbus -c root set-config TIMELINE_CREATE=no NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=5
 in_root pacman -S --noconfirm --needed snap-pac     # last, so that it makes no snapshots of a half finished system
@@ -445,11 +476,15 @@ sync
 umount -R "$root" || umount -Rl "$root"
 if [ "$crypt" = yes ]; then cryptsetup close akari || true; fi
 
-if [ "$desktop" = ok ]; then
-  say "Done in $((SECONDS / 60)) min $((SECONDS % 60)) s. Take the stick out and restart: $user can log in right away."
+took="$((SECONDS / 60)) min $((SECONDS % 60)) s"
+ui_rest
+if [ "$desktop" = ok ]; then title="Akari is installed" text="It took $took. Take the stick out and restart: $user can log in right away."
 else
-  say "Arch is installed and starts, but the desktop didn't finish."
-  echo "Restart, log in as $user, connect with nmtui, and run: bash ~/$place/install.sh"
-  echo "What went wrong is in /var/log/akari-install.log."
+  title="Arch is installed, but the desktop didn't finish"
+  text="Restart, log in as $user, connect with nmtui, and run: bash ~/$place/install.sh
+What went wrong is in /var/log/akari-install.log."
 fi
-if yes "Restart now?" y; then systemctl reboot; fi
+ui_value=(yes no) ui_label=("Restart now" "Stay here, in the terminal") restart=yes
+ui_list restart "$title" "$text"
+ui_close
+if [ "$restart" = yes ] && [ "$go" = next ]; then systemctl reboot; fi
