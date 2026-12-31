@@ -109,6 +109,8 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/fastfetch/config.jsonc` | Link to the fastfetch logo setting in this repo, unless you have your own |
 | `~/.config/btop/themes/akari.theme`, `cava/themes/akari` | Colours for btop and cava. Selected in their configs unless you already chose a theme |
 | `~/.local/bin/xdg-terminal-exec` | Link to a helper that opens terminal apps in your chosen terminal, unless you already have one |
+| `~/.local/bin/akari` | Link to the command line tool: `akari help` |
+| `~/.config/fish/completions/akari.fish` | Link to fish completions for `akari`, when you use fish |
 | `~/.local/share/color-schemes/Akari.colors` | Colours for Dolphin and other KDE apps. Selected in `~/.config/kdeglobals` unless you already chose a scheme |
 
 Put your own Hyprland lines at the bottom of `~/.config/hypr/hyprland.lua`. They win over the settings app.
@@ -121,7 +123,7 @@ Everything is in `shell/`, and saving a file reloads the shell.
 - **A bar widget:** write a component in `Mod.qml`, add it to `parts`, and list it in `MODULES` in `Schema.js`.
 - **A panel:** write a component in `PanelContent.qml` and add it to `parts`.
 - **A theme:** add a line to `THEMES` in `Schema.js`.
-- **From a script:** `qs -c akari ipc call shell panel launcher`, `qs -c akari ipc call shell tray cachy-update`, or `qs -c akari ipc call shell set bar.style island`.
+- **From a terminal or script:** `akari panel launcher`, `akari set bar.style island`, `akari get bar.style`, `akari keys bar`, `akari looks save Evening`, `akari restart`, or `akari help` for everything. It wraps the shell's IPC, also available raw as `qs -c akari ipc call shell panel launcher`, `qs -c akari ipc call shell tray cachy-update`, or `qs -c akari ipc call shell set bar.style island`.
 
 ## Something's wrong
 

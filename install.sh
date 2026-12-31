@@ -79,14 +79,19 @@ if ! command -v xdg-terminal-exec >/dev/null; then
   link "$here/bin/xdg-terminal-exec" "$HOME/.local/bin/xdg-terminal-exec"
 fi
 
+# --- command line tool ---
+mkdir -p "$HOME/.local/bin"
+link "$here/bin/akari" "$HOME/.local/bin/akari"
+
 # --- fastfetch --- (left alone if you have your own config)
 mkdir -p "$conf/fastfetch"
 [ -e "$conf/fastfetch/config.jsonc" ] || link "$here/fastfetch/config.jsonc" "$conf/fastfetch/config.jsonc"
 
 # --- fish --- (only if you use it)
 if command -v fish >/dev/null; then
-  mkdir -p "$conf/fish"
+  mkdir -p "$conf/fish/completions"
   link "$here/fish/akari.fish" "$conf/fish/akari.fish"
+  link "$here/fish/completions/akari.fish" "$conf/fish/completions/akari.fish"
   touch "$conf/fish/config.fish"
   grep -q 'akari.fish' "$conf/fish/config.fish" || printf '\n# The Akari prompt. Remove this line to go back.\nsource (status dirname)/akari.fish\n' >> "$conf/fish/config.fish"
 fi
@@ -120,4 +125,5 @@ fi
 
 echo
 echo "Done. Put pictures in ~/Pictures/Wallpapers, then restart and log in to Hyprland."
+echo "Type 'akari help' to control the shell from a terminal."
 echo "Super+Space: launcher   Super+Comma: settings   Super+X: quick settings"

@@ -1,0 +1,743 @@
+#!/usr/bin/env bash
+# akari — control the Akari shell from a terminal. Linked to ~/.local/bin/akari by install.sh.
+# Everything goes through the shell's own IPC, so this only needs qs (and jq for pretty values).
+set -euo pipefail
+
+config=akari
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+config_file="$conf/quickshell/$config/shell.qml"
+looks_dir="$conf/akari/looks"
+
+have_jq=0
+if command -v jq >/dev/null 2>&1; then have_jq=1; fi
+
+die() { printf 'akari: %s\n' "$*" >&2; exit 1; }
+usage_error() { printf "akari: %s\nTry 'akari help'.\n" "$*" >&2; exit 2; }
+
+need_qs() { command -v qs >/dev/null 2>&1 || die "Quickshell (qs) isn't installed"; }
+
+shell_running() { qs -c "$config" ipc show >/dev/null 2>&1; }
+
+need_shell() {
+  need_qs
+  shell_running || die "the Akari shell isn't running (start it with 'akari start')"
+}
+
+shell_ipc() {
+  need_shell
+  qs -c "$config" ipc call shell "$@"
+}
+
+wait_shell() { # up|down [tries]
+  local want=$1 tries=${2:-60} i state
+  for ((i = 0; i < tries; i++)); do
+    if shell_running; then state=up; else state=down; fi
+    if [[ $state == "$want" ]]; then return 0; fi
+    sleep 0.1
+  done
+  return 1
+}
+
+instance_pid() {
+  qs list --all 2>/dev/null | awk -v want="$config_file" '
+    /Process ID:/ { pid = $3 }
+    $1 == "Config" && $2 == "path:" { p = $0; sub(/^[^:]*: /, "", p); if (p == want) { print pid; exit } }
+  '
+}
+
+# ---- values ----
+
+json_type() {
+  if ((have_jq)); then
+    jq -r 'type' <<<"$1"
+    return
+  fi
+  case $1 in
+    \"*\") printf 'string\n' ;;
+    true | false) printf 'boolean\n' ;;
+    null) printf 'null\n' ;;
+    \[*\]) printf 'array\n' ;;
+    \{*\}) printf 'object\n' ;;
+    *) printf 'number\n' ;;
+  esac
+}
+
+json_escape_string() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//$'\n'/\\n}
+  s=${s//$'\r'/\\r}
+  s=${s//$'\t'/\\t}
+  printf '"%s"' "$s"
+}
+
+coerce_value() { # key value current-json -> JSON for the shell
+  local key=$1 value=$2 raw=$3 type
+  type=$(json_type "$raw")
+  if ((have_jq)); then
+    if [[ $type == string ]]; then
+      local parsed
+      if parsed=$(jq -c . <<<"$value" 2>/dev/null) && [[ $(jq -r 'type' <<<"$parsed") == string ]]; then
+        printf '%s' "$parsed"
+      else
+        jq -cn --arg v "$value" '$v'
+      fi
+      return
+    fi
+    local got ptype
+    if ! got=$(jq -c . <<<"$value" 2>/dev/null); then
+      die "$key expects a JSON $type, but '$value' isn't valid JSON"
+    fi
+    ptype=$(jq -r 'type' <<<"$got")
+    if [[ $ptype != "$type" ]]; then
+      die "$key expects $type, got $ptype"
+    fi
+    printf '%s' "$got"
+    return
+  fi
+  case $type in
+    string)
+      case $value in
+        \"*\") printf '%s' "$value" ;;
+        *) json_escape_string "$value" ;;
+      esac
+      ;;
+    boolean)
+      if [[ $value != true && $value != false ]]; then die "$key expects true or false"; fi
+      printf '%s' "$value"
+      ;;
+    number)
+      if [[ ! $value =~ ^-?([0-9]+([.][0-9]+)?|[.][0-9]+)([eE][+-]?[0-9]+)?$ ]]; then die "$key expects a number"; fi
+      printf '%s' "$value"
+      ;;
+    array)
+      if [[ $value != \[*\] ]]; then die "$key expects a JSON array, like [\"a\", \"b\"]"; fi
+      printf '%s' "$value"
+      ;;
+    object)
+      if [[ $value != \{*\} ]]; then die "$key expects a JSON object, like {\"a\": 1}"; fi
+      printf '%s' "$value"
+      ;;
+    *) die "don't know how to set $key (it holds a $type)" ;;
+  esac
+}
+
+apply_setting() { # key value
+  local key=$1 value=$2 raw want after
+  raw=$(shell_ipc get "$key")
+  if [[ $raw == undefined ]]; then die "no such setting: $key (try 'akari keys')"; fi
+  want=$(coerce_value "$key" "$value" "$raw")
+  shell_ipc set "$key" "$want" >/dev/null
+  after=$(shell_ipc get "$key")
+  if ((have_jq)); then
+    if ! jq -ne --argjson a "$after" --argjson b "$want" '$a == $b' >/dev/null 2>&1; then
+      die "the shell didn't accept $key = $value"
+    fi
+  else
+    if [[ $after != "$want" ]]; then die "the shell didn't accept $key = $value"; fi
+  fi
+}
+
+current_string() { # key -> unquoted string value
+  local raw
+  raw=$(shell_ipc get "$1")
+  if ((have_jq)); then
+    jq -r 'if type == "string" then . else tojson end' <<<"$raw"
+  else
+    case $raw in
+      \"*\")
+        raw=${raw#\"}
+        printf '%s\n' "${raw%\"}"
+        ;;
+      *) printf '%s\n' "$raw" ;;
+    esac
+  fi
+}
+
+# ---- shell ----
+
+cmd_start() {
+  if (($#)); then usage_error "usage: akari start"; fi
+  need_qs
+  if shell_running; then
+    printf 'Akari is already running.\n'
+    return 0
+  fi
+  if [[ ! -e $config_file ]]; then
+    die "Akari isn't installed for this user ($config_file is missing). Run ./install.sh from the repo first."
+  fi
+  if ! qs -c "$config" -d >/dev/null 2>&1; then
+    die "couldn't start Akari; run 'qs -c $config' in a terminal to see why"
+  fi
+  if ! wait_shell up 100; then die "Akari started but didn't answer; run 'qs -c $config' in a terminal to see why"; fi
+  printf 'Started Akari.\n'
+}
+
+cmd_stop() {
+  if (($#)); then usage_error "usage: akari stop"; fi
+  need_qs
+  if ! shell_running; then
+    printf 'Akari is not running.\n'
+    return 0
+  fi
+  qs -c "$config" kill >/dev/null 2>&1 || true
+  if ! wait_shell down 60; then die "couldn't stop Akari"; fi
+  printf 'Stopped Akari.\n'
+}
+
+cmd_restart() {
+  if (($#)); then usage_error "usage: akari restart"; fi
+  need_qs
+  if [[ ! -e $config_file ]]; then
+    die "Akari isn't installed for this user ($config_file is missing). Run ./install.sh from the repo first."
+  fi
+  if shell_running; then
+    qs -c "$config" kill >/dev/null 2>&1 || true
+    if ! wait_shell down 60; then die "couldn't stop Akari"; fi
+  fi
+  if ! qs -c "$config" -d >/dev/null 2>&1; then
+    die "couldn't start Akari; run 'qs -c $config' in a terminal to see why"
+  fi
+  if ! wait_shell up 100; then die "Akari restarted but didn't answer; run 'qs -c $config' in a terminal to see why"; fi
+  printf 'Restarted Akari.\n'
+}
+
+cmd_status() {
+  if (($#)); then usage_error "usage: akari status"; fi
+  need_qs
+  if shell_running; then
+    local pid
+    pid=$(instance_pid || true)
+    if [[ -n ${pid:-} ]]; then
+      printf 'Akari is running (pid %s).\n' "$pid"
+    else
+      printf 'Akari is running.\n'
+    fi
+    return 0
+  fi
+  printf 'Akari is not running.\n'
+  return 1
+}
+
+# ---- panels ----
+
+declare -A panel_help=(
+  [launcher]="App launcher"
+  [controls]="Quick settings"
+  [calendar]="Dashboard"
+  [media]="Now playing"
+  [session]="Power menu"
+  [overview]="Workspace overview"
+  [capture]="Capture menu"
+  [keys]="Keybind cheatsheet"
+  [shelf]="File shelf"
+  [mirror]="Webcam mirror"
+  [ai]="Assistant"
+  [net]="Network list"
+  [blue]="Bluetooth list"
+  [sound]="Sound levels"
+  [battery]="Battery"
+  [layout]="Keyboard layout"
+  [window]="Window info"
+  [levels]="Brightness and volume"
+  [notices]="Notifications drawer"
+  [tools]="Quick tools"
+)
+panel_order=(launcher controls calendar media session overview capture keys shelf mirror ai net blue sound battery layout window levels notices tools)
+
+cmd_panel() {
+  if (($# == 0)); then
+    local n
+    for n in "${panel_order[@]}"; do printf '  %-10s %s\n' "$n" "${panel_help[$n]}"; done
+    printf '  %-10s %s\n' "tray <id>" "Tray item menu (akari tray <id>)"
+    return 0
+  fi
+  if (($# > 1)); then usage_error "usage: akari panel [name]"; fi
+  local name=$1
+  case $name in
+    dashboard) name=calendar ;;
+    sidebar | quick | quick-settings) name=controls ;;
+    assistant) name=ai ;;
+    music) name=media ;;
+    power) name=session ;;
+  esac
+  if [[ $name == tray ]]; then die "use 'akari tray <id>' to open a tray item's menu"; fi
+  if [[ ! $name =~ ^[a-z-]+$ ]] || [[ -z ${panel_help[$name]:-} ]]; then
+    die "no panel called '$name' (run 'akari panel' to list them)"
+  fi
+  shell_ipc panel "$name"
+}
+
+cmd_close() {
+  if (($#)); then usage_error "usage: akari close"; fi
+  shell_ipc close
+}
+
+cmd_launcher() {
+  if (($# > 1)); then usage_error "usage: akari launcher [clipboard|emoji]"; fi
+  case ${1:-} in
+    "") shell_ipc panel launcher ;;
+    clipboard | emoji) shell_ipc launch "$1" ;;
+    *) usage_error "usage: akari launcher [clipboard|emoji]" ;;
+  esac
+}
+
+cmd_dashboard() {
+  if (($# > 1)); then usage_error "usage: akari dashboard [today|perf|media]"; fi
+  case ${1:-} in
+    "") shell_ipc panel calendar ;;
+    today | perf | media) shell_ipc dash "$1" ;;
+    *) usage_error "usage: akari dashboard [today|perf|media]" ;;
+  esac
+}
+
+cmd_controls() {
+  if (($#)); then usage_error "usage: akari controls"; fi
+  shell_ipc panel controls
+}
+
+cmd_overview() {
+  if (($#)); then usage_error "usage: akari overview"; fi
+  shell_ipc panel overview
+}
+
+cmd_arrange() {
+  if (($#)); then usage_error "usage: akari arrange"; fi
+  shell_ipc arrange
+}
+
+cmd_lock() {
+  if (($#)); then usage_error "usage: akari lock"; fi
+  shell_ipc lock
+}
+
+declare -A page_help=(
+  [network]="Network"
+  [bluetooth]="Bluetooth"
+  [displays]="Displays"
+  [sound]="Sound"
+  [pointer]="Mouse and pointer"
+  [keyboard]="Keyboard"
+  [keybinds]="Keybinds"
+  [fonts]="Fonts"
+  [appearance]="Appearance"
+  [looks]="Saved looks"
+  [wallpaper]="Wallpaper"
+  [desktop]="Desktop widgets"
+  [lock]="Lock screen"
+  [login]="Login screen"
+  [bar]="Bar"
+  [dock]="Dock"
+  [notifications]="Notifications"
+  [windows]="Windows"
+  [power]="Power"
+  [launcher]="App launcher"
+  [apps]="Default apps"
+  [capture]="Capture"
+  [assistant]="Assistant"
+  [weather]="Weather"
+  [date]="Date and time"
+  [about]="About"
+)
+page_order=(network bluetooth displays sound pointer keyboard keybinds fonts appearance looks wallpaper desktop lock login bar dock notifications windows power launcher apps capture assistant weather date about)
+
+cmd_pages() {
+  if (($#)); then usage_error "usage: akari pages"; fi
+  need_shell
+  local p
+  for p in "${page_order[@]}"; do printf '  %-14s %s\n' "$p" "${page_help[$p]}"; done
+}
+
+cmd_settings() {
+  if (($# > 1)); then usage_error "usage: akari settings [page]"; fi
+  if (($# == 0)); then
+    shell_ipc settings
+    return 0
+  fi
+  local id=$1
+  if [[ ! $id =~ ^[a-z]+$ ]] || [[ -z ${page_help[$id]:-} ]]; then
+    die "no Settings page called '$id' (run 'akari pages' to list them)"
+  fi
+  shell_ipc page "$id"
+}
+
+cmd_tray() {
+  if (($# != 1)); then usage_error "usage: akari tray <id>"; fi
+  shell_ipc tray "$1"
+}
+
+# ---- desktop actions ----
+
+cmd_record() {
+  if (($# > 1)); then usage_error "usage: akari record [screen|area|stop]"; fi
+  case ${1:-screen} in
+    screen | area | stop) shell_ipc record "$1" ;;
+    *) usage_error "usage: akari record [screen|area|stop]" ;;
+  esac
+}
+
+cmd_grab() {
+  if (($# != 1)); then usage_error "usage: akari grab <text|code>"; fi
+  case $1 in
+    text | code) shell_ipc grab "$1" ;;
+    *) usage_error "usage: akari grab <text|code>" ;;
+  esac
+}
+
+cmd_brightness() {
+  if (($# != 1)); then usage_error "usage: akari brightness <±percent>"; fi
+  if [[ ! $1 =~ ^[+-]?[0-9]+([.][0-9]+)?$ ]]; then
+    die "brightness takes a percentage, like +5 or -5"
+  fi
+  shell_ipc brightness "$1"
+}
+
+cmd_wallpaper() {
+  if (($# > 1)); then usage_error "usage: akari wallpaper [next]"; fi
+  case ${1:-next} in
+    next) shell_ipc nextWallpaper ;;
+    *) usage_error "usage: akari wallpaper [next]" ;;
+  esac
+}
+
+cmd_bar_style() {
+  if (($# > 1)); then usage_error "usage: akari bar-style [next|shape]"; fi
+  case ${1:-next} in
+    next) shell_ipc nextBarStyle ;;
+    live | frame | hug | full | floating | split | island) apply_setting bar.style "$1" ;;
+    *) die "unknown bar shape '${1:-}' (live, frame, hug, full, floating, split or island)" ;;
+  esac
+}
+
+declare -A preset_label=([live]="Live" [frame]="Frame" [hug]="Hug" [island]="Island" [before]="Before")
+
+preset_saved() {
+  local saved
+  saved=$(shell_ipc get saved)
+  if ((have_jq)); then
+    [[ $(jq 'length' <<<"$saved") -gt 0 ]]
+  else
+    [[ $saved != '{}' ]]
+  fi
+}
+
+cmd_preset() {
+  if (($# == 0)) || [[ ${1:-} == list ]]; then
+    if (($# > 1)); then usage_error "usage: akari preset [live|frame|hug|island|before]"; fi
+    need_shell
+    local cur p mark
+    cur=$(current_string look.preset)
+    for p in live frame hug island; do
+      if [[ $p == "$cur" ]]; then mark='*'; else mark=' '; fi
+      printf '  %s %-6s %s\n' "$mark" "$p" "${preset_label[$p]}"
+    done
+    if preset_saved; then
+      if [[ $cur == before ]]; then mark='*'; else mark=' '; fi
+      printf '  %s %-6s %s\n' "$mark" before "${preset_label[before]}"
+    fi
+    return 0
+  fi
+  if (($# > 1)); then usage_error "usage: akari preset [live|frame|hug|island|before]"; fi
+  local id=$1
+  case $id in
+    live | frame | hug | island) shell_ipc preset "$id" ;;
+    before)
+      need_shell
+      if ! preset_saved; then die "there's no previous layout saved yet"; fi
+      shell_ipc preset before
+      ;;
+    *) die "unknown layout '$id' (live, frame, hug, island or before)" ;;
+  esac
+}
+
+theme_names=(wallpaper accent eink mocha tokyo gruvbox rose carbon latte)
+declare -A theme_label=(
+  [wallpaper]="From wallpaper"
+  [accent]="Accent"
+  [eink]="E-Ink"
+  [mocha]="Mocha"
+  [tokyo]="Tokyo"
+  [gruvbox]="Gruvbox"
+  [rose]="Rosé"
+  [carbon]="Carbon"
+  [latte]="Latte"
+)
+
+cmd_theme() {
+  if (($# == 0)) || [[ ${1:-} == list ]]; then
+    if (($# > 1)); then usage_error "usage: akari theme [name]"; fi
+    need_shell
+    local cur t mark
+    cur=$(current_string theme.source)
+    for t in "${theme_names[@]}"; do
+      if [[ $t == "$cur" ]]; then mark='*'; else mark=' '; fi
+      printf '  %s %-10s %s\n' "$mark" "$t" "${theme_label[$t]}"
+    done
+    return 0
+  fi
+  if (($# > 1)); then usage_error "usage: akari theme [name]"; fi
+  local name=$1
+  if [[ ! $name =~ ^[a-z]+$ ]] || [[ -z ${theme_label[$name]:-} ]]; then
+    die "unknown theme '$name' (run 'akari theme' to list them)"
+  fi
+  apply_setting theme.source "$name"
+}
+
+# ---- saved looks ----
+
+looks_names() {
+  if [[ -d $looks_dir ]]; then
+    local f
+    shopt -s nullglob
+    for f in "$looks_dir"/*.json; do basename -- "$f" .json; done
+    shopt -u nullglob
+  fi
+}
+
+valid_look_name() {
+  local n=$1 re='^[[:alnum:]_ -]+$'
+  if [[ -z $n || ${#n} -gt 40 ]]; then return 1; fi
+  if [[ $n == ' '* || $n == *' ' ]]; then return 1; fi
+  [[ $n =~ $re ]]
+}
+
+look_exists() { [[ -f "$looks_dir/$1.json" ]]; }
+
+cmd_looks() {
+  local action=${1:-list}
+  case $action in
+    list)
+      if (($# > 1)); then usage_error "usage: akari looks [list | use <name> | save <name> | delete <name>]"; fi
+      local names
+      names=$(looks_names)
+      if [[ -n $names ]]; then printf '%s\n' "$names"; else printf 'No saved looks.\n' >&2; fi
+      ;;
+    use | apply)
+      if (($# != 2)); then usage_error "usage: akari looks use <name>"; fi
+      local name=$2
+      if ! valid_look_name "$name"; then die "that isn't a look name"; fi
+      if ! look_exists "$name"; then die "no saved look called '$name' (run 'akari looks list')"; fi
+      shell_ipc looks "$name"
+      ;;
+    save)
+      if (($# != 2)); then usage_error "usage: akari looks save <name>"; fi
+      local name=$2
+      if ! valid_look_name "$name"; then
+        die "look names can use letters, numbers, spaces, _ and - (up to 40 characters)"
+      fi
+      shell_ipc saveLook "$name"
+      local file="$looks_dir/$name.json" i
+      for ((i = 0; i < 40; i++)); do
+        if [[ -s $file ]]; then break; fi
+        sleep 0.05
+      done
+      if [[ ! -s $file ]]; then die "the shell didn't save '$name'"; fi
+      printf "Saved look '%s'.\n" "$name"
+      ;;
+    delete | rm | remove)
+      if (($# != 2)); then usage_error "usage: akari looks delete <name>"; fi
+      local name=$2
+      if ! valid_look_name "$name"; then die "that isn't a look name"; fi
+      if ! look_exists "$name"; then die "no saved look called '$name' (run 'akari looks list')"; fi
+      shell_ipc dropLook "$name"
+      local file="$looks_dir/$name.json" i
+      for ((i = 0; i < 40; i++)); do
+        if [[ ! -e $file ]]; then break; fi
+        sleep 0.05
+      done
+      if [[ -e $file ]]; then die "couldn't delete '$name'"; fi
+      printf "Deleted look '%s'.\n" "$name"
+      ;;
+    *)
+      if (($# == 1)); then
+        local name=$action
+        if ! valid_look_name "$name"; then die "that isn't a look name"; fi
+        if ! look_exists "$name"; then die "no saved look called '$name' (run 'akari looks list')"; fi
+        shell_ipc looks "$name"
+      else
+        usage_error "usage: akari looks [list | use <name> | save <name> | delete <name>]"
+      fi
+      ;;
+  esac
+}
+
+# ---- settings ----
+
+cmd_get() {
+  local json=0 key=""
+  while (($#)); do
+    case $1 in
+      -j | --json) json=1 ;;
+      -*) usage_error "usage: akari get [key] [--json]" ;;
+      *)
+        if [[ -n $key ]]; then usage_error "usage: akari get [key] [--json]"; fi
+        key=$1
+        ;;
+    esac
+    shift
+  done
+  if [[ -z $key ]]; then
+    local all
+    all=$(shell_ipc dump)
+    if ((have_jq)) && ((!json)); then jq -M . <<<"$all"; else printf '%s\n' "$all"; fi
+    return 0
+  fi
+  local raw
+  raw=$(shell_ipc get "$key")
+  if [[ $raw == undefined ]]; then die "no such setting: $key (try 'akari keys')"; fi
+  if ((json)); then
+    printf '%s\n' "$raw"
+    return 0
+  fi
+  if ((have_jq)); then
+    jq -rM . <<<"$raw"
+  else
+    case $raw in
+      \"*\")
+        raw=${raw#\"}
+        printf '%s\n' "${raw%\"}"
+        ;;
+      *) printf '%s\n' "$raw" ;;
+    esac
+  fi
+}
+
+cmd_set() {
+  if (($# != 2)); then usage_error "usage: akari set <key> <value>"; fi
+  apply_setting "$1" "$2"
+}
+
+cmd_toggle() {
+  if (($# != 1)); then usage_error "usage: akari toggle <key>"; fi
+  local key=$1 raw type
+  raw=$(shell_ipc get "$key")
+  if [[ $raw == undefined ]]; then die "no such setting: $key (try 'akari keys')"; fi
+  type=$(json_type "$raw")
+  if [[ $type != boolean ]]; then die "$key isn't a true/false setting (it's a $type)"; fi
+  if [[ $raw == true ]]; then apply_setting "$key" false; else apply_setting "$key" true; fi
+}
+
+cmd_keys() {
+  if (($# > 1)); then usage_error "usage: akari keys [prefix]"; fi
+  need_shell
+  if ((!have_jq)); then die "listing keys needs jq (sudo pacman -S jq)"; fi
+  shell_ipc dump | jq -r --arg p "${1:-}" '
+    . as $doc
+    | paths as $path
+    | select(($doc | getpath($path) | type) != "object")
+    | select(([range(0; ($path | length)) as $j | $doc | getpath($path[0:$j]) | type] | index("array")) == null)
+    | ($path | map(tostring) | join(".")) as $key
+    | select($p == "" or ($key | startswith($p)))
+    | $key
+  '
+}
+
+# ---- raw IPC and misc ----
+
+cmd_ipc() {
+  if (($# == 0)); then usage_error "usage: akari ipc <method> [args...]"; fi
+  need_shell
+  qs -c "$config" ipc call shell "$@"
+}
+
+cmd_version() {
+  if (($#)); then usage_error "usage: akari version"; fi
+  local src=${BASH_SOURCE[0]} repo rev=""
+  if command -v readlink >/dev/null 2>&1; then src=$(readlink -f -- "$src" 2>/dev/null || printf '%s' "$src"); fi
+  repo=$(dirname -- "$(dirname -- "$src")")
+  if command -v git >/dev/null 2>&1; then rev=$(git -C "$repo" rev-parse --short HEAD 2>/dev/null || true); fi
+  if [[ -n $rev ]]; then printf 'isleap-shell %s\n' "$rev"; else printf 'isleap-shell\n'; fi
+}
+
+usage() {
+  cat <<'EOF'
+akari — control the Akari shell
+
+USAGE
+  akari <command> [args]
+
+SHELL
+  start                    Start the shell in the background
+  stop                     Stop the shell
+  restart                  Restart the shell (picks up QML changes)
+  status                   Show whether the shell is running
+
+PANELS
+  panel [name]             Toggle a panel (list them without a name)
+  close                    Close the open panel
+  launcher [mode]          Open the launcher (clipboard or emoji mode)
+  dashboard [today|perf|media]  Open the dashboard, on a tab
+  controls                 Toggle quick settings
+  overview                 Toggle the workspace overview
+  settings [page]          Toggle Settings, or jump to a page
+  pages                    List Settings pages
+  tray <id>                Open a tray item's menu
+  arrange                  Toggle desktop widget arranging
+  lock                     Lock the screen
+
+DESKTOP
+  record [screen|area|stop]  Record the screen (screen/area toggles)
+  grab <text|code>         Copy text or a QR code from a screen region
+  brightness <±N>          Change brightness by N percent
+  wallpaper [next]         Switch to the next wallpaper
+  bar-style [next|shape]   Cycle or set the bar shape
+  preset [name]            Apply a bar layout (list them without a name)
+  theme [name]             Set the colour source (list them without a name)
+  looks [list|use|save|delete] [name]  Saved looks
+
+SETTINGS
+  get [key] [--json]       Read a setting, or all of them
+  set <key> <value>        Change a setting
+  toggle <key>             Flip a true/false setting
+  keys [prefix]            List setting keys
+
+OTHER
+  ipc <method> [args...]   Call a shell IPC method directly
+  help, --help             Show this help
+  version, --version       Show the shell version
+EOF
+}
+
+main() {
+  local cmd=${1:-help}
+  if (($# > 0)); then shift; fi
+  case $cmd in
+    help | -h | --help) usage ;;
+    version | -V | --version) cmd_version "$@" ;;
+    start) cmd_start "$@" ;;
+    stop) cmd_stop "$@" ;;
+    restart) cmd_restart "$@" ;;
+    status) cmd_status "$@" ;;
+    panel) cmd_panel "$@" ;;
+    close) cmd_close "$@" ;;
+    launcher) cmd_launcher "$@" ;;
+    dashboard) cmd_dashboard "$@" ;;
+    controls | sidebar) cmd_controls "$@" ;;
+    overview) cmd_overview "$@" ;;
+    settings) cmd_settings "$@" ;;
+    pages) cmd_pages "$@" ;;
+    tray) cmd_tray "$@" ;;
+    arrange) cmd_arrange "$@" ;;
+    lock) cmd_lock "$@" ;;
+    record) cmd_record "$@" ;;
+    grab) cmd_grab "$@" ;;
+    brightness) cmd_brightness "$@" ;;
+    wallpaper) cmd_wallpaper "$@" ;;
+    bar-style) cmd_bar_style "$@" ;;
+    preset) cmd_preset "$@" ;;
+    theme) cmd_theme "$@" ;;
+    looks | look) cmd_looks "$@" ;;
+    get) cmd_get "$@" ;;
+    set) cmd_set "$@" ;;
+    toggle) cmd_toggle "$@" ;;
+    keys) cmd_keys "$@" ;;
+    ipc) cmd_ipc "$@" ;;
+    *)
+      printf "akari: unknown command '%s'\nTry 'akari help'.\n" "$cmd" >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"
