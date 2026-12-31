@@ -79,7 +79,13 @@ Singleton {
       const now = merge(Schema.defaults(), mine)
       now.bar.style = shape(now.bar.style)
       now.look.preset = shape(now.look.preset)
-      now.keys = now.keys.map((k) => k.a === "calendar" ? Object.assign({}, k, { a: "dashboard" }) : k)      // its name until December 2026
+      // Until December 2026 the dashboard was called calendar.
+      now.keys = now.keys.map((k) => k.a === "calendar" ? Object.assign({}, k, { a: "dashboard" }) : k)
+      // Dolphin gave way to Thunar: move old pins, shortcuts and the folder default over.
+      const thunar = (id) => id === "org.kde.dolphin" || id === "org.kde.dolphin.desktop" ? "thunar" : id
+      now.dock.pinned = now.dock.pinned.map(thunar).filter((x, i, a) => a.indexOf(x) === i)
+      if (now.apps.files === "org.kde.dolphin.desktop") now.apps.files = "thunar.desktop"
+      now.keys = now.keys.map((k) => k.a === "custom" && /^dolphin(\s|$)/.test(k.c || "") ? Object.assign({}, k, { c: k.c.replace(/^dolphin/, "thunar") }) : k)
       o = now; changed("")
     }
     catch (e) { console.warn("settings.json isn't valid JSON, keeping the last good settings:", e) }

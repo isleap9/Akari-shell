@@ -5,7 +5,7 @@ description: Create, change or fix a colour theme for the Akari desktop shell (Q
 
 # Make an Akari theme
 
-A theme is one JSON file in `~/.config/akari/themes/`. The shell, GTK and KDE apps, Kitty, fish, btop, cava, Hyprland and the lock screen all take their colours from it. Never edit the shell's own code (`Schema.js`) for this.
+A theme is one JSON file in `~/.config/akari/themes/`. The shell, GTK apps such as Thunar, KDE apps, Kitty, fish, btop, cava, Hyprland and the lock screen all take their colours from it. Never edit the shell's own code (`Schema.js`) for this.
 
 The file name is the theme's id: lowercase letters, numbers and `-`, and not one of `akari theme list`'s own names. `~/.config/akari/themes/foggy-pine.json`:
 

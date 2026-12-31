@@ -188,7 +188,7 @@ Singleton {
     if (!a) return ""
     if (a.lua) return a.lua
     const cmd = a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd ? a.cmd : a.app === "terminal" ? o.apps.terminal
-      : a.app ? "gtk-launch " + (o.apps[a.app] || (a.app === "files" ? "org.kde.dolphin" : "firefox")).replace(/\.desktop$/, "") : custom || "true"
+      : a.app ? "gtk-launch " + (o.apps[a.app] || (a.app === "files" ? "thunar" : "firefox")).replace(/\.desktop$/, "") : custom || "true"
     return "hl.dsp.exec_cmd(" + J(cmd) + ")"
   }
   // The files in ~/.config/hypr/akari, by name, in the order akari.lua loads them.
@@ -299,7 +299,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
     root.sh(`for v in 3 4; do d=${root.q(Cfg.conf)}/gtk-$v.0; mkdir -p "$d"; cp ${root.q(Cfg.dir + "/gtk.css")} "$d/akari.css"; touch "$d/gtk.css"; grep -q akari.css "$d/gtk.css" || sed -i '1{h;s/.*/@import url("akari.css");/;G}' "$d/gtk.css"; [ -s "$d/gtk.css" ] || echo '@import url("akari.css");' > "$d/gtk.css"; done`)
   } }
   FileView { id: kde; printErrors: false; onSaved: {
-    // Picks the scheme for KDE apps such as Dolphin, unless you already chose one. They read it when they start.
+    // Picks the scheme for KDE apps, unless you already chose one. They read it when they start.
     root.sh("command -v kwriteconfig6 >/dev/null || exit 0; k='--file kdeglobals --group UiSettings --key ColorScheme'; [ -n \"$(kreadconfig6 $k)\" ] || kwriteconfig6 $k Akari")
   } }
   FileView { id: cava; printErrors: false; onSaved: {
@@ -380,6 +380,245 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       t=Adwaita; for x in "$HOME/.themes" "$HOME/.local/share/themes" /usr/share/themes; do [ -d "$x/adw-gtk3" ] && t=adw-gtk3${dark ? "-dark" : ""}; done
       gsettings set org.gnome.desktop.interface gtk-theme "$t"`)
   }
+  // A colour for GTK CSS, with alpha when it is see-through.
+  function cssColor(color, alpha) {
+    const q = Qt.color(color), a = alpha === undefined ? q.a : Math.max(0, Math.min(1, alpha))
+    if (a >= 0.999) return "#" + hex(color)
+    return "rgba(" + Math.round(q.r * 255) + ", " + Math.round(q.g * 255) + ", " + Math.round(q.b * 255) + ", " + (Math.round(a * 100) / 100) + ")"
+  }
+  // Thunar is a GTK app, so the named colours above reach it. These rules give it the shell's cards,
+  // rounded controls and transparency (the Opacity setting). Thunar reads it when it starts.
+  function thunarCss(c) {
+    const op = Theme.opacity, cardA = op < 1 ? 0.55 : 1, fieldA = op < 1 ? 0.65 : 1
+    const col = (x, a) => cssColor(x, a)
+    const win = col(c.surface, op), card = col(c.surfaceContainerLow, cardA), field = col(c.surfaceContainerHigh, fieldA)
+    const fieldFocus = col(c.surfaceContainer, fieldA), fg = col(c.onSurface), dim = col(c.onSurfaceVariant)
+    const primary = col(c.primary), hover = col(c.onSurface, 0.08), tint = col(c.primary, 0.18)
+    const secondBg = col(c.secondaryContainer), secondInk = col(c.onSecondaryContainer), line = col(c.outlineVariant)
+    const motion = Cfg.o.motion.speed > 0 && Theme.ms(160) > 0, trans = Theme.ms(160), fade = Theme.ms(300)
+    const tr = (p) => motion ? "  transition: " + p.split(", ").map((x) => x + " " + trans + "ms ease").join(", ") + ";\n" : ""
+    const anim = motion ? "\n.thunar .sidebar, .thunar .standard-view { animation: akari-thunar-in " + fade + "ms ease both; }\n"
+      + ".thunar .sidebar { animation-delay: " + Theme.ms(50) + "ms; }\n"
+      + ".thunar .standard-view { animation-delay: " + Theme.ms(90) + "ms; }\n"
+      + "@keyframes akari-thunar-in { from { opacity: 0; } to { opacity: 1; } }" : ""
+    return `/* Thunar in the shell's palette and opacity. Reopen Thunar after a change. */
+.thunar.background {
+  background-color: ${win};
+  background-image: none;
+  color: ${fg};
+}
+.thunar .titlebar,
+.thunar headerbar {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.thunar .titlebar {
+  padding: 8px 10px 2px 10px;
+}
+.thunar .titlebutton.close {
+  margin: 0 12px 0 0;
+}
+.thunar menubar {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.thunar toolbar {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  padding: 4px 8px;
+}
+.thunar toolbar button {
+  margin: 0 2px;
+  padding: 6px;
+  border: none;
+  border-radius: 10px;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+${tr("background-color, color")}}
+.thunar toolbar button:hover {
+  background-color: ${hover};
+}
+.thunar toolbar button:checked {
+  background-color: ${tint};
+  color: ${primary};
+}
+.thunar button.toggle:checked {
+  color: ${primary};
+}
+.thunar .image-button {
+  margin: 0 0 0 4px;
+  padding: 6px;
+  border-radius: 12px;
+${tr("background-color")}}
+.thunar .image-button:hover {
+  background-color: ${hover};
+}
+.thunar paned > separator {
+  min-width: 4px;
+  min-height: 4px;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.thunar .sidebar {
+  padding: 6px 4px 6px 8px;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.thunar .sidebar .view {
+  padding: 6px 4px;
+  border-radius: 12px;
+  background-color: transparent;
+  background-image: none;
+  color: ${fg};
+${tr("background-color, color")}}
+.thunar .sidebar .view:hover {
+  background-color: ${hover};
+}
+.thunar .sidebar .view:selected {
+  background-color: ${secondBg};
+  color: ${secondInk};
+}
+.thunar .standard-view {
+  margin: 8px 12px 0 2px;
+  padding: 10px;
+  border: none;
+  border-radius: 16px;
+  background-color: ${card};
+  background-image: none;
+  box-shadow: none;
+${tr("background-color")}}
+.thunar .standard-view viewport,
+.thunar .standard-view .view,
+.thunar .standard-view .view *:not(.rubberband) {
+  background-color: transparent;
+  background-image: none;
+}
+.thunar .standard-view .view:selected {
+  background-color: ${tint};
+  color: ${primary};
+}
+.thunar .standard-view .view *:selected {
+  color: ${primary};
+}
+.thunar .standard-view .rubberband {
+  background-color: ${col(c.primary, 0.15)};
+  border: 1px solid ${col(c.primary, 0.45)};
+  border-radius: 6px;
+}
+.thunar .standard-view treeview.view header button {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  color: ${dim};
+}
+.thunar notebook {
+  background-color: transparent;
+}
+.thunar notebook > header {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.thunar notebook > header.top {
+  padding: 2px 10px 4px 2px;
+}
+.thunar notebook > header.top > tabs > tab,
+.thunar notebook > header.top tabs .reorderable-page {
+  margin: 0 4px 0 0;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 12px;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+${tr("background-color, color")}}
+.thunar notebook > header.top > tabs > tab:hover,
+.thunar notebook > header.top tabs .reorderable-page:hover {
+  background-color: ${hover};
+}
+.thunar notebook > header.top > tabs > tab:checked,
+.thunar notebook > header.top tabs .reorderable-page:checked {
+  background-color: ${tint};
+  color: ${primary};
+}
+.thunar entry {
+  padding: 6px 12px;
+  border: 1px solid ${line};
+  border-radius: 16px;
+  background-color: ${field};
+  background-image: none;
+  color: ${fg};
+  box-shadow: none;
+${tr("background-color, border-color")}}
+.thunar entry:focus {
+  border-color: ${primary};
+  background-color: ${fieldFocus};
+  box-shadow: none;
+}
+.thunar entry selection {
+  background-color: ${col(c.primary, 0.35)};
+  color: ${fg};
+}
+.thunar .path-bar-button {
+  margin: 0 2px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 16px;
+  background-color: ${card};
+  background-image: none;
+  box-shadow: none;
+${tr("background-color, color")}}
+.thunar .path-bar-button:hover {
+  background-color: ${hover};
+}
+.thunar .path-bar-button:checked {
+  background-color: ${tint};
+  color: ${primary};
+}
+.thunar statusbar {
+  margin: 8px 12px 12px 2px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background-color: ${card};
+  background-image: none;
+  color: ${dim};
+}
+.thunar .preview-pane {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.thunar .preview-pane .image,
+.thunar box.vertical .image {
+  margin: 12px;
+}${anim}
+`
+  }
+  // Thunar only lists Home and Desktop until you bookmark the rest, unlike Dolphin's Places.
+  function writeThunarBookmarks() {
+    root.sh(`f=${q(Cfg.conf + "/gtk-3.0/bookmarks")}; [ -s "$f" ] && exit 0; mkdir -p "$(dirname "$f")"
+      for k in DOCUMENTS DOWNLOAD MUSIC PICTURES VIDEOS PUBLICSHARE TEMPLATES PROJECTS; do
+        d=$(xdg-user-dir "$k" 2>/dev/null) || continue; [ -d "$d" ] || continue
+        if [ "$d" = "$HOME" ] || [ "$d" = "$HOME/Desktop" ]; then continue; fi
+        u=$(printf 'file://%s' "$d" | sed 's/ /%20/g')
+        grep -qxF "$u" "$f" 2>/dev/null && continue
+        printf '%s\\n' "$u" >> "$f"
+      done`)
+  }
   function writeApps() {
     writePalette()
     gset("color-scheme", Theme.dark ? "prefer-dark" : "prefer-light")
@@ -411,7 +650,7 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       ["borders", c.outlineVariant], ["unfocused_borders", c.outlineVariant]
     ]
     gtk.path = Cfg.dir + "/gtk.css"
-    gtk.setText(gtkRows.map((x) => "@define-color " + x[0] + " " + x[1] + ";").join("\n") + "\n")
+    gtk.setText(gtkRows.map((x) => "@define-color " + x[0] + " " + x[1] + ";").join("\n") + "\n\n" + thunarCss(c))
     const ansi = Array.from({ length: 16 }, (_, i) => c["term" + i])
     kitty.path = Cfg.conf + "/kitty/akari.conf"
     kitty.setText("background_opacity " + Theme.opacity.toFixed(2) + "\nbackground " + c.surface + "\nforeground " + c.onSurface
@@ -440,7 +679,11 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   Connections { target: Walls; function onStillChanged() { root.writeLock(); loginT.restart() } }
   Connections {
     target: Cfg
-    function onReadyChanged() { hypr.restart(); idleT.restart(); paint.restart(); root.refreshMonitors() }
+    function onReadyChanged() {
+      hypr.restart(); idleT.restart(); paint.restart(); root.refreshMonitors()
+      root.sh("xdg-mime default " + root.q(root.o.apps.files || "thunar.desktop") + " inode/directory")
+      root.writeThunarBookmarks()
+    }
     function onChanged(key) {
       if (!Cfg.ready) return
       const is = (p) => !key || key.startsWith(p)
