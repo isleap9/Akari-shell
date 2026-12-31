@@ -40,6 +40,7 @@ Item {
       onAliveChanged: if (!alive) root.bar.close()
       implicitWidth: root.bar.framed ? slimT.implicitWidth + 32 : 320; implicitHeight: root.bar.framed ? slimT.implicitHeight + 32 : body.implicitHeight + 24
       FrameTray { id: slimT; visible: root.bar.framed; x: 16; y: 16; menu: root.bar.framed && tm.alive ? tm.item.menu : null; onDone: root.bar.close() }
+      HoverHandler { onHoveredChanged: root.bar.trayHold(hovered) }
       Column {
         id: body
         visible: !root.bar.framed

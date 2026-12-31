@@ -370,15 +370,15 @@ Item {
           size: root.framed ? 24 : root.ic; source: tr.iconFor(modelData)
           tint: Cfg.o.tray.recolour ? Theme.second : "transparent"
           QsMenuOpener { menu: it.modelData.menu }     // keeps the menu loaded; some apps take seconds to send it
-          HoverHandler { margin: 4; onHoveredChanged: if (!hovered) root.bar.unpoint(); else if (it.modelData.hasMenu) root.bar.pointTray(it.modelData, it) }
+          HoverHandler { margin: 4; onHoveredChanged: if (!hovered) root.bar.unpoint(); else if (root.bar.trayHover && it.modelData.hasMenu) root.bar.pointTray(it.modelData, it) }
           MouseArea {
-            anchors.fill: parent; anchors.margins: -4; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
+            anchors.fill: parent; anchors.margins: -4; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor
             onClicked: (e) => {
               const i = it.modelData
-              // Many tray apps ignore a plain click, so any click opens the menu and the middle button goes to the app.
-              // On the frame the menu already opens under the pointer, so a plain click goes to the app too.
-              const plain = e.button === Qt.LeftButton && root.framed && Cfg.o.bar.hover && !i.onlyMenu
-              if (e.button !== Qt.MiddleButton && !plain && i.hasMenu) root.bar.trayMenu(i, it)
+              // Left activates and right asks for the secondary action, like Caelestia. Menu-only apps and
+              // bars with hover menus off still open the menu on a left click.
+              if (e.button === Qt.RightButton) i.secondaryActivate()
+              else if (i.hasMenu && (i.onlyMenu || !root.bar.trayHover)) root.bar.trayMenu(i, it)
               else i.activate()
             }
           }

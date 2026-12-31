@@ -158,7 +158,8 @@ var PAGES = [
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "System tray", rows: [
       sw("tray.background", "Background", false, "Draw a pill behind the icons"),
-      sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent") ] },
+      sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent"),
+      sw("tray.popouts", "Menus on hover", true, "Show an icon's menu when you point at it") ] },
     { n: "Live island", rows: [
       sw("island.media", "Show the song", true),
       rg("island.wide", "Longest song title", 200, 60, 500, " px", "", { when: "island.media" }),

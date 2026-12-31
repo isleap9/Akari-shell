@@ -121,10 +121,12 @@ PanelWindow {
   property bool pointed: false         // the pointer is on a bar icon that has something to show
   onNearBarChanged: if (!nearBar) peek.restart()
   readonly property bool lively: framed && c.hover
+  readonly property bool trayHover: Cfg.o.tray.popouts && (!framed || c.hover)
   function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } }
-  function pointTray(i, item) { if (!lively || (panel && !airy)) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
-  function unpoint() { pointed = false; if (airy && loose) drift.restart() }
-  Timer { id: drift; interval: 300; onTriggered: if (win.airy && win.loose && !win.pointed) win.close() }
+  function pointTray(i, item) { if (!trayHover || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
+  function trayHold(on) { if (on) { pointed = true; drift.stop() } else { pointed = false; if (airy && panel === "tray") drift.restart() } }
+  function unpoint() { pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
+  Timer { id: drift; interval: 300; onTriggered: if (win.airy && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
   function track() {
     if (!ringed) return
     const on = hover.hovered, x = hover.point.position.x, y = hover.point.position.y
