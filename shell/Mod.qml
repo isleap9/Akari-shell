@@ -289,12 +289,12 @@ Item {
     Pill {
       id: up
       shown: Updates.count > 0; spacing: root.vertical ? 0 : 6; pad: 10; fill: root.vivid ? Theme.thirdC : Theme.card; rest: root.vivid ? Theme.thirdInk : Theme.fg
-      // The menu of Arch-Update's or Cachy-Update's tray icon opens from here too, also when that icon is hidden.
-      readonly property var app: SystemTray.items.values.find((i) => /^(arch|cachy)-update$/i.test(i.id) && i.hasMenu) ?? null
-      active: app !== null && root.bar.panel === "tray" && root.bar.trayItem === app
-      onHoveredChanged: if (!hovered) root.bar.unpoint(); else if (app && root.bar.trayHover) root.bar.pointTray(app, up)
-      onClicked: (e) => { if (e.button === Qt.LeftButton) Updates.install(); else if (e.button === Qt.RightButton && app) root.bar.trayMenu(app, up); else Updates.check() }
-      QsMenuOpener { menu: up.app?.menu ?? null }     // keeps the menu loaded, as in the tray
+      // Left installs, right opens the menu and the middle button looks again. `panel` would give the left button to the menu.
+      active: root.bar.panel === "updates"
+      Component.onCompleted: root.bar.homes.updates = up
+      Component.onDestruction: if (root.bar.homes.updates === up) delete root.bar.homes.updates
+      Spot { bar: root.bar; to: "updates"; active: Cfg.o.drawers.updatesHover }
+      onClicked: (e) => { if (e.button === Qt.LeftButton) Updates.install(); else if (e.button === Qt.RightButton) root.bar.toggle("updates", up); else Updates.check() }
       Icon { name: "deployed_code_update"; size: root.ic - 2; color: up.ink }
       Txt { text: Updates.count; step: -1; weight: Font.Bold; color: up.ink }
     }

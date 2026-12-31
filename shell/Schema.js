@@ -165,6 +165,7 @@ var PAGES = [
       sw("drawers.levelsHover", "Volume and brightness on hover", true, "", { when: "bar.style=frame" }),
       sw("drawers.toolsHover", "Tools on hover", true, "Opens from the bottom corner", { when: "bar.style=frame" }),
       sw("drawers.statusHover", "Status icons on hover", true, "Shows their small panels when you point at them"),
+      sw("drawers.updatesHover", "Updates on hover", false, "Shows what is waiting when you point at the updates widget"),
       sw("drawers.aiHover", "AI usage on hover", true, "Shows the plan limits when you point at it"),
       rg("drawers.barDrag", "Bar drag threshold", 20, 0, 200, "", "Pixels dragged before a hidden bar stays out", { step: 5, spin: true, when: "bar.style=frame" }),
       rg("drawers.launcherDrag", "Launcher drag threshold", 50, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }),

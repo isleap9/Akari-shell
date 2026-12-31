@@ -242,6 +242,7 @@ declare -A panel_help=(
   [sound]="Sound levels"
   [battery]="Battery"
   [usage]="AI usage"
+  [updates]="Waiting updates"
   [layout]="Keyboard layout"
   [locks]="Caps lock and Num lock"
   [window]="Window info"
@@ -250,7 +251,7 @@ declare -A panel_help=(
   [tools]="Quick tools"
   [wallpapers]="Wallpaper switcher"
 )
-panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery usage layout locks window levels notices tools wallpapers)
+panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery usage updates layout locks window levels notices tools wallpapers)
 
 cmd_panel() {
   if (($# == 0)); then

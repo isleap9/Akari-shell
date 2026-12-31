@@ -13,7 +13,7 @@ Item {
   id: root
   required property var bar
   required property string kind
-  readonly property var kinds: ({ net, blue, sound, locks, battery, usage, layout, window, levels, notices, tools })
+  readonly property var kinds: ({ net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools })
   // Beside the frame's thin edges the content sits closer to the edge.
   readonly property bool rimmed: !bar.pod && (kind === "levels" || kind === "notices" || kind === "tools")
   readonly property int lead: rimmed && kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
@@ -126,6 +126,39 @@ Item {
       }
       Sub { visible: !AiUsage.list.length; wrapMode: Text.Wrap; text: AiUsage.busy ? "Looking…" : "Neither Claude Code nor OpenCode reports a plan with limits" }
       More { icon: "auto_awesome"; text: "Open the chat"; onClicked: root.bar.toggle("ai", null) }
+    }
+  }
+  // The waiting updates: what they are, and the buttons to install them or look again.
+  Component {
+    id: updates
+    ColumnLayout {
+      id: ud
+      readonly property bool on: Cfg.o.updates.on
+      readonly property string when: !Updates.last ? "" : Qt.formatDate(Updates.last, "yyyyMMdd") === Qt.formatDate(new Date(), "yyyyMMdd") ? Updates.last.toLocaleTimeString(Qt.locale(), Locale.ShortFormat) : Updates.last.toLocaleString(Qt.locale(), "ddd ") + Updates.last.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+      spacing: 8; width: 340
+      Head { text: !ud.on ? "Not looking for updates" : Updates.count ? Updates.count + (Updates.count === 1 ? " update" : " updates") + " waiting" : Updates.last ? "Up to date" : "Updates" }
+      Sub { visible: ud.on; text: Updates.busy ? "Looking…" : (Updates.failed ? "Couldn't look for updates. " : "") + (ud.when ? "Last checked " + ud.when : Updates.failed ? "" : "Not checked yet") }
+      ListView {
+        id: ul
+        visible: count > 0; Layout.fillWidth: true; Layout.topMargin: 4
+        implicitHeight: Math.min(contentHeight, 290); clip: true; spacing: 6; boundsBehavior: Flickable.StopAtBounds
+        model: Updates.list
+        delegate: RowLayout {
+          id: pkg
+          required property string modelData
+          readonly property var w: modelData.trim().split(/\s+/)      // name, old, "->", new
+          width: ul.width; spacing: 8
+          Say { Layout.fillWidth: true; text: pkg.w[0]; elide: Text.ElideRight }
+          Say { visible: Updates.aur.includes(pkg.w[0]); pt: 10; text: "AUR"; color: Theme.accent }
+          Say { Layout.maximumWidth: 130; pt: 11; text: pkg.w[3] ?? ""; color: Theme.dim; elide: Text.ElideRight }
+        }
+      }
+      RowLayout {
+        Layout.topMargin: 12; spacing: 8
+        Pad { Layout.fillWidth: true; enabled: Updates.count > 0; icon: "download"; size: 22; text: "Install"; onClicked: { root.bar.close(); Updates.install() } }
+        Pad { enabled: ud.on && !Updates.busy; tone: "tonal"; icon: "refresh"; size: 22; Accessible.name: "Check now"; onClicked: Updates.check() }
+        Pad { tone: "tonal"; icon: "settings"; size: 22; Accessible.name: "Open settings"; onClicked: root.page("updates") }
+      }
     }
   }
   Component {
