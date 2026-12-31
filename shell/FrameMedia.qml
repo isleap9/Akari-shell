@@ -21,34 +21,7 @@ Item {
   Timer { running: md.playing; interval: 250; repeat: true; onTriggered: md.p.positionChanged() }
 
   // Faint shapes that drift behind everything while music plays.
-  Item {
-    anchors.fill: parent; clip: true
-    Repeater {
-      id: drift
-      model: 14
-      Form {
-        required property int index
-        property real vx: (4 + Math.random() * 14) * (Math.random() < 0.5 ? -1 : 1)
-        property real vy: (4 + Math.random() * 14) * (Math.random() < 0.5 ? -1 : 1)
-        property real vr: Math.random() * 24 - 12
-        readonly property int tint: Math.floor(Math.random() * 4)
-        size: 36 + index / 14 * 88; kind: ["circle", "cookie4", "cookie6", "cookie7", "cookie9", "cookie12", "sunny", "clover4", "pentagon", "gem"][Math.floor(Math.random() * 10)]
-        color: [Theme.primaryC, Theme.secondC, Theme.thirdC, Theme.faint][tint]
-        opacity: (Theme.dark ? [0.16, 0.16, 0.04, 0.16] : [0.34, 0.34, 0.08, 0.2])[tint] * 1.5
-        Component.onCompleted: { x = Math.random() * (1000 - size); y = Math.random() * (320 - size); rotation = Math.random() * 360 }
-      }
-    }
-    FrameAnimation {
-      running: md.playing && visible && Cfg.o.motion.speed > 0
-      onTriggered: { for (let i = 0; i < drift.count; i++) {
-        const s = drift.itemAt(i)
-        if (!s) continue
-        s.x += s.vx * frameTime; s.y += s.vy * frameTime; s.rotation += s.vr * frameTime
-        if (s.x + s.width < 0) s.x = 1000; else if (s.x > 1000) s.x = -s.width
-        if (s.y + s.height < 0) s.y = 320; else if (s.y > 320) s.y = -s.height
-      } }
-    }
-  }
+  MediaBackdrop { anchors.fill: parent; playing: md.playing }
   // The cover in a ring of sound.
   Item {
     x: 16; y: 16; width: 300; height: 288
