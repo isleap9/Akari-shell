@@ -283,12 +283,13 @@ var PAGES = [
       rg("launcher.heroHeight", "Height", 120, 60, 240, " px", "", { step: 10, when: "launcher.hero" }) ] },
     { n: "Apps", rows: [
       sw("launcher.tap", "Open with the Super key", true, "Tap Super by itself. Shortcuts that use it still work"),
-      rg("launcher.columns", "Columns", 6, 4, 9),
+      pk("launcher.style", "Style", "grid", [["grid", "Grid"], ["list", "List"]], "A grid of icons, or a list with names and descriptions"),
+      rg("launcher.columns", "Columns", 6, 4, 9, "", "", { when: "launcher.style=grid" }),
       rg("launcher.rows", "Rows", 4, 2, 7),
       rg("launcher.size", "Icon size", 48, 32, 80, " px", "", { step: 4 }),
-      sw("launcher.names", "Show app names", true, "Off keeps only the icons"),
+      sw("launcher.names", "Show app names", true, "Off keeps only the icons", { when: "launcher.style=grid" }),
       pk("launcher.sort", "Order", "used", [["used", "Most used"], ["az", "A to Z"], ["za", "Z to A"]]),
-      sw("launcher.dockFirst", "Dock apps first", false, "Keep the apps pinned to the dock at the start of the grid"),
+      sw("launcher.dockFirst", "Dock apps first", false, "Keep the apps pinned to the dock at the start"),
       sw("launcher.groups", "Category chips", true, "Games, internet, code and the other groups above the apps") ] },
     { n: "Search", rows: [
       sw("launcher.calc", "Calculator", true, "Type a sum to copy its result"),

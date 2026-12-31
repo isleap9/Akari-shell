@@ -14,8 +14,12 @@ Item {
   required property var bar
   readonly property var c: Cfg.o.launcher
   readonly property int fieldH: 60
+  readonly property bool listStyle: c.style === "list"
   readonly property int tile: c.size + (c.names ? 56 : 30)
-  readonly property int inner: Math.max(560, c.columns * (c.size + 60))
+  readonly property int listRow: Math.max(52, c.size + 16)
+  readonly property int listGap: 4
+  readonly property int listShown: Math.max(1, Math.min(c.rows, shownApps.length))
+  readonly property int inner: listStyle ? 520 : Math.max(560, c.columns * (c.size + 60))
   readonly property int stripH: !q && !c.groups ? 0 : 40
   readonly property bool hasHero: !!c.hero && (c.hero !== "custom" || ((c.heroImage ?? "").trim() !== ""))
   readonly property string heroSource: {
@@ -27,7 +31,9 @@ Item {
   readonly property bool listing: q.trim() !== "" && kind !== "emoji"
   implicitWidth: inner + 32
   implicitHeight: fieldH + heroShift + stripH + 36 + (listing ? Math.max(!c.preview ? 120 : 250 + 40 * extras, Math.min(c.rows * tile, results.length * 58 + 8))
-    : kind === "emoji" ? Math.min(6, Math.max(2, Math.ceil(results.length / Math.floor(inner / 56)))) * 56 + 8 : Math.max(1, Math.min(c.rows, Math.ceil(shownApps.length / c.columns))) * tile)
+    : kind === "emoji" ? Math.min(6, Math.max(2, Math.ceil(results.length / Math.floor(inner / 56)))) * 56 + 8
+    : listStyle ? listShown * listRow + (listShown - 1) * listGap
+    : Math.max(1, Math.min(c.rows, Math.ceil(shownApps.length / c.columns))) * tile)
   readonly property int extras: Math.min(3, results[list.currentIndex]?.entry?.actions.length ?? 0)      // the chosen app's own shortcuts
   onCChanged: if (!c.groups) group = ""
 
@@ -39,6 +45,13 @@ Item {
   function start(a) { const u = Object.assign({}, used); u[a.id] = (u[a.id] ?? 0) + 1; Cfg.set("used", u); a.execute() }
   function pinned(a) { return Cfg.o.dock.pinned.includes(a.id) }
   function pin(a) { Cfg.set("dock.pinned", pinned(a) ? Cfg.o.dock.pinned.filter((x) => x !== a.id) : Cfg.o.dock.pinned.concat([a.id])) }
+  function stepApp(by) {
+    if (!shownApps.length) return
+    const i = Math.max(0, Math.min(shownApps.length - 1, appList.currentIndex + by))
+    appList.currentIndex = i
+    appList.positionViewAtIndex(i, ListView.Contain)
+  }
+  function resetApps() { grid.currentIndex = 0; appList.currentIndex = 0 }
 
   readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay && !(c.hidden ?? []).includes(a.id)).sort((a, b) => {
     if (c.dockFirst) { const p = (x) => Cfg.o.dock.pinned.includes(x.id) ? 0 : 1, d = p(a) - p(b); if (d) return d }
@@ -123,6 +136,7 @@ Item {
   function go() {
     if (listing) run(results[list.currentIndex])
     else if (kind === "emoji") run(results[faces.currentIndex])
+    else if (listStyle) { const a = shownApps[appList.currentIndex]; if (a) { bar.close(); start(a) } }
     else { const a = shownApps[grid.currentIndex]; if (a) { bar.close(); start(a) } }
   }
 
@@ -160,11 +174,11 @@ Item {
     Component.onCompleted: { text = root.q; input.forceActiveFocus() }
     onEdited: (t) => { root.q = t; list.currentIndex = 0; faces.currentIndex = 0 }
     readonly property var area: root.kind === "emoji" ? faces : grid
-    input.Keys.onDownPressed: root.listing ? list.incrementCurrentIndex() : area.moveCurrentIndexDown()
-    input.Keys.onUpPressed: root.listing ? list.decrementCurrentIndex() : area.moveCurrentIndexUp()
-    input.Keys.onLeftPressed: (e) => { if (root.listing) e.accepted = false; else area.moveCurrentIndexLeft() }
-    input.Keys.onRightPressed: (e) => { if (root.listing) e.accepted = false; else area.moveCurrentIndexRight() }
-    input.Keys.onTabPressed: { if (root.q || !root.c.groups) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; grid.currentIndex = 0 }
+    input.Keys.onDownPressed: root.listing ? list.incrementCurrentIndex() : root.kind === "emoji" ? faces.moveCurrentIndexDown() : root.listStyle ? root.stepApp(1) : grid.moveCurrentIndexDown()
+    input.Keys.onUpPressed: root.listing ? list.decrementCurrentIndex() : root.kind === "emoji" ? faces.moveCurrentIndexUp() : root.listStyle ? root.stepApp(-1) : grid.moveCurrentIndexUp()
+    input.Keys.onLeftPressed: (e) => { if (root.listing || (root.listStyle && root.kind !== "emoji")) e.accepted = false; else area.moveCurrentIndexLeft() }
+    input.Keys.onRightPressed: (e) => { if (root.listing || (root.listStyle && root.kind !== "emoji")) e.accepted = false; else area.moveCurrentIndexRight() }
+    input.Keys.onTabPressed: { if (root.q || !root.c.groups) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; root.resetApps() }
     input.Keys.onReturnPressed: root.go()
     input.Keys.onEscapePressed: { if (root.q) { text = ""; root.q = "" } else root.bar.close() }
   }
@@ -196,7 +210,7 @@ Item {
           Behavior on width { Move { base: 300 } }
           Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
           Txt { id: ct; anchors.centerIn: parent; text: chip.modelData[1]; step: -1; weight: chip.here ? Font.Bold : Font.Medium; color: chip.here ? Theme.ink : Theme.fg }
-          MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.group = chip.modelData[0]; grid.currentIndex = 0; field.input.forceActiveFocus() } }
+          MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.group = chip.modelData[0]; root.resetApps(); field.input.forceActiveFocus() } }
         }
       }
     }
@@ -206,7 +220,8 @@ Item {
   // Every app. The shape behind the chosen one glides from app to app.
   GridView {
     id: grid
-    visible: opacity > 0; opacity: root.q ? 0 : 1
+    enabled: !root.q && !root.listStyle
+    visible: opacity > 0; opacity: root.q || root.listStyle ? 0 : 1
     Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
     anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; topMargin: 8; bottomMargin: 6 }
     clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -230,6 +245,46 @@ Item {
         anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor
         onPositionChanged: grid.currentIndex = app.index
         onClicked: (e) => { if (e.button === Qt.RightButton) { field.text = app.modelData.name; root.q = field.text; list.currentIndex = 0 } else { grid.currentIndex = app.index; root.go() } }
+      }
+    }
+  }
+
+  // Every app as a row, with its description and a mark when it is pinned.
+  ListView {
+    id: appList
+    enabled: !root.q && root.listStyle
+    visible: opacity > 0; opacity: root.q || !root.listStyle ? 0 : 1
+    Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
+    anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; topMargin: 8; bottomMargin: 6 }
+    clip: true; boundsBehavior: Flickable.StopAtBounds
+    spacing: root.listGap
+    model: root.shownApps
+    highlightMoveDuration: Theme.ms(260)
+    highlight: Rectangle { radius: 20; color: Theme.secondC }
+    delegate: Item {
+      id: appRow
+      required property var modelData
+      required property int index
+      readonly property bool here: ListView.isCurrentItem
+      width: appList.width; height: root.listRow
+      Item {
+        id: rowLead
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 12 }
+        width: root.c.size; height: root.c.size
+        AppIcon { anchors.centerIn: parent; size: root.c.size; icon: appRow.modelData.icon; scale: rowMa.pressed ? 0.88 : appRow.here ? 1.06 : 1; Behavior on scale { Move { base: 260 } } }
+      }
+      Column {
+        anchors { left: rowLead.right; right: keep.left; leftMargin: 14; rightMargin: 8; verticalCenter: parent.verticalCenter }
+        spacing: 1
+        Txt { width: parent.width; text: appRow.modelData.name; weight: appRow.here ? Font.Bold : Font.Medium; maximumLineCount: 1 }
+        Txt { width: parent.width; visible: !!text; text: appRow.modelData.genericName || appRow.modelData.comment || ""; step: -3; color: Theme.dim; maximumLineCount: 1 }
+      }
+      Icon { id: keep; visible: root.pinned(appRow.modelData); anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 16 } name: "keep"; on: true; size: 16; color: Theme.dim }
+      MouseArea {
+        id: rowMa
+        anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor
+        onPositionChanged: appList.currentIndex = appRow.index
+        onClicked: (e) => { if (e.button === Qt.RightButton) { field.text = appRow.modelData.name; root.q = field.text; list.currentIndex = 0 } else { appList.currentIndex = appRow.index; root.go() } }
       }
     }
   }
@@ -274,13 +329,13 @@ Item {
         required property int index
         width: list.width; height: 56
         Item {
-          id: lead
+          id: foundLead
           x: 10; width: 38; height: 38; anchors.verticalCenter: parent.verticalCenter
           AppIcon { visible: !row.modelData.icon; anchors.centerIn: parent; size: 34; icon: row.modelData.app ?? "" }
           Icon { visible: !!row.modelData.icon; anchors.centerIn: parent; name: row.modelData.icon ?? ""; size: 24; color: Theme.accent }
         }
         Column {
-          anchors { left: lead.right; right: parent.right; leftMargin: 12; rightMargin: 14; verticalCenter: parent.verticalCenter }
+          anchors { left: foundLead.right; right: parent.right; leftMargin: 12; rightMargin: 14; verticalCenter: parent.verticalCenter }
           Txt { width: parent.width; text: row.modelData.name; weight: Font.Medium; maximumLineCount: 1 }
           Txt { width: parent.width; visible: text; text: row.modelData.sub ?? ""; step: -3; color: Theme.dim }
         }

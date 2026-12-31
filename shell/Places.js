@@ -64,7 +64,7 @@ var PAGES = [
   { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Background, colour, time and date", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.clockBg", "bar.clockRecolour", "bar.clock", "bar.date"] }] },
   { id: "dock", up: "panels", icon: "dock_to_bottom", n: "Dock", s: "Pinned apps, edge, size", body: [
     { hero: "dock", n: "Pinned apps", finds: [["Pinned apps", "Add, move and remove them"]] }, { from: "dock", g: "Dock", n: "Behaviour" } ] },
-  { id: "launcher", up: "panels", icon: "apps", n: "App launcher", s: "Hero image, grid, search, tools, results", body: [
+  { id: "launcher", up: "panels", icon: "apps", n: "App launcher", s: "Hero image, layout, search, tools, results", body: [
     { hero: "launcherHero", finds: [["Hero image", "A banner at the top of the launcher, from the wallpaper or your own picture"]] },
     { from: "launcher", g: "Hero image" }, { from: "launcher", g: "Apps" }, { from: "launcher", g: "Search" }, { from: "launcher", g: "Tools" }, { from: "launcher", g: "Results" },
     { hero: "launcher", n: "Hidden apps", finds: [["Hidden apps", "Keep apps out of the launcher"]] } ] },
