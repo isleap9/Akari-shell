@@ -334,6 +334,7 @@ declare -A page_help=(
   [updates]="Updates"
   [panels]="Panels"
   [bar]="Bar"
+  [barLauncher]="App launcher"
   [barSpaces]="Workspaces"
   [barTitle]="Window title"
   [barTray]="System tray"
@@ -348,7 +349,7 @@ declare -A page_help=(
   [region]="Language & region"
   [about]="About"
 )
-page_order=(style wallpapers colours fonts looks desktop network bluetooth sound mixer displays input pointer keyboard keybinds power lock updates panels bar barSpaces barTitle barTray barStatus barClock dock launcher windows apps services notifications region about)
+page_order=(style wallpapers colours fonts looks desktop network bluetooth sound mixer displays input pointer keyboard keybinds power lock updates panels bar barLauncher barSpaces barTitle barTray barStatus barClock dock launcher windows apps services notifications region about)
 # Ids from before the pages were regrouped (OLD in Places.js). They still jump to the right page.
 declare -A page_alias=([appearance]=1 [wallpaper]=1 [login]=1 [capture]=1 [assistant]=1 [weather]=1 [date]=1)
 
