@@ -3,7 +3,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import "Forms.js" as Forms      // a link to the shell's own; install.sh copies the file
 
-// The login screen, made to look like the shell's lock screen (Lock.qml). SDDM provides sddm, userModel, sessionModel, keyboard, config and primaryScreen.
+// The login screen, made to look like the shell's lock screen (LockFace.qml). SDDM provides sddm, userModel, sessionModel, keyboard, config and primaryScreen.
 Rectangle {
   id: root
   width: 1920; height: 1080
@@ -155,13 +155,41 @@ Rectangle {
     TapHandler { onTapped: root.toField() }
 
     // The time, in two Material shapes.
-    Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const d = new Date(); clock.parts = Qt.formatTime(d, config.clock).replace(/ ?[ap]m/i, "").split(":"); day.text = Qt.formatDate(d, "dddd d MMMM") } }
+    Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const d = new Date(); if (d.getMinutes() !== styled.date.getMinutes()) styled.date = d; clock.parts = Qt.formatTime(d, config.clock).replace(/ ?[ap]m/i, "").split(":"); day.text = Qt.formatDate(d, "dddd d MMMM") } }
     Column {
       id: top
       anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * 0.13 }
       spacing: 18
+      // The other clock styles, as in ClockFace.qml.
+      Item {
+        id: styled
+        readonly property string kind: config.clockStyle || "shapes"
+        readonly property real s: Math.min(1, stage.height / 1000)
+        property date date: new Date()
+        visible: ["stacked", "line", "analog"].includes(kind)
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: kind === "analog" ? 300 * s : kind === "line" ? thin.implicitWidth : Math.max(hh.implicitWidth, mm.implicitWidth)
+        height: kind === "analog" ? 300 * s : kind === "line" ? 150 * s : 316 * s
+        component Digits: T { visible: styled.kind === "stacked"; font.pixelSize: 208 * styled.s; font.features: ({ tnum: 1 }); weight: Font.Black; anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.top } }
+        Digits { id: hh; text: (clock.parts[0] ?? "").padStart(2, "0"); color: config.clockOne; anchors.verticalCenterOffset: 78 * styled.s }
+        Digits { id: mm; text: clock.parts[1] ?? ""; color: config.clockTwo; anchors.verticalCenterOffset: 238 * styled.s }
+        T { id: thin; visible: styled.kind === "line"; anchors.centerIn: parent; text: clock.parts.join(":"); font.pixelSize: 160 * styled.s; font.features: ({ tnum: 1 }); weight: Font.Normal; color: config.clockOne }
+        Item {
+          visible: styled.kind === "analog"; anchors.fill: parent
+          Cookie { anchors.fill: parent; color: config.primaryC }
+          Repeater {
+            model: 12
+            Item { required property int index; anchors.centerIn: parent; rotation: index * 30; Rectangle { readonly property real d: (parent.index % 3 ? 6 : 12) * styled.s; x: -d / 2; y: -112 * styled.s - d / 2; width: d; height: d; radius: d / 2; color: config.primaryInk; opacity: parent.index % 3 ? 0.45 : 1 } }
+          }
+          component Hand: Item { property real long; property real wide; property color color; anchors.centerIn: parent; Rectangle { x: -parent.wide / 2; y: -parent.long; width: parent.wide; height: parent.long + parent.wide / 2; radius: width / 2; color: parent.color } }
+          Hand { long: 62 * styled.s; wide: 20 * styled.s; color: config.primaryInk; rotation: (styled.date.getHours() % 12 + styled.date.getMinutes() / 60) * 30 }
+          Hand { long: 96 * styled.s; wide: 12 * styled.s; color: config.clockHand; rotation: styled.date.getMinutes() * 6 }
+          Rectangle { anchors.centerIn: parent; width: 10 * styled.s; height: width; radius: width / 2; color: config.primaryC }
+        }
+      }
       Row {
         id: clock
+        visible: !styled.visible
         property var parts: ["", ""]
         anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
         Repeater {

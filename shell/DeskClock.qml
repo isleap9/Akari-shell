@@ -23,8 +23,9 @@ Item {
   readonly property string hour: Qt.formatDateTime(clock.date, twelve ? "hh" : "HH")
   readonly property string minute: Qt.formatDateTime(clock.date, "mm")
   readonly property string ampm: Qt.formatDateTime(clock.date, "AP")
-  implicitWidth: layout.implicitWidth + 64 * s
-  implicitHeight: layout.implicitHeight + 32 * s
+  readonly property bool plain: !["stacked", "line", "analog"].includes(c.clock)
+  implicitWidth: (plain ? layout.implicitWidth : styled.implicitWidth) + 64 * s
+  implicitHeight: (plain ? layout.implicitHeight : styled.implicitHeight) + 32 * s
   visible: c.on
 
   onXChanged: measure()
@@ -75,8 +76,16 @@ Item {
       layer.enabled: root.blur
     }
 
+    Column {
+      id: styled
+      visible: !root.plain; anchors.centerIn: parent; spacing: 10 * root.s
+      ClockFace { anchors.horizontalCenter: parent.horizontalCenter; kind: root.c.clock; s: root.s * 0.8; parts: [root.hour, root.minute]; date: clock.date; one: root.primary; two: root.secondary }
+      Say { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(clock.date, "dddd d MMMM") + (root.twelve && root.c.clock !== "analog" ? "  " + root.ampm : ""); pt: 16 * root.s; weight: Font.DemiBold; color: root.primary }
+    }
+
     RowLayout {
       id: layout
+      visible: root.plain
       anchors.centerIn: parent
       spacing: 16 * root.s
 

@@ -180,7 +180,7 @@ Singleton {
     const mine = loginDir + "/face"
     sh(face ? "install -m644 " + q(face.slice(7)) + " " + mine + ".new && mv " + mine + ".new " + mine : "rm -f " + mine)
     loginFile.path = loginDir + "/login.conf"
-    loginFile.setText("[General]\n" + [["background", pic ? "file://" + loginDir + "/wallpaper" : ""], ["blur", l.blur], ["dim", l.dim], ["greeting", l.greeting], ["clock", o.bar.clock.replace(":ss", "")],
+    loginFile.setText("[General]\n" + [["background", pic ? "file://" + loginDir + "/wallpaper" : ""], ["blur", l.blur], ["dim", l.dim], ["greeting", l.greeting], ["clock", o.bar.clock.replace(":ss", "")], ["clockStyle", o.lock.clock], ["clockOne", Theme.dark ? Theme.all.primary : Theme.all.primaryContainer], ["clockTwo", Theme.dark ? Theme.all.secondary : Theme.all.secondaryContainer], ["clockHand", Theme.dark ? Theme.all.primary : Theme.all.tertiary],
       ["font", o.fonts.ui], ["shape", o.look.shape], ["user", Quickshell.env("USER")], ["face", face ? "file://" + mine : ""], ["bg", p[0]], ["card", p[1]], ["ctl", p[2]], ["fg", p[4]], ["dimText", p[5]], ["accent", p[6]], ["ink", Theme.ink], ["bad", p[8]],
       ["primaryC", Theme.all.primaryContainer], ["primaryInk", Theme.primaryInk], ["secondC", Theme.all.secondaryContainer], ["secondInk", Theme.secondInk], ["third", Theme.third],
       ["thirdC", Theme.all.tertiaryContainer], ["thirdInk", Theme.thirdInk], ["badC", Theme.badC], ["badInk", Theme.badInk]].map((x) => x[0] + "=" + s(x[1])).join("\n") + "\n")
@@ -720,7 +720,7 @@ ${tr("background-color, color")}}
       if (is("idle.")) idleT.restart()
       if (is("theme.") || key === "look.opacity") paint.restart()
       if (is("wall.path")) root.writeLock()
-      if (["login.", "wall.path", "bar.clock", "look.shape", "fonts.ui"].some(is)) loginT.restart()
+      if (["login.", "lock.clock", "wall.path", "bar.clock", "look.shape", "fonts.ui"].some(is)) loginT.restart()
       if (key === "night.temp" && root.night) root.sh("hyprctl hyprsunset temperature " + root.o.night.temp)
       if (key === "icons.apps") root.gset("icon-theme", root.o.icons.apps)
       if (key === "apps.browser") root.sh("xdg-settings set default-web-browser " + root.q(root.o.apps.browser))

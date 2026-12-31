@@ -126,6 +126,7 @@ var PAGES = [
       rg("desk.gridSize", "Grid size", 40, 20, 120, " px", "", { step: 10, when: "desk.grid" }),
       sw("desk.lyrics", "Show lyrics with the visualiser", true, "The visualiser leaves room for them in the middle") ] },
     { n: "Clock", rows: [
+      pk("desk.clock", "Style", "date", [["date", "Beside the date"], ["stacked", "Stacked"], ["line", "One line"], ["analog", "Hands"]]),
       rg("desk.scale", "Scale", 1, 0.5, 3, "×", "Size of the clock on the wallpaper", { step: 0.05 }),
       sw("desk.bg", "Background", false, "Put a card behind it"),
       sw("desk.blur", "Blur the wallpaper", true, "Behind the card", { when: "desk.bg" }),
@@ -137,6 +138,7 @@ var PAGES = [
   { id: "lock", icon: "lock", n: "Lock screen", groups: [
     { n: "Lock screen", rows: [
       pk("lock.app", "Lock with", "shell", [["shell", "This shell"], ["hyprlock", "Hyprlock"]]),
+      pk("lock.clock", "Clock", "shapes", [["shapes", "Two shapes"], ["stacked", "Stacked"], ["line", "One line"], ["analog", "Hands"]], "On the login screen too"),
       rg("lock.blur", "Blur", 70, 0, 100, "%"),
       sw("lock.media", "Music controls", true),
       sw("lock.notifs", "Number of notifications", true, "Never what they say"),

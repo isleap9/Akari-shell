@@ -45,5 +45,8 @@ Item {
   property string heard: ""
   onSongChanged: if (song && song !== heard) { heard = song; wait.restart() }
   Timer { id: wait; interval: 700; onTriggered: root.shine(0.8, false, true) }      // until the cover's colours are known
+  // The shape from the unlock animation arrives in the bar.
+  Connections { target: Sys; function onLockedChanged() { if (!Sys.locked) home.restart() } }
+  Timer { id: home; interval: Theme.ms(460); onTriggered: root.shine(1, false) }
   Connections { target: root.bar; function onPanelChanged() { if (root.bar.panel) root.shine(0.5, false) } }
 }
