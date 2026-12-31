@@ -276,6 +276,10 @@ var PAGES = [
       pk("idle.screen", "Turn off screens after", 20, [[0, "Never"], [5, "5 minutes"], [10, "10 minutes"], [20, "20 minutes"], [30, "30 minutes"], [60, "1 hour"]]),
       pk("idle.sleep", "Sleep after", 0, [[0, "Never"], [30, "30 minutes"], [60, "1 hour"], [120, "2 hours"]]) ] } ] },
   { id: "launcher", icon: "grid_view", n: "App launcher", groups: [
+    { n: "Hero image", rows: [
+      pk("launcher.hero", "Hero image", "", [["", "Off"], ["wallpaper", "Wallpaper"], ["custom", "A picture of your own"]], "A banner at the top of the launcher"),
+      tx("launcher.heroImage", "Picture", "", "A picture on this PC. Choose one with the button above", { when: "launcher.hero=custom" }),
+      rg("launcher.heroHeight", "Height", 120, 60, 240, " px", "", { step: 10, when: "launcher.hero" }) ] },
     { n: "Apps", rows: [
       sw("launcher.tap", "Open with the Super key", true, "Tap Super by itself. Shortcuts that use it still work"),
       rg("launcher.columns", "Columns", 6, 4, 9),

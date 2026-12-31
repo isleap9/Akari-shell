@@ -17,9 +17,16 @@ Item {
   readonly property int tile: c.size + (c.names ? 56 : 30)
   readonly property int inner: Math.max(560, c.columns * (c.size + 60))
   readonly property int stripH: !q && !c.groups ? 0 : 40
+  readonly property bool hasHero: !!c.hero && (c.hero !== "custom" || ((c.heroImage ?? "").trim() !== ""))
+  readonly property string heroSource: {
+    if (c.hero === "wallpaper") return Walls.still ? "file://" + Walls.still : ""
+    if (c.hero === "custom") { const p = (c.heroImage ?? "").trim(); if (p) return /^(file|https?):\/\//.test(p) ? p : "file://" + Cfg.path(p) }
+    return ""
+  }
+  readonly property int heroShift: hasHero ? c.heroHeight + 10 : 0
   readonly property bool listing: q.trim() !== "" && kind !== "emoji"
   implicitWidth: inner + 32
-  implicitHeight: fieldH + stripH + 36 + (listing ? Math.max(!c.preview ? 120 : 250 + 40 * extras, Math.min(c.rows * tile, results.length * 58 + 8))
+  implicitHeight: fieldH + heroShift + stripH + 36 + (listing ? Math.max(!c.preview ? 120 : 250 + 40 * extras, Math.min(c.rows * tile, results.length * 58 + 8))
     : kind === "emoji" ? Math.min(6, Math.max(2, Math.ceil(results.length / Math.floor(inner / 56)))) * 56 + 8 : Math.max(1, Math.min(c.rows, Math.ceil(shownApps.length / c.columns))) * tile)
   readonly property int extras: Math.min(3, results[list.currentIndex]?.entry?.actions.length ?? 0)      // the chosen app's own shortcuts
   onCChanged: if (!c.groups) group = ""
@@ -119,9 +126,34 @@ Item {
     else { const a = shownApps[grid.currentIndex]; if (a) { bar.close(); start(a) } }
   }
 
+  // A banner at the top: your wallpaper, or a picture of your own.
+  ClippingRectangle {
+    id: heroPic
+    visible: root.hasHero
+    anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 14; leftMargin: 16; rightMargin: 16 }
+    height: root.c.heroHeight
+    radius: Math.min(24, Theme.radius)
+    color: Theme.card
+    Image {
+      id: heroImg
+      anchors.fill: parent
+      source: root.heroSource
+      asynchronous: true
+      fillMode: Image.PreserveAspectCrop
+      sourceSize: Qt.size(1200, 480)
+      opacity: status === Image.Ready ? 1 : 0
+      Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+    }
+    Item {
+      anchors.fill: parent
+      visible: heroImg.status !== Image.Ready
+      Icon { anchors.centerIn: parent; name: heroImg.status === Image.Error ? "broken_image" : "image"; size: 32; color: Theme.dim }
+    }
+  }
+
   Field {
     id: field
-    anchors { top: parent.top; left: parent.left; right: tools.left; leftMargin: 16; rightMargin: 4; topMargin: 14 }
+    anchors { top: parent.top; left: parent.left; right: tools.left; leftMargin: 16; rightMargin: 4; topMargin: 14 + root.heroShift }
     implicitHeight: 48
     icon: "search"; hint: root.c.calc ? "Search or type a sum" : "Search"; color: "transparent"; border.width: 0
     input.font.pixelSize: Theme.size + 2
@@ -149,7 +181,7 @@ Item {
   // Groups, or what you're looking through.
   Item {
     id: strip
-    anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: root.fieldH + 6; leftMargin: 16; rightMargin: 16 }
+    anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: root.fieldH + 6 + root.heroShift; leftMargin: 16; rightMargin: 16 }
     height: root.stripH
     Row {
       spacing: 6; visible: !root.q && root.c.groups
