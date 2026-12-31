@@ -142,8 +142,9 @@ PanelWindow {
   property bool nearLevels: false
   property bool pointed: false         // the pointer is on a bar icon that has something to show
   onNearBarChanged: if (!nearBar) peek.restart()
-  readonly property bool lively: framed && c.hover && !(pod && notices.open)      // the island does one thing at a time
-  readonly property bool trayHover: Cfg.o.tray.popouts && (!framed || c.hover)
+  readonly property bool points: pod ? c.islandHover : c.hover      // opening by pointing is the user's choice, for each of the two
+  readonly property bool lively: framed && points && !(pod && notices.open)      // the island does one thing at a time
+  readonly property bool trayHover: Cfg.o.tray.popouts && (!framed || points)
   function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } else if (loose) popout.at = middle(item) }
   function pointTray(i, item) { if (!trayHover || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
   function trayHold(on) {
