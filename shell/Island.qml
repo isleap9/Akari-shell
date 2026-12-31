@@ -74,12 +74,12 @@ Along {
     onTapped: (e) => { if (e.button === Qt.MiddleButton) root.p.togglePlaying(); else root.bar.toggle("media", root) }
     onWheel: (d) => d > 0 ? root.p.next() : root.p.previous()
     ClippingRectangle {
-      implicitWidth: root.cell - 10; implicitHeight: root.cell - 10; radius: root.p?.isPlaying ? width / 2 : 9; color: Theme.thirdC
+      implicitWidth: root.cell - 10; implicitHeight: root.cell - 10; radius: root.p?.isPlaying ? width / 2 : 9; color: Cover.thirdC
       Behavior on radius { Move { base: 300 } }
       Image { anchors.fill: parent; source: root.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true }
-      Icon { anchors.centerIn: parent; visible: !root.p?.trackArtUrl; name: "music_note"; size: 18; color: Theme.thirdInk }
+      Icon { anchors.centerIn: parent; visible: !root.p?.trackArtUrl; name: "music_note"; size: 18; color: Cover.thirdInk }
     }
-    Txt { visible: !root.tall; text: root.p?.trackTitle ?? ""; width: Math.min(implicitWidth, root.c.wide); step: -1; weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+    Txt { color: Cover.accent; visible: !root.tall; text: root.p?.trackTitle ?? ""; width: Math.min(implicitWidth, root.c.wide); step: -1; weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
   }
   Part {
     on: !root.busy

@@ -59,7 +59,7 @@ PanelWindow {
     id: field
     anchors.fill: parent
     opacity: root.c.waveForce / 100
-    readonly property color ink: ({ second: Theme.second, third: Theme.third, fg: Theme.fg })[root.c.waveColor] ?? Theme.accent
+    readonly property color ink: ({ second: Theme.second, third: Theme.third, fg: Theme.fg })[root.c.waveColor] ?? Cover.accent
     Repeater {
       model: root.count
       Rectangle {

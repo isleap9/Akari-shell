@@ -3,6 +3,7 @@ import QtQuick
 // The corners tighten while pressed.
 Rectangle {
   id: root
+  property var hue: Theme          // or Cover, for the colours of the album cover
   property string icon
   property string text
   property string tail             // icon after the text
@@ -13,13 +14,13 @@ Rectangle {
   property int h: 40
   property int iconSize: Math.round(h * 0.52)
   property alias hovered: m.containsMouse
-  property color ink: danger ? (flat ? Theme.bad : Theme.badInk) : on ? Theme.ink : flat ? Theme.dim : Theme.secondInk
+  property color ink: danger ? (flat ? Theme.bad : Theme.badInk) : on ? root.hue.ink : flat ? Theme.dim : root.hue.secondInk
   signal clicked()
   signal rightClicked()
   implicitHeight: h
   implicitWidth: text ? row.implicitWidth + h * (icon || tail ? 0.8 : 1) : h
   radius: m.pressed ? h * 0.22 : square ? h * 0.32 : h / 2
-  color: flat ? "transparent" : danger ? Theme.badC : on ? Theme.accent : Theme.secondC
+  color: flat ? "transparent" : danger ? Theme.badC : on ? root.hue.accent : root.hue.secondC
   opacity: enabled ? 1 : 0.38
   activeFocusOnTab: true
   Accessible.role: Accessible.Button
@@ -29,7 +30,7 @@ Rectangle {
   Behavior on radius { Move { base: 260 } }
   Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
   Ripple { area: m; ink: root.ink }
-  Rectangle { anchors.fill: parent; anchors.margins: -3; radius: parent.radius + 3; color: "transparent"; border.width: 2; border.color: Theme.accent; visible: root.activeFocus }
+  Rectangle { anchors.fill: parent; anchors.margins: -3; radius: parent.radius + 3; color: "transparent"; border.width: 2; border.color: root.hue.accent; visible: root.activeFocus }
   Row {
     id: row
     anchors.centerIn: parent

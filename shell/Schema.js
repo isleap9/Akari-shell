@@ -35,6 +35,7 @@ var PAGES = [
       rg("sound.step", "Volume key step", 5, 1, 20, "%"),
       sw("sound.osd", "Show the level when it changes", true) ] },
     { n: "Media", rows: [
+      sw("media.colors", "Colours from the album cover", true, "For the music panels, the song in the bar and its glow"),
       sw("media.lyrics", "Synced lyrics", true, "Sends the song and artist to lrclib.net") ] } ] },
   { id: "pointer", icon: "mouse", n: "Mouse and pointer", hero: "pointer", groups: [
     { n: "Pointer", rows: [

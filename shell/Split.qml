@@ -2,6 +2,7 @@ import QtQuick
 // A split button: the left half acts, the right half opens a menu. `items` are [icon, label, what it does, chosen].
 Item {
   id: root
+  property var hue: Theme          // or Cover, for the colours of the album cover
   property string icon
   property string text
   property bool tonal: true
@@ -13,8 +14,8 @@ Item {
   property bool own: true          // draws its menu itself; off when something else shows one while `open`
   property string family: Theme.font
   signal clicked()
-  readonly property color fill: !enabled ? Theme.tint(Theme.fg, 0.1) : tonal ? Theme.secondC : Theme.accent
-  readonly property color ink: !enabled ? Theme.tint(Theme.fg, 0.38) : tonal ? Theme.secondInk : Theme.ink
+  readonly property color fill: !enabled ? Theme.tint(Theme.fg, 0.1) : tonal ? root.hue.secondC : root.hue.accent
+  readonly property color ink: !enabled ? Theme.tint(Theme.fg, 0.38) : tonal ? root.hue.secondInk : root.hue.ink
   implicitHeight: 36; implicitWidth: left.width + 38
   z: open ? 10 : 0
   Accessible.role: Accessible.Button
@@ -63,8 +64,8 @@ Item {
         Rectangle {
           id: it
           required property var modelData
-          width: Math.max(172, Math.min(300, label.implicitWidth + 60)); height: 40; radius: 12; color: modelData[3] ? Theme.thirdC : "transparent"
-          readonly property color ink: modelData[3] ? Theme.thirdInk : Theme.fg
+          width: Math.max(172, Math.min(300, label.implicitWidth + 60)); height: 40; radius: 12; color: modelData[3] ? root.hue.thirdC : "transparent"
+          readonly property color ink: modelData[3] ? root.hue.thirdInk : Theme.fg
           Ripple { area: im; ink: it.ink }
           Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: it.modelData[0]; size: 20; color: it.ink }
           Say { id: label; x: 40; width: parent.width - 52; anchors.verticalCenter: parent.verticalCenter; text: it.modelData[1]; color: it.ink }

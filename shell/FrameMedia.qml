@@ -29,13 +29,13 @@ Item {
         // The spectrum runs down both sides, so the ring closes without a jump.
         readonly property real v: Math.max(0.01, Math.min(1, Cava.bars[Math.floor((index < 30 ? index : 59 - index) * (Cava.count - 1) / 29)] ?? 0))
         anchors.centerIn: parent; rotation: index * 6
-        Rectangle { x: -2; y: -disc.shape.reach(parent.index * 6) - 12 - height; width: 4; radius: 2; height: 4 + 38 * parent.v; color: Theme.accent }
+        Rectangle { x: -2; y: -disc.shape.reach(parent.index * 6) - 12 - height; width: 4; radius: 2; height: 4 + 38 * parent.v; color: Cover.accent }
       }
     }
   }
   Column {
     visible: !md.p; x: 344; width: 628; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-    Form { anchors.horizontalCenter: parent.horizontalCenter; size: 120; kind: "clam"; color: Theme.primaryC; Icon { anchors.centerIn: parent; name: "queue_music"; size: 64; color: Theme.primaryInk } }
+    Form { anchors.horizontalCenter: parent.horizontalCenter; size: 120; kind: "clam"; color: Cover.primaryC; Icon { anchors.centerIn: parent; name: "queue_music"; size: 64; color: Cover.primaryInk } }
     Mid { width: parent.width; text: "Nothing playing"; pt: 28; weight: Font.Medium }
     Mid { width: parent.width; text: "Play something for it to show up here!"; pt: 16; color: Theme.dim }
   }
@@ -43,23 +43,23 @@ Item {
     visible: !!md.p; x: 344; width: 312; anchors.verticalCenter: parent.verticalCenter; spacing: 4
     Say { Layout.fillWidth: true; text: md.p?.trackTitle ?? ""; pt: 22; weight: Font.Medium }
     Say { Layout.fillWidth: true; text: md.p?.trackArtist || "Unknown artist"; pt: 16; weight: Font.Medium; color: Theme.dim }
-    Say { Layout.fillWidth: true; text: md.p?.trackAlbum || "Unknown album"; pt: 16; weight: Font.Medium; color: Theme.second }
+    Say { Layout.fillWidth: true; text: md.p?.trackAlbum || "Unknown album"; pt: 16; weight: Font.Medium; color: Cover.second }
     RowLayout {
       Layout.topMargin: 32; Layout.fillWidth: true; spacing: 8
       Mid { id: now; Layout.alignment: Qt.AlignVCenter; Layout.preferredWidth: Math.max(now.implicitWidth, end.implicitWidth); text: md.clock(md.p?.position); pt: 16; weight: Font.Medium; color: Theme.fg }
-      Swell { id: seek; Layout.fillWidth: true; label: "Seek"; wavy: true; moving: md.playing; live: false; enabled: md.p?.canSeek ?? false; value: (md.p?.position ?? 0) / Math.max(1, md.p?.length ?? 1); onMoved: (v) => md.p.position = v * md.p.length }
+      Swell { hue: Cover; id: seek; Layout.fillWidth: true; label: "Seek"; wavy: true; moving: md.playing; live: false; enabled: md.p?.canSeek ?? false; value: (md.p?.position ?? 0) / Math.max(1, md.p?.length ?? 1); onMoved: (v) => md.p.position = v * md.p.length }
       Mid { id: end; Layout.alignment: Qt.AlignVCenter; text: md.clock(md.p?.length); pt: 16; weight: Font.Medium; color: Theme.dim }
     }
     RowLayout {
       Layout.topMargin: 20; Layout.fillWidth: true; spacing: 4
-      Pad { Layout.preferredHeight: 48; implicitWidth: 43; tone: "tonal"; icon: "shuffle"; on: md.p?.shuffle ?? false; enabled: md.p?.shuffleSupported ?? false; onClicked: md.p.shuffle = !md.p.shuffle }
-      FramePlay { Layout.fillWidth: true; size: 32 }
-      Pad { Layout.preferredHeight: 48; implicitWidth: 43; tone: "tonal"; icon: md.p?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"; on: !!md.p && md.p.loopSupported && md.p.loopState !== MprisLoopState.None; enabled: md.p?.loopSupported ?? false; onClicked: md.p.loopState = md.p.loopState === MprisLoopState.None ? MprisLoopState.Track : md.p.loopState === MprisLoopState.Track ? MprisLoopState.Playlist : MprisLoopState.None }
+      Pad { hue: Cover; Layout.preferredHeight: 48; implicitWidth: 43; tone: "tonal"; icon: "shuffle"; on: md.p?.shuffle ?? false; enabled: md.p?.shuffleSupported ?? false; onClicked: md.p.shuffle = !md.p.shuffle }
+      FramePlay { hue: Cover; Layout.fillWidth: true; size: 32 }
+      Pad { hue: Cover; Layout.preferredHeight: 48; implicitWidth: 43; tone: "tonal"; icon: md.p?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"; on: !!md.p && md.p.loopSupported && md.p.loopState !== MprisLoopState.None; enabled: md.p?.loopSupported ?? false; onClicked: md.p.loopState = md.p.loopState === MprisLoopState.None ? MprisLoopState.Track : md.p.loopState === MprisLoopState.Track ? MprisLoopState.Playlist : MprisLoopState.None }
     }
     RowLayout {
       Layout.topMargin: 12; Layout.fillWidth: true; spacing: 8
       Icon { Layout.alignment: Qt.AlignVCenter; size: 22; color: Theme.dim; name: !md.p?.volumeSupported || md.p.volume < 0.005 ? "volume_off" : md.p.volume < 0.5 ? "volume_down" : "volume_up" }
-      Swell { Layout.fillWidth: true; h: 24; label: "Player volume"; enabled: md.p?.volumeSupported ?? false; value: md.p?.volume ?? 0; onMoved: (v) => { if (md.p) md.p.volume = v } }
+      Swell { hue: Cover; Layout.fillWidth: true; h: 24; label: "Player volume"; enabled: md.p?.volumeSupported ?? false; value: md.p?.volume ?? 0; onMoved: (v) => { if (md.p) md.p.volume = v } }
       Mid { Layout.preferredWidth: 46; text: Math.round((md.p?.volume ?? 0) * 100) + "%"; pt: 14; weight: Font.Medium; color: Theme.dim }
     }
   }
@@ -85,7 +85,7 @@ Item {
         required property int index
         readonly property bool here: index === Lyrics.at
         readonly property real at: y - verse.contentY + height / 2
-        width: ListView.view.width; text: modelData.s || ". . ."; wrapMode: Text.Wrap; pt: 14; color: here ? Theme.accent : lh.hovered ? Theme.fg : Theme.line
+        width: ListView.view.width; text: modelData.s || ". . ."; wrapMode: Text.Wrap; pt: 14; color: here ? Cover.accent : lh.hovered ? Theme.fg : Theme.line
         opacity: Math.max(0, Math.min(1, Math.min(at, verse.height - at) / 24))
         Behavior on color { ColorAnimation { duration: Theme.ms(300) } }
         HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }
@@ -93,6 +93,7 @@ Item {
       }
     }
     Split {
+      hue: Cover
       anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
       icon: "animated_images"; text: md.p?.identity ?? "No players"; least: 250; most: 250
       items: Media.players.map((x) => [x === md.p ? "check" : "music_note", x.identity, () => Media.picked = x, x === md.p])

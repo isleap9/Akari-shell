@@ -3,6 +3,7 @@ import QtQuick.Shapes
 // The frame's slider: a filled part, a tall handle and the rest of the track. `wavy` ripples while `moving`.
 Item {
   id: root
+  property var hue: Theme          // or Cover, for the colours of the album cover
   property string label
   property real value: 0
   property bool wavy: false
@@ -20,7 +21,7 @@ Item {
   property real shown: part
   Behavior on shown { enabled: !ma.pressed; Move { base: 440 } }
   readonly property real edge: (width - 12) * Math.max(0, Math.min(1, shown))
-  readonly property color ink: enabled ? Theme.accent : Theme.tint(Theme.fg, 0.38)
+  readonly property color ink: enabled ? root.hue.accent : Theme.tint(Theme.fg, 0.38)
   property real phase: 0
   NumberAnimation on phase { running: root.wavy && root.moving && root.visible && Cfg.o.motion.speed > 0; from: 0; to: 2 * Math.PI; duration: 2000; loops: Animation.Infinite }
   Rectangle { visible: !root.wavy; width: root.edge; height: root.h; color: root.ink; topLeftRadius: Math.min(root.round, root.h / 2); bottomLeftRadius: topLeftRadius; topRightRadius: 2; bottomRightRadius: 2 }
@@ -39,7 +40,7 @@ Item {
   }
   Rectangle { x: root.edge + 4; anchors.verticalCenter: parent.verticalCenter; width: 4; radius: 2; color: root.ink; readonly property real t: Math.max(0, Math.min(1, (root.h - 12) / 16)); height: root.h * (ma.pressed ? 3.5 - 2 * t : 3 - 1.8 * t); Behavior on height { Move { base: 260 } } }
   Rectangle {
-    x: root.edge + 12; width: Math.max(0, root.width - x); height: root.h; color: root.enabled ? Theme.secondC : Theme.tint(Theme.fg, 0.1)
+    x: root.edge + 12; width: Math.max(0, root.width - x); height: root.h; color: root.enabled ? root.hue.secondC : Theme.tint(Theme.fg, 0.1)
     topRightRadius: Math.min(root.round, root.h / 2); bottomRightRadius: topRightRadius; topLeftRadius: 2; bottomLeftRadius: 2
     Rectangle { visible: parent.width > 10; width: 4; height: 4; radius: 2; color: root.ink; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } }
   }

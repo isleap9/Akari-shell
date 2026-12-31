@@ -3,6 +3,7 @@ import QtQuick.Layouts
 // The frame's button: filled, tonal, or bare with `tone: "text"`. Round, squarer while on, tight and wider while pressed.
 Rectangle {
   id: root
+  property var hue: Theme          // or Cover, for the colours of the album cover
   property string icon
   property string text
   property string tone: "filled"
@@ -12,8 +13,8 @@ Rectangle {
   property int size: 24            // of the icon
   property real pt: 12
   property real pad: 8
-  property color fill: tone === "text" ? "transparent" : on && tone === "tonal" ? Theme.second : on || (tone === "filled" && !toggle) ? Theme.accent : toggle && tone === "filled" ? Theme.ctl : Theme.secondC
-  property color ink: tone === "text" ? Theme.dim : on && tone === "tonal" ? Theme.bg : on || (tone === "filled" && !toggle) ? Theme.ink : toggle && tone === "filled" ? Theme.dim : Theme.secondInk
+  property color fill: tone === "text" ? "transparent" : on && tone === "tonal" ? root.hue.second : on || (tone === "filled" && !toggle) ? root.hue.accent : toggle && tone === "filled" ? Theme.ctl : root.hue.secondC
+  property color ink: tone === "text" ? Theme.dim : on && tone === "tonal" ? Theme.bg : on || (tone === "filled" && !toggle) ? root.hue.ink : toggle && tone === "filled" ? Theme.dim : root.hue.secondInk
   readonly property alias hovered: m.containsMouse
   readonly property real inside: row.implicitWidth
   signal clicked()

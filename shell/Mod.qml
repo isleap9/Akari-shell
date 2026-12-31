@@ -239,7 +239,7 @@ Item {
       id: md
       readonly property var p: Media.player
       panel: "media"; scrolls: true; shown: !!p; pad: 6; spacing: 8
-      fill: root.vivid ? Theme.thirdC : Theme.card; rest: root.vivid ? Theme.thirdInk : Theme.fg
+      fill: root.vivid ? Cover.thirdC : Theme.card; rest: root.vivid ? Cover.thirdInk : Theme.fg
       onClicked: (e) => { if (e.button === Qt.MiddleButton) p?.togglePlaying() }
       onWheel: (d) => d > 0 ? p?.next() : p?.previous()
       ClippingRectangle {

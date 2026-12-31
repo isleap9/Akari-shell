@@ -3,10 +3,11 @@ import QtQuick.Shapes
 // Material's wavy progress bar. The wave flows while `active` and flattens when it isn't. Drag to seek.
 Item {
   id: root
+  property var hue: Theme          // or Cover, for the colours of the album cover
   property real value: 0          // 0 to 1
   property bool active: false
-  property color color: Theme.accent
-  property color track: Theme.secondC
+  property color color: root.hue.accent
+  property color track: root.hue.secondC
   signal moved(real value)
   implicitHeight: 28; implicitWidth: 200
   property real amp: active ? 3.2 : 0

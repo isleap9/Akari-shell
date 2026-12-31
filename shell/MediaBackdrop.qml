@@ -12,7 +12,7 @@ Item {
   readonly property var kinds: ["circle", "oval", "square", "triangle", "pill", "diamond", "gem", "pentagon", "clam", "slanted", "arrow", "sunny", "verysunny", "cookie4", "cookie6", "cookie7", "cookie9", "cookie12", "clover4", "softburst"]
   readonly property var organic: ["circle", "oval", "clam", "sunny", "verysunny", "cookie4", "cookie6", "cookie7", "cookie9", "cookie12", "clover4", "softburst"]
   readonly property var geometric: ["circle", "square", "triangle", "pill", "diamond", "gem", "pentagon", "slanted", "arrow"]
-  readonly property var tints: [Theme.primaryC, Theme.secondC, Theme.thirdC, Theme.faint, Theme.accent]
+  readonly property var tints: [Cover.primaryC, Cover.secondC, Cover.thirdC, Theme.faint, Cover.accent]
   readonly property var darkTone: [0.22, 0.22, 0.06, 0.2, 0.11]
   readonly property var lightTone: [0.42, 0.42, 0.1, 0.25, 0.18]
   property string scene: "drift"
@@ -128,7 +128,7 @@ Item {
       readonly property real baseTone: (Theme.dark ? root.darkTone : root.lightTone)[spec.tint] * spec.alpha
       kind: spec.kind
       size: spec.size
-      color: root.tints[spec.tint] ?? Theme.primaryC
+      color: root.tints[spec.tint] ?? Cover.primaryC
       opacity: baseTone * pulse
       Component.onCompleted: root.place(shape, root.elapsed)
     }
