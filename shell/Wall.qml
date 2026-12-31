@@ -17,7 +17,14 @@ PanelWindow {
   property Item front: a
   onShownChanged: swap()
   Component.onCompleted: { swap(); Qt.callLater(tidyDesk) }
-  function swap() { const back = front === a ? b : a; back.src = shown ? "file://" + shown : ""; if (!shown) front = back }
+  function swap() {
+    const back = front === a ? b : a, src = shown ? "file://" + shown : ""
+    if (src && front.src === src) { back.src = ""; return }      // back to what is on screen before the other one had loaded
+    const same = back.src === src
+    back.src = src
+    if (!src) front = back
+    else if (same) back.come()      // the picture from before is still loaded, so its status won't change again
+  }
   // The visualiser and lyrics are one widget now: fold any old separate Lyrics item into the visualiser.
   function tidyDesk() {
     if (!Cfg.ready) return
@@ -37,16 +44,18 @@ PanelWindow {
     anchors.fill: parent
     z: win.front === this ? 1 : 0
     readonly property string kind: Cfg.o.wall.anim
+    function come() { if (img.status !== Image.Ready || win.front === pic) return; win.front = pic; if (kind !== "none") grow.restart(); else t = 1 }
     opacity: kind === "fade" ? t : 1
     transform: Translate { x: pic.kind === "slide" ? (1 - pic.t) * pic.width : 0 }
     layer.enabled: kind === "circle" && t < 1
     layer.effect: MultiEffect { maskEnabled: true; maskSource: mask; maskThresholdMin: 0.5; maskSpreadAtMin: 0.02 }
     Image {
+      id: img
       anchors.fill: parent
       source: pic.src; asynchronous: true; cache: false; smooth: true
       sourceSize: Cfg.o.wall.fit === "crop" || Cfg.o.wall.fit === "fit" ? Qt.size(win.width * win.devicePixelRatio, win.height * win.devicePixelRatio) : undefined
       fillMode: ({ crop: Image.PreserveAspectCrop, fit: Image.PreserveAspectFit, pad: Image.Pad, tile: Image.Tile })[Cfg.o.wall.fit]
-      onStatusChanged: if (status === Image.Ready && win.front !== pic) { win.front = pic; if (pic.kind !== "none") grow.restart(); else pic.t = 1 }
+      onStatusChanged: pic.come()
     }
     Item {
       id: mask

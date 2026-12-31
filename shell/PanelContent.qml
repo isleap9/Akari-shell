@@ -12,7 +12,7 @@ Item {
   id: root
   required property var bar
   property string name
-  readonly property var parts: ({ launcher, controls, dashboard, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, layout, window, levels, notices, tools })
+  readonly property var parts: ({ launcher, controls, dashboard, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, layout, window, levels, notices, tools, wallpapers })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -54,6 +54,7 @@ Item {
   Component { id: notices; Peeks { bar: root.bar; kind: "notices" } }
   Component { id: tools; Peeks { bar: root.bar; kind: "tools" } }
   Component { id: keys; Binds { bar: root.bar } }
+  Component { id: wallpapers; Wallpapers { bar: root.bar } }
 
   Component {
     id: media

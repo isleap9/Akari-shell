@@ -9,15 +9,16 @@ Singleton {
   // Colours, the lock screen and the login screen need a picture, so videos lend them one frame.
   function isVideo(p) { return /\.(mp4|webm|mkv|mov)$/i.test(p) }
   function frame(p) { return (Quickshell.env("XDG_CACHE_HOME") || Cfg.home + "/.cache") + "/akari/stills/" + Qt.md5(p) + ".jpg" }
+  function thumb(p) { return frame(p).replace(/\.jpg$/, ".thumb.jpg") }
   readonly property string path: Cfg.o.wall.path
   property string still: ""
   onPathChanged: make()
-  function make() { if (!Cfg.ready) return; if (!isVideo(path)) { still = path; return } grab.running = false; grab.want = frame(path); grab.running = true }
+  function make() { if (!Cfg.ready) return; if (!isVideo(path)) { grab.running = false; still = path; return } grab.running = false; grab.want = frame(path); grab.running = true }
   Process {
     id: grab
     property string want
     command: ["sh", "-c", "[ -s \"$2\" ] || { mkdir -p \"$(dirname \"$2\")\" && ffmpeg -v error -y -ss 1 -i \"$1\" -frames:v 1 -q:v 2 \"$2\"; }", "sh", root.path, want]
-    onExited: root.still = want
+    onExited: (code) => { if (code === 0 && root.isVideo(root.path)) root.still = want }      // not when something else was picked meanwhile
   }
   function scan() { find.running = true }
   function next() {
