@@ -54,6 +54,7 @@ Singleton {
   readonly property color surface: all.surface
   readonly property color surfaceDim: all.surfaceDim
   readonly property color surfaceBright: all.surfaceBright
+  readonly property color scrim: all.scrim
   readonly property color surfaceContainerLowest: all.surfaceContainerLowest
   readonly property color surfaceContainerLow: all.surfaceContainerLow
   readonly property color surfaceContainer: all.surfaceContainer

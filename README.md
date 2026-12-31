@@ -44,6 +44,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Bar:** a frame around the whole screen or a floating island, on any edge, and it animates between them. Panels grow out of it as one shape. The island morphs into its panels, notifications and levels, and can open by pointing, like the frame, if you turn that on. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs, Cockpit) or drag widgets around in Settings > Bar.
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.
 - **Lock screen:** its own, with music and one shape for each letter you type. Hyprlock is the fallback, and can be chosen instead.
+- **Authentication prompts:** polkit requests are drawn by the shell, with the same shapes, colours and blurred backdrop as the lock screen.
 - **File shelf:** drag files onto the bar and drag them out later.
 - **Notifications:** grouped by app, with a history.
 - **Video wallpapers:** they pause in fullscreen and game mode. Colours come from one frame.

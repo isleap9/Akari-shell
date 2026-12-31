@@ -40,6 +40,7 @@ ShellRoot {
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
   Loader { source: "Lock.qml" }        // stays empty if this Quickshell can't check passwords
+  Loader { source: "Polkit.qml" }      // stays empty if this Quickshell has no polkit agent
 
   // qs -c akari ipc call shell <name> [argument]
   IpcHandler {
