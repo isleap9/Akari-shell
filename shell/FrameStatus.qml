@@ -10,6 +10,7 @@ Along {
   required property int size
   required property color ink
   readonly property var c: Cfg.o.status
+  readonly property bool hovers: Cfg.o.drawers.statusHover
   readonly property var bat: UPower.displayDevice
   readonly property bool portable: bat?.isLaptopBattery ?? false
   readonly property var mic: Sys.mic?.audio ?? null
@@ -28,7 +29,7 @@ Along {
     visible: room > 0
     implicitWidth: root.vertical ? root.size : root.size * room; implicitHeight: root.vertical ? root.size * room : root.size
     Sign { id: sym; anchors.centerIn: parent; on: true; opacity: lk.room; scale: 0.5 + lk.room / 2 }
-    Spot { bar: root.bar; to: "locks" }
+    Spot { bar: root.bar; to: "locks"; active: root.hovers }
   }
   readonly property bool watching: c.locks
   property bool counted: false
@@ -39,11 +40,11 @@ Along {
 
   Latch { name: "keyboard_capslock_badge"; on: root.c.locks && Locks.caps }
   Latch { name: "looks_one"; on: root.c.locks && Locks.num }
-  Sign { visible: root.c.sound; name: Sys.muted ? "no_sound" : Sys.volume >= 0.5 ? "volume_up" : Sys.volume > 0 ? "volume_down" : "volume_mute"; on: true; Spot { bar: root.bar; to: "sound" } }
-  Sign { visible: root.c.mic && !!root.mic; name: root.mic && !root.mic.muted && root.mic.volume > 0 ? "mic" : "mic_off"; on: true; Spot { bar: root.bar; to: "sound" } }
-  Txt { visible: root.c.layout && Sys.layouts.length > 0; text: (Sys.layouts[Sys.layoutNow] ?? "").toLowerCase(); font.family: Cfg.o.fonts.mono; step: -1; color: root.ink; Spot { bar: root.bar; to: "layout" } }
-  Sign { visible: root.c.net; name: Net.icon === "lan" ? "cable" : Net.icon; Spot { bar: root.bar; to: "net" } }
-  Sign { visible: root.c.blue; name: !Bluetooth.defaultAdapter?.enabled ? "bluetooth_disabled" : Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; Spot { bar: root.bar; to: "blue" } }
+  Sign { visible: root.c.sound; name: Sys.muted ? "no_sound" : Sys.volume >= 0.5 ? "volume_up" : Sys.volume > 0 ? "volume_down" : "volume_mute"; on: true; Spot { bar: root.bar; to: "sound"; active: root.hovers } }
+  Sign { visible: root.c.mic && !!root.mic; name: root.mic && !root.mic.muted && root.mic.volume > 0 ? "mic" : "mic_off"; on: true; Spot { bar: root.bar; to: "sound"; active: root.hovers } }
+  Txt { visible: root.c.layout && Sys.layouts.length > 0; text: (Sys.layouts[Sys.layoutNow] ?? "").toLowerCase(); font.family: Cfg.o.fonts.mono; step: -1; color: root.ink; Spot { bar: root.bar; to: "layout"; active: root.hovers } }
+  Sign { visible: root.c.net; name: Net.icon === "lan" ? "cable" : Net.icon; Spot { bar: root.bar; to: "net"; active: root.hovers } }
+  Sign { visible: root.c.blue; name: !Bluetooth.defaultAdapter?.enabled ? "bluetooth_disabled" : Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; Spot { bar: root.bar; to: "blue"; active: root.hovers } }
   Repeater {
     model: ScriptModel { values: root.c.blue ? Bluetooth.devices.values.filter((d) => d.state !== BluetoothDeviceState.Disconnected) : [] }
     Sign {
@@ -54,7 +55,7 @@ Along {
       on: true
       // Blinks while it connects.
       SequentialAnimation on opacity { running: dev.busy && Cfg.o.motion.speed > 0; alwaysRunToEnd: true; loops: Animation.Infinite; NumberAnimation { to: 0; duration: Theme.ms(600); easing.type: Easing.InCubic } NumberAnimation { to: 1; duration: Theme.ms(600); easing.type: Easing.OutCubic } }
-      Spot { bar: root.bar; to: "blue" }
+      Spot { bar: root.bar; to: "blue"; active: root.hovers }
     }
   }
   // The battery, or the power mode on a PC without one.
@@ -65,7 +66,7 @@ Along {
     name: !root.portable ? (PowerProfiles.profile === PowerProfile.PowerSaver ? "energy_savings_leaf" : PowerProfiles.profile === PowerProfile.Performance ? "rocket_launch" : "balance")
       : root.bat.percentage >= 1 ? (charging ? "battery_charging_full" : "battery_full") : charging ? "battery_charging_" + [20, 30, 50, 60, 80, 90, 90][level] : "battery_" + level + "_bar"
     color: root.portable && UPower.onBattery && root.bat.percentage <= 0.2 ? Theme.bad : root.ink
-    Spot { bar: root.bar; to: "battery" }
+    Spot { bar: root.bar; to: "battery"; active: root.hovers }
   }
   Sign {
     visible: root.c.bell; name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; on: Notifs.count > 0

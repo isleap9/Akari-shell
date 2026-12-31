@@ -164,6 +164,7 @@ var PAGES = [
       sw("drawers.sidebarHover", "Sidebar on hover", false, "Opens from the top of its edge", { when: "bar.style=frame" }),
       sw("drawers.levelsHover", "Volume and brightness on hover", true, "", { when: "bar.style=frame" }),
       sw("drawers.toolsHover", "Tools on hover", true, "Opens from the bottom corner", { when: "bar.style=frame" }),
+      sw("drawers.statusHover", "Status icons on hover", true, "Shows their small panels when you point at them"),
       rg("drawers.barDrag", "Bar drag threshold", 20, 0, 200, "", "Pixels dragged before a hidden bar stays out", { step: 5, spin: true, when: "bar.style=frame" }),
       rg("drawers.launcherDrag", "Launcher drag threshold", 50, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }),
       rg("drawers.powerDrag", "Power menu drag threshold", 30, 0, 200, "", "", { step: 5, spin: true, when: "bar.style=frame" }),
