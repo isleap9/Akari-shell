@@ -303,7 +303,8 @@ var PAGES = [
     { n: "Tools", rows: [
       sw("launcher.clipboard", "Clipboard history", true, "The ; shortcut and its button"),
       sw("launcher.emoji", "Emoji picker", true, "The : shortcut and its button"),
-      sw("launcher.translate", "Translate", true, "The @ shortcut and its button") ] },
+      sw("launcher.translate", "Translate", true, "The @ shortcut and its button"),
+      sw("launcher.files", "File search", true, "Start with / to find files in your home folder") ] },
     { n: "Results", rows: [
       sw("launcher.preview", "Show the chosen result up close", true, "With the app's own shortcuts, or the whole text you copied") ] } ] },
   { id: "apps", icon: "apps", n: "Default apps", groups: [

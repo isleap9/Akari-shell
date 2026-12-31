@@ -8,7 +8,7 @@ import "Schema.js" as Schema
 
 // The app launcher.
 // Empty: your apps, the ones you use most first. Typing: results on the left, the chosen one up close on the right.
-// Start with ">" to run a command, ";" for clipboard history, ":" for emoji, "@" to translate.
+// Start with ">" to run a command, ";" for clipboard history, ":" for emoji, "@" to translate, "/" to find files.
 Item {
   id: root
   required property var bar
@@ -88,15 +88,66 @@ Item {
   property string q: { const m = ({ clipboard: ";", emoji: ":", translate: "@" })[bar.mode]; return m && root.c[bar.mode] ? m : "" }
   property var clips: []
   property var emoji: []
-  readonly property string kind: q[0] === ";" && c.clipboard ? "clipboard" : q[0] === ":" && c.emoji ? "emoji" : q[0] === "@" && c.translate ? "translate" : ""
+  property var fileHits: []
+  property bool fileBusy: false
+  property int fileGen: 0
+  readonly property string kind: q[0] === ";" && c.clipboard ? "clipboard" : q[0] === ":" && c.emoji ? "emoji" : q[0] === "@" && c.translate ? "translate" : q[0] === "/" && c.files ? "file" : ""
+  readonly property string fileTerm: kind === "file" ? q.slice(1).trim() : ""
+  onQChanged: { if (root.kind === "file") root.scheduleFiles(); else root.stopFiles() }
   // "@it good morning" turns into Italian; "@good morning" uses the language in Settings.
   property string turned: ""
   readonly property var ask: { const m = q.match(/^@(?:([a-z]{2}) )?(.+)$/i); return m && kind === "translate" ? [m[1] ?? Cfg.o.translate.to, m[2].trim()] : null }
   onAskChanged: { turned = ""; if (ask) wait.restart() }
   Timer { id: wait; interval: 450; onTriggered: { trans.running = false; if (root.ask) trans.running = true } }
   Process { id: trans; command: ["sh", "-c", "command -v trans >/dev/null || { echo 'Install translate-shell to translate'; exit; }; trans -b -no-ansi -t \"$1\" -- \"$2\"", "sh", root.ask?.[0] ?? "", root.ask?.[1] ?? ""]; stdout: StdioCollector { onStreamFinished: root.turned = text.trim() } }
-  onKindChanged: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji" && !emoji.length) emojiP.running = true }
+  onKindChanged: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji" && !emoji.length) emojiP.running = true; if (kind !== "file") root.stopFiles() }
   Component.onCompleted: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji") emojiP.running = true }
+  function stopFiles() {
+    root.fileGen++
+    fileWait.stop()
+    if (fileProc.running) fileProc.running = false
+    root.fileHits = []
+    root.fileBusy = false
+  }
+  function scheduleFiles() {
+    root.fileGen++
+    fileWait.stop()
+    if (fileProc.running) fileProc.running = false
+    root.fileHits = []
+    const term = root.kind === "file" ? root.q.slice(1).trim() : ""
+    root.fileBusy = term !== ""
+    if (term) fileWait.restart()
+  }
+  function lookForFiles() {
+    const term = root.kind === "file" ? root.q.slice(1).trim() : ""
+    if (!term) { root.fileBusy = false; return }
+    const safe = term.replace(/[*?\[\]\\]/g, (c) => "\\" + c)
+    fileProc.gen = root.fileGen
+    fileProc.command = ["find", Cfg.home, "-mindepth", "1", "(", "-type", "d", "-name", ".*", "-prune", ")", "-o", "(", "-type", "f", "-ipath", "*" + safe + "*", "-printf", "%y|%p\\n", ")"]
+    fileProc.running = true
+  }
+  function readFiles(text) {
+    const rows = []
+    for (const line of text.split("\n")) {
+      const i = line.indexOf("|"), path = i < 0 ? "" : line.slice(i + 1)
+      if (!path) continue
+      const cut = path.lastIndexOf("/"), name = path.slice(cut + 1), dir = path.slice(0, cut)
+      const dot = name.lastIndexOf("."), ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : ""
+      const icon = /^(mp4|mkv|webm|mov|avi)$/.test(ext) ? "movie" : /^(mp3|flac|ogg|wav|m4a|opus)$/.test(ext) ? "music_note" : /^(zip|7z|gz|xz|zst|rar|tar)$/.test(ext) ? "folder_zip" : ext === "pdf" ? "picture_as_pdf" : /^(png|jpg|jpeg|webp|gif|bmp|svg)$/.test(ext) ? "image" : "draft"
+      const shown = dir === Cfg.home ? "~" : dir.startsWith(Cfg.home + "/") ? "~" + dir.slice(Cfg.home.length) : dir
+      rows.push({ name: name, sub: shown, icon: icon, reveal: dir, run: () => Sys.sh("xdg-open " + Sys.q(path)) })
+      if (rows.length >= 50) break
+    }
+    root.fileHits = rows
+  }
+  Timer { id: fileWait; interval: 260; onTriggered: root.lookForFiles() }
+  Process {
+    id: fileProc
+    property int gen: 0
+    command: []
+    stdout: StdioCollector { onStreamFinished: if (fileProc.gen === root.fileGen) root.readFiles(text) }
+    onExited: if (fileProc.gen === root.fileGen) root.fileBusy = false
+  }
   Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: { root.clips = text.split("\n").filter((l) => l); const pics = root.clips.filter((l) => l.includes("[[ binary data")).slice(0, 40).map((l) => l.split("\t")[0]); if (pics.length) { thumbs.command = ["sh", "-c", "mkdir -p " + Sys.q(root.pics) + " && cd " + Sys.q(root.pics) + " && for i; do [ -s $i ] || cliphist decode $i > $i; done", "sh"].concat(pics); thumbs.running = true } } } }
   // Pictures you copied, unpacked where only you can read them and gone after a restart.
   readonly property string pics: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/akari-clips"
@@ -123,6 +174,11 @@ Item {
     const t = q.trim().toLowerCase()
     if (t.startsWith(">")) return [{ name: "Run " + q.slice(1).trim(), icon: "terminal", run: () => Sys.sh(q.slice(1)) }]
     if (kind === "translate") return ask ? [{ name: turned || "Translating…", sub: "Copy the " + ask[0].toUpperCase() + " version", icon: "translate", run: () => Quickshell.clipboardText = turned }] : [{ name: "Type something to translate", sub: "Start with a language to choose it: @it good morning", icon: "translate", run: () => {} }]
+    if (kind === "file") {
+      if (!fileTerm) return [{ name: "Type a name to find files in your home folder", sub: "For example /notes", icon: "search", run: () => {} }]
+      if (!fileHits.length) return [{ name: fileBusy ? "Searching…" : "No files match", sub: fileBusy ? "In your home folder" : fileTerm, icon: "search", run: () => {} }]
+      return fileHits
+    }
     if (kind) {
       const f = t.slice(1).trim(), none = (m) => [{ name: m, icon: "info", run: () => {} }]
       if (kind === "clipboard") {
@@ -247,7 +303,7 @@ Item {
         }
       }
     }
-    Txt { visible: !!root.q; anchors.verticalCenter: parent.verticalCenter; x: 6; step: -1; weight: Font.Bold; color: Theme.accent; text: ({ clipboard: "Copied earlier", emoji: "Emoji", translate: "Translate" })[root.kind] ?? (root.results.length === 1 ? "1 result" : root.results.length + " results") }
+    Txt { visible: !!root.q; anchors.verticalCenter: parent.verticalCenter; x: 6; step: -1; weight: Font.Bold; color: Theme.accent; text: ({ clipboard: "Copied earlier", emoji: "Emoji", translate: "Translate", file: "Files" })[root.kind] ?? (root.results.length === 1 ? "1 result" : root.results.length + " results") }
   }
 
   // Every app. The shape behind the chosen one glides from app to app.
@@ -406,6 +462,7 @@ Item {
         RowLayout {
           Layout.fillWidth: true; spacing: 6
           Btn { Layout.fillWidth: true; h: 40; on: true; text: found.r?.entry ? "Open" : root.kind === "clipboard" || root.kind === "translate" ? "Copy" : "Go"; onClicked: root.run(found.r) }
+          Btn { visible: !!found.r?.reveal; h: 40; icon: "folder_open"; text: "Folder"; Accessible.name: "Show in folder"; onClicked: { root.bar.close(); Sys.sh("xdg-open " + Sys.q(found.r.reveal)) } }
           Btn { visible: !!found.r?.entry; h: 40; readonly property bool held: !!found.r?.entry && root.pinned(found.r.entry); on: held; square: held; icon: "keep"; Accessible.name: "Keep in the dock"; onClicked: root.pin(found.r.entry) }
           Btn { visible: !!found.r?.drop; h: 40; icon: "delete"; Accessible.name: "Forget this"; onClicked: found.r.drop() }
         }
