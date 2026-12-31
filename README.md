@@ -204,3 +204,7 @@ Run `qs -c akari kill; qs -c akari` in a terminal and read what it prints.
 If the shell stops while the screen is locked, the screen stays covered on purpose. Press Ctrl + Alt + F3, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("hyprlock")'`, go back with Ctrl + Alt + F1 (or F2) and unlock there.
 
 The previous shell is on the [`backup/old-shell`](https://github.com/isleap9/akari-shell/tree/backup/old-shell) branch.
+
+## License
+
+[MIT](LICENSE), except the three pictures in `shell/art`. Those come from [Caelestia](https://github.com/caelestia-dots/shell) and stay under its license, GPL-3.0.
