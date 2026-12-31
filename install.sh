@@ -10,7 +10,7 @@ keep() { mv "$1" "$1.bak-$stamp"; echo "Kept $1 as $1.bak-$stamp"; }
 
 # --- packages ---
 want=(hyprland quickshell sddm qt6-svg qt6-imageformats qt6-wayland hyprlock hypridle hyprsunset hyprpolkitagent
-  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse wireplumber networkmanager
+  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber networkmanager
   nm-connection-editor bluez upower power-profiles-daemon kitty grim slurp wl-clipboard papirus-icon-theme
   noto-fonts ttf-jetbrains-mono-nerd hyprshot hyprpicker cliphist unicode-emoji noto-fonts-emoji brightnessctl playerctl pciutils curl gtk3 adw-gtk-theme xdg-utils
   cava ddcutil gpu-screen-recorder tesseract tesseract-data-eng zbar pacman-contrib btop libnotify
