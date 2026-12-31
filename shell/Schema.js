@@ -86,7 +86,8 @@ var PAGES = [
       pk("theme.mode", "Mode", "wallpaper", [["wallpaper", "Match wallpaper"], ["dark", "Dark"], ["light", "Light"], ["auto", "Light by day"]], "For the wallpaper and accent themes"),
       pk("theme.tone", "Palette style", "auto", [["auto", "Match wallpaper"], ["neutral", "Neutral"], ["tonal", "Tonal spot"], ["vivid", "Vibrant"], ["expressive", "Expressive"], ["fidelity", "Fidelity"], ["content", "Content"], ["rainbow", "Rainbow"], ["fruitsalad", "Fruit salad"], ["monochrome", "Monochrome"]], "Material dynamic colour scheme, like Matugen's variants"),
       cl("theme.accent", "Your accent", "#b3c7ec", "Used by the Accent theme"),
-      sw("theme.apps", "Colour apps too", true, "GTK apps such as Thunar, plus Kitty, fish, btop, cava and KDE apps") ] },
+      sw("theme.apps", "Colour apps too", true, "GTK apps such as Thunar, plus Kitty, fish, btop, cava, VS Code and KDE apps"),
+      sw("theme.spotify", "Spotify too", false, "Needs Spicetify. It changes Spotify's own files", { when: "theme.apps" }) ] },
     { n: "Surfaces", rows: [
       rg("look.radius", "Roundness", 28, 0, 40, " px"),
       rg("look.opacity", "Opacity", 100, 40, 100, "%", "Bar, panels, dock, notifications, Settings, Kitty and Thunar"),

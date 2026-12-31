@@ -54,6 +54,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - The dashboard panel was called `calendar` until December 2026. `Cfg.load()` renames it in saved shortcuts, and `panel calendar` still opens it.
 
 ## Themes, generated bars and skills
+- `AppColours.qml` makes the colours for VS Code and Spotify, and `paint.sh` hands them over. VS Code gets a small extension, installed once (`~/.local/state/akari/apps/code` remembers it, so one the user removed stays out). `_watch` in its package.json makes VS Code read the theme again when the file changes. The theme is only selected when the user has none. Spotify goes through Spicetify, always with `-n`, so music never stops, and `theme.js` reads the colours again every 10 seconds. What Spicetify had before is kept in `apps/spotify` there.
 - `Themes.all` holds the built-in themes and the user's own from `~/.config/akari/themes`. Read themes from there, never from `Schema.THEMES`.
 - `Bars.all` holds only bars made by the akari-bar skill, from `~/.config/akari/bars`. They have their own page in Settings > Bar and don't mix with `Schema.PRESETS`. `Bars.problems()` checks them against `Schema.js`, so a new bar setting works by itself.
 - `Cfg.dress()` puts a layout on. What a layout changes beyond the usual settings is kept in `extra` and put back by the next layout.

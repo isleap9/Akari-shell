@@ -690,6 +690,7 @@ ${tr("background-color, color")}}
       + "\nfont_family " + o.fonts.mono + "\n")
     writeKde(c)
     writeMonitors(c)
+    AppColours.write(c, Theme.dark)
     // Universal variables reach every open fish at once. The accent goes last, because it triggers the repaint.
     sh("command -v fish >/dev/null && fish -c " + q([["ink", c.onPrimary], ["ctl", c.surfaceContainerHighest], ["fg", c.onSurface], ["bad", c.error], ["accent", c.primary]].map((x) => "set -U akari_" + x[0] + " " + hex(x[1])).join("; ")))
   }
