@@ -75,7 +75,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - A new row in `Schema.js` shows up by itself when `Places.js` takes its whole group. A new group, or a row in a group that is split by `keys`, needs a line there, or nobody will ever see it.
 - `when` on a row hides it unless a switch is on (`"island.media"`) or a setting has a value (`"bar.style=island"`). Give every row that only one bar shape uses the second kind.
 - `when` also takes `a&b` (both) and `a|b` (either).
-- The Bar page has the look, the edge, the widget board and links. A widget's settings are a page of their own, opened by a click on the widget: a new one needs a line in `WIDGETS` in `Places.js`.
+- The Bar page has the looks, the links to its other pages right under them (at the bottom nobody found them), the edge and the widget board. A widget's settings are a page of their own, opened by a click on the widget: a new one needs a line in `WIDGETS` in `Places.js`.
 - `Cfg.wear()` puts on only a layout's look, `Cfg.furnish()` its widgets, `Cfg.preset()` both (the `akari` command). `Cfg.barLook` is the look the bar has now.
 - `shell page <id>` takes new ids, the old ones (`OLD` in `Places.js`) and setting keys such as `bar.size`.
 

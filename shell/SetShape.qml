@@ -21,7 +21,7 @@ Rectangle {
   readonly property bool v: e === "left" || e === "right"
   readonly property color ink: here ? Theme.accent : Theme.line
   function pick() { Cfg.wear(kind) }
-  Layout.fillWidth: true; implicitHeight: 122; radius: sm.pressed ? 12 : here ? Theme.radius : Math.min(20, Theme.radius)
+  Layout.fillWidth: true; implicitHeight: 88; radius: sm.pressed ? 12 : here ? Theme.radius : Math.min(20, Theme.radius)
   color: here ? Theme.secondC : Theme.card
   Behavior on radius { Ease {} }
   Behavior on color { ColorAnimation { duration: Theme.ms(300) } }
@@ -33,7 +33,7 @@ Rectangle {
   SetFocus {}
   Rectangle {
     id: mini
-    x: 12; y: 12; width: parent.width - 24; height: 72; radius: 8; color: Theme.bg; clip: true
+    x: 12; y: 10; width: parent.width - 24; height: 44; radius: 8; color: Theme.bg; clip: true
     Repeater {
       model: sh.ringed && !sh.form ? 2 : 0
       Corner { required property int index; size: 12; color: sh.ink; turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[sh.e][index]
@@ -61,6 +61,6 @@ Rectangle {
       }
     }
   }
-  Say { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 11 } text: sh.modelData[1]; weight: Font.Medium; color: sh.here ? Theme.secondInk : Theme.fg }
+  Say { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 9 } text: sh.modelData[1]; weight: Font.Medium; color: sh.here ? Theme.secondInk : Theme.fg }
   MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sh.pick() }
 }

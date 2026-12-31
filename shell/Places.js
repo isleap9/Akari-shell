@@ -53,10 +53,10 @@ var PAGES = [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Look, edge, widgets", body: [
-    { hero: "barLook", finds: [["Bar look", "Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs or Cockpit"], ["Edge", "Which side of the screen the bar is on"]] },
-    { from: "bar", g: "Bar", n: "", join: true },
-    { hero: "barWidgets", n: "Widgets", finds: [["Bar widgets", "Drag them between the three parts, click one for its settings"]] },
-    { n: "More", links: ["barShape", "barOpening", "barWave", "barMade"] } ] },
+    { hero: "barLook", finds: [["Bar look", "Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs or Cockpit"]] },
+    { n: "Personalise", links: ["barShape", "barOpening", "barWave", "barMade"] },
+    { hero: "barEdge", n: "Place", finds: [["Edge", "Which side of the screen the bar is on"]] }, { from: "bar", g: "Bar", n: "", join: true },
+    { hero: "barWidgets", n: "Widgets", finds: [["Bar widgets", "Drag them between the three parts, click one for its settings"]] } ] },
   { id: "barShape", up: "bar", icon: "rounded_corner", n: "Size and shape", s: "Thickness, roundness, spacing", body: [{ from: "bar", g: "Size and shape", n: "" }] },
   { id: "barOpening", up: "bar", icon: "web_traffic", n: "Opening panels", s: "Pointing, quick settings, notifications, files", body: [
     { from: "bar", g: "Pointing", n: "" }, { from: "bar", g: "Opens when you point at" }, { from: "bar", g: "What the bar shows" }, { from: "bar", g: "Advanced" } ] },
