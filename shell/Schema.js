@@ -261,6 +261,7 @@ var PAGES = [
       pk("idle.sleep", "Sleep after", 0, [[0, "Never"], [30, "30 minutes"], [60, "1 hour"], [120, "2 hours"]]) ] } ] },
   { id: "launcher", icon: "grid_view", n: "App launcher", groups: [
     { n: "Apps", rows: [
+      sw("launcher.tap", "Open with the Super key", true, "Tap Super by itself. Shortcuts that use it still work"),
       rg("launcher.columns", "Columns", 6, 4, 9),
       rg("launcher.rows", "Rows", 4, 2, 7),
       rg("launcher.size", "Icon size", 48, 32, 80, " px", "", { step: 4 }) ] },

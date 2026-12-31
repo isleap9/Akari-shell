@@ -232,6 +232,8 @@ hl.layer_rule({ name = "akari", match = { namespace = "akari.*" }, no_anim = tru
 hl.window_rule({ name = "akari-picture", match = { title = "^Choose your picture$" }, float = true, center = true, size = "900 600" })
 hl.window_rule({ name = "akari-settings", match = { class = "^org.quickshell$", title = "^Settings$" }, float = true, center = true })`)
     for (const b of o.keys) { const a = action(b.a, b.c); if (b.k && a) add("hl.bind(" + J(b.k) + ", " + a + ")") }
+    // On release, and Hyprland itself skips it when Super was used for a shortcut, a drag or scrolling.
+    if (o.launcher.tap) add("hl.bind(\"SUPER + SUPER_L\", " + action("launcher") + ", { release = true, non_consuming = true })")
     const step = o.sound.step
     add(`hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l ${o.sound.boost ? 1.5 : 1} @DEFAULT_AUDIO_SINK@ ${step}%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ ${step}%-"), { locked = true, repeating = true })
