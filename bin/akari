@@ -444,7 +444,7 @@ cmd_doctor() {
         doc_fix "reinstall quickshell and its dependencies: sudo pacman -Syu quickshell"
       fi
     fi
-    need_qt=$(grep -aoE 'Qt_[0-9]+\.[0-9]+' "$qs_bin" 2>/dev/null | sed 's/^Qt_//' | sort -Vu | tail -n 1)
+    need_qt=$(grep -aoE '[^0-9]6\.[0-9]+\.[0-9]+' "$qs_bin" 2>/dev/null | sed -E 's/^[^0-9]+//' | sort -Vu | tail -n 1)
     qt_ver=""
     if command -v qmake6 >/dev/null 2>&1; then qt_ver=$(qmake6 -query QT_VERSION 2>/dev/null || true); fi
     if [[ -z $qt_ver ]]; then
@@ -454,14 +454,11 @@ cmd_doctor() {
     fi
     if [[ -z $need_qt || -z $qt_ver ]]; then
       doc_note "couldn't compare Quickshell's Qt version with the system's."
+    elif [[ $need_qt == "$qt_ver" ]]; then
+      doc_ok "Quickshell was built for Qt $need_qt, matching the system's Qt $qt_ver."
     else
-      qt_minor=${qt_ver%.*}
-      if [[ $need_qt == "$qt_minor" ]]; then
-        doc_ok "Quickshell was built for Qt $need_qt, matching the system's Qt $qt_ver."
-      else
-        doc_bad "Quickshell was built for Qt $need_qt, but the system has Qt $qt_ver."
-        doc_fix "rebuild or reinstall Quickshell against the installed Qt: sudo pacman -Syu quickshell"
-      fi
+      doc_bad "Quickshell was built for Qt $need_qt, but the system has Qt $qt_ver."
+      doc_fix "rebuild or reinstall Quickshell against the installed Qt: sudo pacman -Syu quickshell"
     fi
   fi
 
