@@ -22,7 +22,7 @@ PanelWindow {
     function onMutedChanged() { win.pop() }
   }
   // The live island and the frame show levels themselves.
-  readonly property bool framed: Cfg.o.bar.style === "frame" && Cfg.o.bar.join && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false) && Quickshell.screens.some((s) => s.name === Hyprland.focusedMonitor?.name && Sys.shows(Cfg.o.bar.screens, s))
+  readonly property bool framed: ["frame", "island"].includes(Cfg.o.bar.style) && Cfg.o.bar.join && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false) && Quickshell.screens.some((s) => s.name === Hyprland.focusedMonitor?.name && Sys.shows(Cfg.o.bar.screens, s))
   readonly property bool island: Cfg.o.island.flash && !Cfg.o.bar.hide && Cfg.o.bar.start.concat(Cfg.o.bar.center, Cfg.o.bar.end).includes("island") && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false)
   property bool sun: false          // showing brightness instead of volume
   property real level: 0

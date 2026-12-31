@@ -1,6 +1,8 @@
 import QtQuick
 // A drawer of the frame bar: a panel that pours out of one edge of the frame. This holds its place, its movement and its
 // content; Liquid.qml draws the surface from `blob`.
+// On the island (`bar.pod`) the surface starts as the island itself: a panel wider than the island takes its whole shape
+// along, a smaller one pours out underneath it.
 Item {
   id: root
   required property var bar
@@ -12,12 +14,22 @@ Item {
   property real push: 0                    // room taken by another drawer on the same edge
   property real reach: 400                 // how much of the edge listens for the pointer
   readonly property bool sideways: edge === "left" || edge === "right"
+  readonly property bool pod: bar.pod
+  // The island along its edge: where it is going to be, and where it is now.
+  readonly property real isleAt: bar.pod ? bar.isleTo[0] : 0
+  readonly property real isleLen: bar.pod ? bar.isleTo[1] : 0
+  readonly property real nowAt: sideways ? bar.isle.y : bar.isle.x
+  readonly property real nowEnd: nowAt + (sideways ? bar.isle.height : bar.isle.width)
+  readonly property bool over: pod && (sideways ? wantH : wantW) > isleLen
+  function fit(size) { return pod && size < isleLen && isleLen - size < bar.melt * (align === "mid" ? 8 : 2) ? isleLen : size }      // no slivers beside it
   readonly property real roomW: bar.width - bar.inset("left") - bar.inset("right")
   readonly property real roomH: bar.height - bar.inset("top") - bar.inset("bottom")
 
   // Size, and the place along the edge.
-  readonly property real wantW: Math.min(content.implicitWidth, roomW - 48)
-  readonly property real wantH: align === "fill" ? roomH : Math.min(content.implicitHeight, roomH - 48)
+  readonly property real bareW: Math.min(content.implicitWidth, roomW - 48)
+  readonly property real wantW: sideways ? bareW : fit(bareW)
+  readonly property real bareH: align === "fill" ? roomH : Math.min(content.implicitHeight, roomH - 48)
+  readonly property real wantH: sideways ? fit(bareH) : bareH
   property real w: wantW
   property real h: wantH
   property real pos: along(sideways ? wantH : wantW)
@@ -25,6 +37,12 @@ Item {
   Behavior on h { enabled: root.grow > 0 && root.align !== "fill"; Move { base: 440 } }
   Behavior on pos { enabled: root.grow > 0 && root.align === "at"; Move { base: 440 } }
   function along(size) {
+    if (pod) {
+      const lo = bar.inset(sideways ? "top" : "left"), hi = lo + (sideways ? roomH : roomW) - size, end = isleAt + isleLen - size
+      if (size >= isleLen || align === "mid") return Math.max(lo, Math.min(hi, isleAt + (isleLen - size) / 2))
+      const q = at - size / 2, by = bar.melt * 2
+      return q < isleAt + by ? isleAt : q > end - by ? end : q
+    }
     const a = bar.inset(sideways ? "top" : "left"), room = sideways ? roomH : roomW, last = a + room - size
     if (align === "end") return last
     if (align === "mid") return a + (room - size) / 2
@@ -39,7 +57,7 @@ Item {
   Behavior on grow { Move { base: 440 } }
   readonly property real size: sideways ? w : h
   readonly property real hidden: bar.melt + 8          // far enough behind the edge not to dent it
-  readonly property real front: grow * (size + hidden) - hidden
+  readonly property real front: over ? Math.max(0, grow) * size : grow * (size + hidden) - hidden
   readonly property real depth: Math.max(0, front)
   Timer { id: soon; interval: 16; onTriggered: root.set = true }
   onOpenChanged: {
@@ -81,6 +99,13 @@ Item {
   }
   // left, top, right, bottom of the surface, reaching into the frame on every side that touches it.
   readonly property vector4d blob: {
+    if (pod) {
+      if (grow <= 0 || front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
+      const thin = Math.max(-6, Math.min(10, lead * 0.3)), i = bar.isle, near = push + front + lead
+      const p = a0 + thin + Math.min(0, sway), q = a1 - thin + Math.max(0, sway)
+      return edge === "top" ? Qt.vector4d(p, i.y, q, i.y + i.height + near) : edge === "bottom" ? Qt.vector4d(p, i.y - near, q, i.y + i.height)
+        : edge === "left" ? Qt.vector4d(i.x, p, i.x + i.width + near, q) : Qt.vector4d(i.x - near, p, i.x + i.width, q)
+    }
     if (front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
     const back = hidden + 24, f = front + lead, thin = align === "fill" ? 0 : Math.max(-6, Math.min(10, lead * 0.3))
     const a = bar.inset(sideways ? "top" : "left"), z = a + (sideways ? roomH : roomW), len = sideways ? h : w
@@ -93,9 +118,15 @@ Item {
   // Where it is now: `pos` moves by itself when it follows a point, and otherwise goes with the size.
   readonly property real along2: align === "at" ? pos : along(sideways ? h : w)
 
-  width: sideways ? depth : w; height: sideways ? h : depth
-  x: edge === "left" ? bar.inset("left") + push : edge === "right" ? bar.width - bar.inset("right") - push - depth : along2
-  y: edge === "top" ? bar.inset("top") + push : edge === "bottom" ? bar.height - bar.inset("bottom") - push - depth : along2
+  // The stretch of the edge it covers. On the island that opens up from the island's own ends.
+  readonly property real part_: Math.max(0, grow)
+  function from(v) { return Math.max(nowAt, Math.min(nowEnd, v)) }
+  readonly property real a0: pod ? from(along2) + (along2 - from(along2)) * part_ : along2
+  readonly property real a1: { const e = along2 + (sideways ? h : w); return pod ? from(e) + (e - from(e)) * part_ : e }
+
+  width: sideways ? depth : Math.max(0, a1 - a0); height: sideways ? Math.max(0, a1 - a0) : depth
+  x: edge === "left" ? bar.inset("left") + push : edge === "right" ? bar.width - bar.inset("right") - push - depth : a0
+  y: edge === "top" ? bar.inset("top") + push : edge === "bottom" ? bar.height - bar.inset("bottom") - push - depth : a0
   visible: depth > 0
   clip: true
 
@@ -107,8 +138,8 @@ Item {
     // On the bar's own edge the widgets come first, so the corner of the screen counts too.
     return p >= from && (p <= from + len || (align === "end" && edge === bar.edge))
   }
-  function holds(px, py) {
-    const g = bar.c.radius
+  function holds(px, py, near) {
+    const g = near ?? bar.c.radius
     return visible && px >= x - g && px <= x + width + g && py >= y - g && py <= y + height + g
   }
 
@@ -116,14 +147,15 @@ Item {
   Item {
     // Slides along with the drawer's front.
     width: root.w; height: root.h
-    x: root.edge === "left" ? root.width - width : 0
-    y: root.edge === "top" ? root.height - height : 0
+    x: root.edge === "left" ? root.width - width : root.sideways ? 0 : root.along2 - root.a0
+    y: root.edge === "top" ? root.height - height : root.sideways ? root.along2 - root.a0 : 0
     opacity: Math.max(0, Math.min(1, root.grow * 1.25))
     PanelContent {
       id: content
       bar: root.bar
       live: true                           // cleared here instead, once the drawer has folded away
-      width: root.w; height: root.h
+      width: root.pod && !root.sideways ? Math.min(root.w, root.bareW) : root.w; height: root.pod && root.sideways ? Math.min(root.h, root.bareH) : root.h
+      x: (root.w - width) / 2; y: (root.h - height) / 2
     }
   }
 }

@@ -11,6 +11,7 @@ import Quickshell.Hyprland
 // and the sidebar on the right (or the left when the bar is on the right), notifications and tools in the corners. Pointing at an edge or a bar icon opens some of
 // them for as long as the pointer stays (`airy`).
 // Everything else on the frame shares one popout, which glides along the bar and changes shape.
+// The island (`pod`) has the same drawers, panels and pointing, only that all of them grow out of the island itself.
 // On the other bars panels open in one of three ways: `merges` (the piece you pressed grows into the panel), `flush` (the panel pours out
 // of the bar's edge) or floating next to the bar, when Settings > Bar > "Panels grow out of the bar" is off.
 PanelWindow {
@@ -21,18 +22,21 @@ PanelWindow {
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property bool far: edge === "bottom" || edge === "right"
   // With the bar on the right, the side drawers and corner ones move to the left so they stay off the bar's side.
-  readonly property bool flipped: edge === "right"
-  readonly property string drawerEdge: flipped ? "left" : "right"
+  readonly property bool flipped: edge === "right" && !pod
+  readonly property string drawerEdge: pod ? edge : flipped ? "left" : "right"      // the island's all come out of itself
   readonly property int t: c.size
   readonly property bool flat: style === "full" || style === "hug" || style === "frame"
   readonly property int rim: style === "frame" ? c.rim : 0      // the frame's thickness on the other three edges
   readonly property bool ringed: style === "frame"
-  readonly property bool framed: ringed && c.join               // with its drawers
+  readonly property bool pod: style === "island" && c.join       // the island, with the frame's drawers growing out of it
+  readonly property bool framed: ringed && c.join || pod        // with its drawers
+  readonly property rect isle: Qt.rect(seg1.x, seg1.y, seg1.width, seg1.height)
+  readonly property var isleTo: stage.plan.bg[1]                // where it is moving to: start and length along the edge
   property real thick: ringed && away ? rim : t                 // a hidden bar shrinks into the frame
   Behavior on thick { Move { base: 400 } }
-  function inset(e) { return edge === e ? thick : rim }          // how far the frame reaches in from an edge
+  function inset(e) { return pod ? (edge === e ? m + t : m) : edge === e ? thick : rim }          // how far the frame reaches in from an edge
   function dist(e, x, y) { return e === "left" ? x : e === "right" ? width - x : e === "top" ? y : height - y }
-  readonly property real melt: 22                                 // how round the joints between frame and drawers are
+  readonly property real melt: pod ? Math.min(22, t / 2) : 22                                 // how round the joints between frame and drawers are
   readonly property int m: flat ? 0 : c.gap
   readonly property real r: flat ? 0 : Math.min(c.radius, t / 2)
   readonly property real len: vertical ? height : width
@@ -44,7 +48,8 @@ PanelWindow {
   onPanelChanged: Notifs.listed = panel === "controls"
   property bool hovering: hover.hovered || panel !== ""
   readonly property bool shrunk: style === "island" && c.compact && !hovering
-  readonly property bool away: c.hide && !peek.running && (ringed ? !pinned && !nearBar && !boxed && !loose : !hovering)
+  readonly property bool away: c.hide && !peek.running && (ringed ? !pinned && !nearBar && !boxed && !loose : !hovering && !(pod && telling))
+  readonly property bool telling: notices.open || levels.open      // the island has something to say by itself
   signal settings()
 
   function dispatch(lua, plain) { Hyprland.dispatch(Hyprland.usingLua ? lua : plain) }
@@ -56,7 +61,16 @@ PanelWindow {
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item, air) { if (panel === "tray" && trayItem === i) { if (airy) airy = !!air; else if (!air) close(); return } trayItem = i; open("tray", item, air) }
   // The frame's drawer for a panel. The other shapes have none and use `box`.
-  function spill(name) { return !framed ? null : ({ calendar: dashboard, launcher: finder, session: power, tools: tools, controls: c.controls === "sidebar" ? sidebar : null })[name] ?? popout }
+  // A widget's place along the bar. Taken from where its row is going, so it is right while the island still unfolds.
+  function middle(i) {
+    for (const r of [row0, row1, row2]) {
+      let p = i
+      while (p && p !== r) p = p.parent
+      if (p) return r.at + (vertical ? i.mapToItem(r, 0, i.height / 2).y : i.mapToItem(r, i.width / 2, 0).x)
+    }
+    return vertical ? i.mapToItem(stage, 0, i.height / 2).y : i.mapToItem(stage, i.width / 2, 0).x
+  }
+  function spill(name) { return !framed ? null : ({ calendar: dashboard, launcher: finder, session: power, tools: pod ? null : tools, controls: c.controls === "sidebar" ? sidebar : null })[name] ?? popout }
   readonly property bool loose: framed && panel !== "" && spill(panel) === popout
   readonly property bool boxed: panel !== "" && !spill(panel)
   function open(name, item, air) {
@@ -65,15 +79,13 @@ PanelWindow {
     const s = spill(name)
     if (s) {
       if (boxed) box.shut()
-      if (s === popout) {
-        let i = item ?? homes[name] ?? null
-        if (i && !i.visible) i = null
-        popout.at = i ? (vertical ? i.mapToItem(stage, 0, i.height / 2).y : i.mapToItem(stage, i.width / 2, 0).x) : len / 2
-        popout.part = name
-      }
+      let i = item ?? homes[name] ?? null
+      if (i && !i.visible && !shrunk) i = null
+      if (s === popout) popout.part = name
       stage.forceActiveFocus()
       if (name === "controls") Notifs.popups = []
-      panel = name
+      panel = name                       // first, since it unfolds a small island
+      if (s === popout || pod) s.at = i ? middle(i) : len / 2
       return
     }
     let i = item ?? homes[name] ?? null
@@ -109,7 +121,7 @@ PanelWindow {
   }
   // Whether panels grow out of the bar itself, or float next to it.
   readonly property bool cells: c.join && (style === "live" || style === "split")       // each piece opens on its own
-  readonly property bool merges: style === "island" || cells || (vertical && c.tall && !rim)
+  readonly property bool merges: cells || (vertical && c.tall && !rim && style !== "island")
   // Room in the middle that doesn't run into the side pieces.
   readonly property bool overBar: cells && !vertical && content.name === "launcher"      // the search takes the island's place
   readonly property real spare: cells && !vertical ? len - 2 * Math.max(stage.plan.bg[0][1], stage.plan.bg[2][1]) - 2 * m - 24 : len - 160
@@ -123,9 +135,9 @@ PanelWindow {
   property bool nearLevels: false
   property bool pointed: false         // the pointer is on a bar icon that has something to show
   onNearBarChanged: if (!nearBar) peek.restart()
-  readonly property bool lively: framed && c.hover
+  readonly property bool lively: framed && c.hover && !(pod && notices.open)      // the island does one thing at a time
   readonly property bool trayHover: Cfg.o.tray.popouts && (!framed || c.hover)
-  function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } else if (loose) popout.at = vertical ? item.mapToItem(stage, 0, item.height / 2).y : item.mapToItem(stage, item.width / 2, 0).x }
+  function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } else if (loose) popout.at = middle(item) }
   function pointTray(i, item) { if (!trayHover || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
   function trayHold(on) {
     if (panel !== "tray") return
@@ -161,23 +173,33 @@ PanelWindow {
   }
   function unpoint() { if (spot) return; pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
   Timer { id: drift; interval: 300; onTriggered: if (win.airy && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
+  // Resting on the clock or the live island opens the dashboard. It waits a moment, as you cross it to reach the rest.
+  Timer { id: dwell; interval: 220; onTriggered: if (win.lively && (!win.panel || win.airy) && win.nearBar) win.open("calendar", null, true) }
+  function overHeart(x, y) {
+    const h = homes.heart ?? homes.calendar
+    if (!h?.visible) return false
+    const at = h.mapToItem(stage, 0, 0), p = vertical ? y - at.y : x - at.x
+    return p >= 0 && p <= (vertical ? h.height : h.width)
+  }
   function track() {
-    if (!ringed) return
+    if (!ringed && !pod) return
     const on = hover.hovered, x = hover.point.position.x, y = hover.point.position.y
-    nearBar = on && dist(edge, x, y) <= thick
+    nearBar = on && dist(edge, x, y) <= inset(edge) && (!pod || (vertical ? y >= isle.y && y <= isle.y + isle.height : x >= isle.x && x <= isle.x + isle.width))
+    if (pod && (!nearBar || !lively || panel === "calendar" || !overHeart(x, y))) dwell.stop()
+    else if (pod && !dwell.running) dwell.start()
     if (!lively || rims.pressed) return
-    nearLevels = on && (levels.touches(x, y) || levels.holds(x, y))
+    nearLevels = on && (pod ? levels.open && levels.holds(x, y) : levels.touches(x, y) || levels.holds(x, y))
     if (panel && !airy) {
       // A shortcut opened it; once pointed at, it goes when the pointer does.
-      if (on && (panel === "calendar" || panel === "tools") && spill(panel).holds(x, y)) airy = true
+      if (on && (panel === "calendar" || panel === "tools") && spill(panel).holds(x, y, 0)) airy = true
       return
     }
     if (!on) { spot = null; pointed = false; if (airy) close(); return }
-    const at = nearBar && widget(x, y) ? "" : dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
+    const at = pod || nearBar && widget(x, y) ? "" : dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
     if (at) { if (panel !== at) open(at, null, true); return }
     look(nearBar ? spotAt(x, y) : null)
     if (!airy) return
-    if (!loose) { if (!spill(panel).holds(x, y)) close(); return }
+    if (!loose) { if (!spill(panel).holds(x, y) && !(pod && nearBar)) close(); return }
     if (!nearBar && popout.holds(x, y)) drift.stop()
     else if (!nearBar) close()
     else if (!pointed && !drift.running) drift.restart()
@@ -187,7 +209,8 @@ PanelWindow {
 
   // The levels show for a moment when they change.
   property bool showLevels: false
-  function popLevels() { if (!framed || !Cfg.o.sound.osd || settle.running || Hyprland.focusedMonitor?.name !== screen?.name) return; showLevels = true; fade.restart() }
+  readonly property bool tells: Cfg.o.island.flash && c.start.concat(c.center, c.end).includes("island")      // the live island shows them inside
+  function popLevels() { if (!framed || pod && (panel || tells || notices.open) || !Cfg.o.sound.osd || settle.running || Hyprland.focusedMonitor?.name !== screen?.name) return; showLevels = true; fade.restart() }
   Timer { id: settle; interval: 2500; running: true }      // ignore the first readings after login
   Timer { id: fade; interval: 1800; onTriggered: win.showLevels = false }
   Connections { target: Sys; function onVolumeChanged() { win.popLevels() } function onMutedChanged() { win.popLevels() } }
@@ -202,12 +225,13 @@ PanelWindow {
   // Notifications on the live island. Toasts.qml shows them wherever the island can't.
   readonly property bool covered: hyprMonitor?.activeWorkspace?.hasFullscreen ?? false
   readonly property bool greets: Cfg.o.notif.island && !covered && framed || style === "live" && cells && Cfg.o.notif.island && !covered && !c.hide && (c.start.concat(c.center, c.end)).includes("island")
-  readonly property bool host: greets && (framed || !panel || panel === "notice") && (Notifs.on === screen?.name || !Notifs.on)
+  readonly property bool host: greets && (pod ? !panel || airy : framed || !panel || panel === "notice") && (Notifs.on === screen?.name || !Notifs.on)
   onHostChanged: Notifs.claim(screen?.name, host)
   Component.onDestruction: Notifs.claim(screen?.name, false)
   Connections {
     target: Notifs
     function onPopupsChanged() {
+      if (win.pod && win.airy && win.host && Notifs.popups.length) win.close()      // make room
       if (win.framed) { Notifs.claim(win.screen?.name, win.host); return }      // again, in case another bar let go of it
       if (Notifs.popups.length && win.host && !win.panel) win.open("notice", null)
       else if (!Notifs.popups.length && win.panel === "notice") win.close()
@@ -279,15 +303,16 @@ PanelWindow {
     id: rims
     property point from
     property string side
-    anchors.fill: parent; enabled: win.ringed
-    onPressed: (e) => { from = Qt.point(e.x, e.y); side = win.dist(win.edge, e.x, e.y) <= win.thick ? "bar" : [win.framed ? win.drawerEdge : "right", "top", "bottom"].find((s) => win.dist(s, e.x, e.y) <= win.rim) ?? "" }
+    anchors.fill: parent; enabled: win.ringed || win.pod
+    onPressed: (e) => { from = Qt.point(e.x, e.y); side = win.dist(win.edge, e.x, e.y) <= win.inset(win.edge) ? "bar" : [win.framed ? win.drawerEdge : "right", "top", "bottom"].find((s) => win.dist(s, e.x, e.y) <= win.rim) ?? "" }
     onPositionChanged: (e) => {
       const dx = e.x - from.x, dy = e.y - from.y, put = (n) => { if (win.panel !== n) win.open(n, null) }
       if (side === "bar") {
         const d = win.dist(win.edge, e.x, e.y) - win.dist(win.edge, from.x, from.y)
-        if (Math.abs(d) > 20) win.pinned = d > 0
+        if (win.pod) { if (d > 30) put("calendar") }
+        else if (Math.abs(d) > 20) win.pinned = d > 0
       }
-      if (!win.framed) return
+      if (!win.framed || win.pod) return
       if (side === "top" && dy > 50) put("calendar")
       if (side === "bottom" && dy < -50) put("launcher")
       if (side === win.drawerEdge) {
@@ -297,7 +322,7 @@ PanelWindow {
       }
     }
     onReleased: win.track()
-    onWheel: (e) => { if (win.dist(win.edge, e.x, e.y) <= win.thick) win.scroll(win.vertical ? e.y : e.x, e.angleDelta.y > 0 ? 1 : -1) }
+    onWheel: (e) => { if (win.dist(win.edge, e.x, e.y) <= win.inset(win.edge)) win.scroll(win.vertical ? e.y : e.x, e.angleDelta.y > 0 ? 1 : -1) }
   }
   MouseArea { anchors.fill: parent; enabled: win.panel && !win.passive; onClicked: win.close() }
   Timer { id: peek; interval: 500 }
@@ -391,13 +416,13 @@ PanelWindow {
 
     // The frame's drawers.
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
-    Spill { id: dashboard; bar: win; part: "calendar"; edge: "top"; reach: 880; open: win.framed && win.panel === "calendar" }
-    Spill { id: finder; bar: win; part: "launcher"; edge: "bottom"; open: win.framed && win.panel === "launcher" }
-    Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; push: sidebar.depth; reach: 560; open: win.framed && win.panel === "session" }
-    Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: sidebar.depth + power.depth; open: win.framed && !win.covered && (win.showLevels || win.nearLevels) }
+    Spill { id: dashboard; bar: win; part: "calendar"; edge: win.pod ? win.edge : "top"; reach: 880; open: win.framed && win.panel === "calendar" }
+    Spill { id: finder; bar: win; part: "launcher"; edge: win.pod ? win.edge : "bottom"; open: win.framed && win.panel === "launcher" }
+    Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; align: win.pod ? "at" : "mid"; push: win.pod ? 0 : sidebar.depth; reach: 560; open: win.framed && win.panel === "session" }
+    Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: win.pod ? 0 : sidebar.depth + power.depth; open: win.framed && !win.covered && !(win.pod && (win.panel || notices.open)) && (win.showLevels || win.nearLevels) }
     Spill { id: sidebar; bar: win; part: "controls"; edge: win.drawerEdge; align: "fill"; open: win.framed && win.panel === "controls" && win.c.controls === "sidebar" }
-    Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: win.flipped ? "start" : "end"; reach: 432; open: win.framed && win.panel === "tools" }
-    Spill { id: notices; bar: win; part: "notices"; push: popout.edge === edge && popout.x < x + width && popout.x + popout.width > x ? popout.depth : 0; edge: Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: (Cfg.o.notif.pos.endsWith("left") !== win.flipped) ? "start" : "end"; open: win.framed && win.host && Notifs.popups.length > 0 }
+    Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: win.flipped ? "start" : "end"; reach: 432; open: win.ringed && win.framed && win.panel === "tools" }
+    Spill { id: notices; bar: win; part: "notices"; push: !win.pod && popout.edge === edge && popout.x < x + width && popout.x + popout.width > x ? popout.depth : 0; edge: win.pod ? win.edge : Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: win.pod ? "mid" : (Cfg.o.notif.pos.endsWith("left") !== win.flipped) ? "start" : "end"; open: win.framed && win.host && Notifs.popups.length > 0 }
 
     // The panel.
     Rectangle {

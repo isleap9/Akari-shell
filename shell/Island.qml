@@ -49,6 +49,8 @@ Along {
     MouseArea { anchors.fill: parent; anchors.margins: -5; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor; onClicked: (e) => part.tapped(e); onWheel: (e) => part.wheel(e.angleDelta.y > 0 ? 1 : -1) }
   }
   spacing: 14; leftPadding: tall ? 0 : 10; rightPadding: leftPadding; topPadding: tall ? 8 : 0; bottomPadding: topPadding
+  Component.onCompleted: bar.homes.heart = root
+  Component.onDestruction: if (bar?.homes.heart === root) delete bar.homes.heart
   SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
 
   Part {

@@ -15,9 +15,9 @@ Item {
   required property string kind
   readonly property var kinds: ({ net, blue, sound, locks, battery, layout, window, levels, notices, tools })
   // Beside the frame's thin edges the content sits closer to the edge.
-  readonly property bool rimmed: kind === "levels" || kind === "notices" || kind === "tools"
-  readonly property int lead: kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
-  readonly property bool onLeft: kind === "notices" ? (Cfg.o.notif.pos.endsWith("left") !== bar.flipped) : rimmed && bar.flipped
+  readonly property bool rimmed: !bar.pod && (kind === "levels" || kind === "notices" || kind === "tools")
+  readonly property int lead: rimmed && kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
+  readonly property bool onLeft: rimmed && (kind === "notices" ? Cfg.o.notif.pos.endsWith("left") !== bar.flipped : bar.flipped)
   implicitWidth: ld.implicitWidth + (rimmed ? 22 : 32); implicitHeight: ld.implicitHeight + (rimmed && kind !== "levels" ? 22 : 32)
   Loader { id: ld; x: root.onLeft ? 6 : 16; y: root.lead; sourceComponent: root.kinds[root.kind] ?? null }
   function page(id) { bar.close(); Sys.sh("qs -c akari ipc call shell page " + id) }
@@ -151,8 +151,9 @@ Item {
   // Volume and brightness at the edge of the frame.
   Component {
     id: levels
-    Column {
+    Along {
       id: lv
+      vertical: !root.bar.pod || root.bar.vertical      // side by side under the island
       readonly property var screen: Bright.screens.find((s) => s.name === root.bar.screen?.name) ?? null
       Component.onCompleted: Bright.look()
       spacing: 12

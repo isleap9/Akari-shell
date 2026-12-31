@@ -19,7 +19,7 @@ Item {
   required property var bar                 // the Bar window: vertical, open(panel, item), hyprMonitor
   readonly property bool vertical: bar.vertical
   readonly property int t: Cfg.o.bar.size
-  readonly property bool framed: Cfg.o.bar.style === "frame"      // a quiet rail: plain glyphs, few pills
+  readonly property bool framed: Cfg.o.bar.style === "frame" || bar.pod      // a quiet rail: plain glyphs, few pills
   readonly property int cell: framed ? Math.max(26, Math.min(t - 20, 44)) : Math.min(t - 10, 44)   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
   readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command, island, shelf, mirror, ai })
