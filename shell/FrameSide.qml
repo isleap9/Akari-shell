@@ -7,11 +7,14 @@ Item {
   required property var bar
   property bool past: false
   property bool extras: false      // calendar, to-do, timer and notes
-  implicitWidth: 430; implicitHeight: 900
+  // Under the island it is only as tall as what is in it.
+  readonly property real news: past ? 380 : !Notifs.count ? 272 : Math.max(150, Math.min(460, list.contentHeight + 64 + 76))
+  implicitWidth: 430; implicitHeight: bar.pod ? all.implicitHeight + 12 : 900
   ColumnLayout {
+    id: all
     anchors { fill: parent; leftMargin: root.bar.flipped ? 6 : 16; topMargin: 6; rightMargin: root.bar.flipped ? 16 : 6; bottomMargin: 6 } spacing: 16
     Rectangle {
-      Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 80; radius: 16; color: Theme.opacity < 1 ? Theme.tint(Theme.low, 0.45) : Theme.low
+      Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 80; implicitHeight: root.bar.pod ? root.news : 0; radius: 16; color: Theme.opacity < 1 ? Theme.tint(Theme.low, 0.45) : Theme.low
       RowLayout {
         id: head
         x: 16; y: 12; width: parent.width - 24; height: 28; spacing: 0

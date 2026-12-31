@@ -20,8 +20,8 @@ Item {
   readonly property real isleLen: bar.pod ? bar.isleTo[1] : 0
   readonly property real nowAt: sideways ? bar.isle.y : bar.isle.x
   readonly property real nowEnd: nowAt + (sideways ? bar.isle.height : bar.isle.width)
-  readonly property bool over: pod && (sideways ? wantH : wantW) > isleLen
-  function fit(size) { return pod && size < isleLen && isleLen - size < bar.melt * (align === "mid" ? 8 : 2) ? isleLen : size }      // no slivers beside it
+  readonly property bool over: pod && (sideways ? bareH : bareW) > bar.isleOwn - bar.melt * 2
+  function fit(size) { return pod && size < isleLen && isleLen - size < bar.melt * 8 ? isleLen : size }      // no slivers beside it
   readonly property real roomW: bar.width - bar.inset("left") - bar.inset("right")
   readonly property real roomH: bar.height - bar.inset("top") - bar.inset("bottom")
 

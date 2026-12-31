@@ -32,6 +32,12 @@ PanelWindow {
   readonly property bool framed: ringed && c.join || pod        // with its drawers
   readonly property rect isle: Qt.rect(seg1.x, seg1.y, seg1.width, seg1.height)
   readonly property var isleTo: stage.plan.bg[1]                // where it is moving to: start and length along the edge
+  // The island is as long as what it shows, with its widgets spread over that. Going from one panel to the next by pointing
+  // it keeps its length (`held`), or the icons would run away from the pointer.
+  readonly property real isleOwn: stage.plan.own ?? 0           // its length with nothing open
+  readonly property real wants: pod ? Math.max(0, ...[popout, dashboard, finder, power, levels, sidebar, notices].map((s) => s.open ? (vertical ? s.bareH : s.bareW) : 0)) : 0
+  property real held: 0
+  readonly property real stretch: Math.max(wants, held)
   property real thick: ringed && away ? rim : t                 // a hidden bar shrinks into the frame
   Behavior on thick { Move { base: 400 } }
   function inset(e) { return pod ? (edge === e ? m + t : m) : edge === e ? thick : rim }          // how far the frame reaches in from an edge
@@ -84,6 +90,7 @@ PanelWindow {
       if (s === popout) popout.part = name
       stage.forceActiveFocus()
       if (name === "controls") Notifs.popups = []
+      held = air && panel ? stretch : 0
       panel = name                       // first, since it unfolds a small island
       if (s === popout || pod) s.at = i ? middle(i) : len / 2
       return
@@ -126,7 +133,7 @@ PanelWindow {
   readonly property bool overBar: cells && !vertical && content.name === "launcher"      // the search takes the island's place
   readonly property real spare: cells && !vertical ? len - 2 * Math.max(stage.plan.bg[0][1], stage.plan.bg[2][1]) - 2 * m - 24 : len - 160
   readonly property bool flush: c.join && !merges && (flat || style === "floating")
-  function close() { if (boxed) box.shut(); panel = ""; mode = ""; soft = false; airy = false }
+  function close() { if (boxed) box.shut(); panel = ""; mode = ""; soft = false; airy = false; held = 0 }
 
   // ---- the frame follows the pointer ----
   property bool airy: false            // opened by pointing, so it closes when the pointer leaves
@@ -342,8 +349,8 @@ PanelWindow {
       const L = win.len, m = win.m, gap = 8, merged = win.flat || win.style === "floating"
       const a = win.shrunk ? 0 : row0.len, b = row1.len, c = win.shrunk ? 0 : row2.len
       if (win.style === "island") {
-        const x = (L - a - b - c) / 2, o = win.r
-        return { at: [x, x + a, x + a + b], bg: [[x, a + b + c], [x, a + b + c], [x, a + b + c]] }
+        const own = a + b + c, w = Math.max(own, win.stretch), x = (L - w) / 2, all = [x, w]
+        return { own: own, at: [x, Math.max(x + a, Math.min((L - b) / 2, x + w - c - b)), x + w - c], bg: [all, all, all] }
       }
       const mid = Math.max(m + a + gap, Math.min((L - b) / 2, L - m - c - gap - b))
       return { at: [m, mid, L - m - c],
@@ -420,7 +427,7 @@ PanelWindow {
     Spill { id: finder; bar: win; part: "launcher"; edge: win.pod ? win.edge : "bottom"; open: win.framed && win.panel === "launcher" }
     Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; align: win.pod ? "at" : "mid"; push: win.pod ? 0 : sidebar.depth; reach: 560; open: win.framed && win.panel === "session" }
     Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: win.pod ? 0 : sidebar.depth + power.depth; open: win.framed && !win.covered && !(win.pod && (win.panel || notices.open)) && (win.showLevels || win.nearLevels) }
-    Spill { id: sidebar; bar: win; part: "controls"; edge: win.drawerEdge; align: "fill"; open: win.framed && win.panel === "controls" && win.c.controls === "sidebar" }
+    Spill { id: sidebar; bar: win; part: "controls"; edge: win.drawerEdge; align: win.pod ? "at" : "fill"; open: win.framed && win.panel === "controls" && win.c.controls === "sidebar" }
     Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: win.flipped ? "start" : "end"; reach: 432; open: win.ringed && win.framed && win.panel === "tools" }
     Spill { id: notices; bar: win; part: "notices"; push: !win.pod && popout.edge === edge && popout.x < x + width && popout.x + popout.width > x ? popout.depth : 0; edge: win.pod ? win.edge : Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: win.pod ? "mid" : (Cfg.o.notif.pos.endsWith("left") !== win.flipped) ? "start" : "end"; open: win.framed && win.host && Notifs.popups.length > 0 }
 
