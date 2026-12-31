@@ -52,14 +52,26 @@ Singleton {
   }
   // Switches the bar to a ready-made layout and remembers the one you had.
   function preset(id) { dress(id === "before" ? o.saved : Schema.PRESETS[id][1], id) }
-  // `to` is a layout's settings. What a layout changes beyond the usual ones is put back when the next layout comes.
+  // `to` is a layout's settings. What a layout changes beyond the usual ones (`extra`: before, after) is put back when the next one comes.
+  readonly property var plainBar: ({ "bar.form": {}, "bar.length": 0, "bar.space": 0, "bar.place": "center" })
   function dress(to, id) {
-    const usual = Object.keys(Schema.PRESETS.frame[1]), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), was = {}, extra = {}
-    for (const k of usual.concat(Object.keys(o.extra), Object.keys(to))) was[k] = get(k)
+    const back = id === "before", all = Object.assign({}, back ? {} : plainBar, to), usual = Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar))
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), was = { extra: o.extra }, extra = {}
+    delete all.extra
+    for (const k of usual.concat(Object.keys(o.extra), Object.keys(all))) was[k] = get(k)
     for (const k in o.extra) if (same(get(k), o.extra[k][1])) set(k, o.extra[k][0])      // unless you changed it yourself since
-    if (id !== "before") for (const k in to) if (!usual.includes(k)) extra[k] = [get(k), to[k]]
-    for (const k in to) if (!same(get(k), to[k])) set(k, k === "bar.style" ? shape(to[k]) : to[k])
-    set("extra", extra); set("saved", was); set("look.preset", id)
+    if (!back) for (const k in all) if (!usual.includes(k)) extra[k] = [get(k), all[k]]
+    for (const k in all) if (!same(get(k), all[k])) set(k, k === "bar.style" ? shape(all[k]) : all[k])
+    set("extra", back ? to.extra ?? {} : extra); set("saved", was); set("look.preset", id)
+  }
+  // The plain frame or island: picking a shape takes off the form of a layout and what came with it.
+  function plain(style) {
+    if (Object.keys(o.bar.form).length) {
+      for (const k in o.extra) if (JSON.stringify(get(k)) === JSON.stringify(o.extra[k][1])) set(k, o.extra[k][0])
+      for (const k in plainBar) set(k, plainBar[k])
+      set("extra", {}); set("look.preset", "")
+    }
+    set("bar.style", style)
   }
   function load(text) {
     try {

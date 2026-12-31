@@ -29,6 +29,7 @@ Singleton {
   FileView { id: inn; printErrors: false; onLoaded: {
     try {
       const got = JSON.parse(text())
+      if (got.bar && !got.bar.form) got.bar.form = {}      // looks from before there were forms
       // Shared files are only read for known keys with the right type, and never for commands.
       for (const k of root.keep) for (const s in got[k] ?? {}) { const key = k + "." + s, was = Cfg.initial(key); if (was !== undefined && !root.never.includes(key) && typeof was === typeof got[k][s] && Array.isArray(was) === Array.isArray(got[k][s]) && root.fits(key, got[k][s])) Cfg.set(key, key === "bar.style" || key === "look.preset" ? Cfg.shape(got[k][s]) : got[k][s]) }
     } catch (e) { Sys.sh("notify-send -a Settings \"That look can't be read\"") }

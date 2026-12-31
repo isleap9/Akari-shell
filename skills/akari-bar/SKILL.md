@@ -58,7 +58,7 @@ A piece, where everything is optional:
 
 Fills: `bg`, `low`, `card`, `high`, `ctl` (greys, from the background up), `primaryC`, `secondC`, `thirdC` (tinted). Outline and glow can also be `faint`, `line`, `fg`, `accent`, `second`, `third`, `bad`, `warn`. They come from the user's theme, so there are no hex colours. A fill too close to the text is darkened or lightened by the shell.
 
-Settings that go well with a form, for the island: `bar.length` (shortest length in % of the screen, which spreads the groups apart), `bar.space` (pixels between the groups), `bar.place` (`start`, `center`, `end` along the edge), `bar.gap`. For both: `bar.air` (between widgets). On the `frame` engine the bar's own strip is as thin as the rest of the frame (`bar.rim`), and the pieces swell out of it.
+Settings that go well with a form, for the island: `bar.length` (shortest length in % of the screen, which spreads the groups apart), `bar.space` (pixels between the groups), `bar.place` (`start`, `center`, `end` along the edge), `bar.gap`. For both: `bar.air` (between widgets), and `bar.wave` with the other `bar.wave*` settings, a music visualiser that follows the form (only when they ask for one). On the `frame` engine the bar's own strip is as thin as the rest of the frame (`bar.rim`), and the pieces swell out of it.
 
 ## Ideas to start from
 

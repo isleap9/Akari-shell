@@ -55,7 +55,7 @@ var PAGES = [
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets", body: [
     { hero: "bar", finds: [["Ready-made layout", "Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs or Cockpit"], ["Generated bar", "Made with Claude Code or OpenCode"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
     { n: "Components", links: ["barLauncher", "barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },
-    { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Drawers" }, { from: "bar", g: "Live island widget" }, { from: "bar", g: "Your own widget" } ] },
+    { from: "bar", g: "Shape", n: "Behaviour" }, { from: "bar", g: "Drawers" }, { from: "bar", g: "Music visualiser" }, { from: "bar", g: "Live island widget" }, { from: "bar", g: "Your own widget" } ] },
   { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Background, icon colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
   { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces", s: "How they look, how many", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.spaces", "bar.minSpaces"] }] },
   { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title", s: "How long it gets", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.titleMax"] }] },

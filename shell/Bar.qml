@@ -38,7 +38,8 @@ PanelWindow {
   // A generated bar can have a form (see Bars.qml): pieces that take the place of the frame's bar or the island. While something
   // is open on the bar's edge they flow together into the plain shape (`fuse`), so the drawers work the same for every form.
   readonly property var form: Bars.formOf(c.form)
-  readonly property bool whole: !form || (pod ? stretch > 0 || telling : [popout, dashboard, finder, power, levels, sidebar, tools, notices].some((s) => s.open && s.edge === edge))
+  readonly property bool busy: pod ? stretch > 0 || telling : [popout, dashboard, finder, power, levels, sidebar, tools, notices].some((s) => s.open && s.edge === edge)      // something is open on the bar's edge
+  readonly property bool whole: !form || busy
   property real joined: whole ? 1 : 0
   Behavior on joined { enabled: !!win.form; Move { base: 440 } }
   readonly property real fuse: Math.max(0, Math.min(1, joined))
@@ -367,6 +368,12 @@ PanelWindow {
       color: "transparent"
       mask: Region {}
     }
+  }
+
+  // The music visualiser.
+  LazyLoader {
+    active: win.c.wave && (Media.player?.isPlaying ?? false) && !Sys.game && !Sys.locked && !win.covered && !win.away && !win.busy && !win.shrunk && win.fuse < (win.form ? 0.05 : 2)
+    BarWave { screen: win.screen; bar: win }
   }
 
   // An edge strip that brings a hidden bar back.

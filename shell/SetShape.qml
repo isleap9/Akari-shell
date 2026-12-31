@@ -9,7 +9,7 @@ Rectangle {
   readonly property string e: Cfg.o.bar.edge
   readonly property bool v: e === "left" || e === "right"
   readonly property color ink: here ? Theme.accent : Theme.line
-  function pick() { Cfg.set("bar.style", kind) }
+  function pick() { Cfg.plain(kind) }
   Layout.fillWidth: true; implicitHeight: 140; radius: sm.pressed ? 12 : here ? Theme.radius : Math.min(20, Theme.radius)
   color: here ? Theme.secondC : Theme.card
   Behavior on radius { Ease {} }

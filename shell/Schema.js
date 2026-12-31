@@ -199,6 +199,14 @@ var PAGES = [
       rg("island.wide", "Longest song title", 200, 60, 500, " px", "", { when: "island.media" }),
       sw("island.timer", "Show the focus timer", true),
       sw("island.flash", "Show volume, brightness and other changes", true) ] },
+    { n: "Music visualiser", rows: [
+      sw("bar.wave", "Show it on the bar", false, "Moves while music plays, and rests in game mode and fullscreen"),
+      pk("bar.waveStyle", "Style", "bars", [["bars", "Bars"], ["mirror", "From the middle"], ["dots", "Dots"]], "", { when: "bar.wave" }),
+      pk("bar.waveAt", "Where", "inside", [["inside", "In the bar"], ["outside", "Out of the bar"]], "", { when: "bar.wave" }),
+      pk("bar.waveColor", "Colour", "accent", [["accent", "Accent"], ["second", "Secondary"], ["third", "Tertiary"], ["fg", "Text"]], "", { when: "bar.wave" }),
+      rg("bar.waveForce", "Strength", 40, 10, 100, "%", "", { when: "bar.wave", step: 5 }),
+      rg("bar.waveWidth", "Bar width", 5, 2, 16, " px", "", { when: "bar.wave" }),
+      sw("bar.waveClear", "Keep clear of widgets", false, "Needs a bar with free space between its parts", { when: "bar.wave" }) ] },
     { n: "Your own widget", rows: [
       tx("bar.cmd", "Show the output of", "", "A command. Add the Command widget to the bar to see it"),
       tx("bar.cmdIcon", "Icon", "terminal", "A name from fonts.google.com/icons"),
