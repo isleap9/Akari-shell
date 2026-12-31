@@ -15,6 +15,7 @@ Rectangle {
   property color fill: tone === "text" ? "transparent" : on && tone === "tonal" ? Theme.second : on || (tone === "filled" && !toggle) ? Theme.accent : toggle && tone === "filled" ? Theme.ctl : Theme.secondC
   property color ink: tone === "text" ? Theme.dim : on && tone === "tonal" ? Theme.bg : on || (tone === "filled" && !toggle) ? Theme.ink : toggle && tone === "filled" ? Theme.dim : Theme.secondInk
   readonly property alias hovered: m.containsMouse
+  readonly property real inside: row.implicitWidth
   signal clicked()
   signal rightClicked()
   implicitHeight: Math.round((icon ? size : 20) + pad * 2)

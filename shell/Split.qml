@@ -10,6 +10,8 @@ Item {
   property real most: 220
   property var items: []
   property bool open: false
+  property bool own: true          // draws its menu itself; off when something else shows one while `open`
+  property string family: Theme.font
   signal clicked()
   readonly property color fill: !enabled ? Theme.tint(Theme.fg, 0.1) : tonal ? Theme.secondC : Theme.accent
   readonly property color ink: !enabled ? Theme.tint(Theme.fg, 0.38) : tonal ? Theme.secondInk : Theme.ink
@@ -22,8 +24,8 @@ Item {
     Row {
       id: row
       anchors.centerIn: parent; spacing: 8
-      Icon { name: root.icon; on: true; size: 20; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
-      Say { text: root.text; width: Math.min(implicitWidth, root.most - 52); color: root.ink; anchors.verticalCenter: parent.verticalCenter }
+      Icon { visible: root.icon; name: root.icon; on: true; size: 20; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
+      Say { text: root.text; family: root.family; width: Math.min(implicitWidth, root.most - (root.icon ? 52 : 24)); color: root.ink; anchors.verticalCenter: parent.verticalCenter }
     }
     Ripple { area: lm; ink: root.ink }
     MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
@@ -39,7 +41,7 @@ Item {
   Rectangle {
     anchors.right: parent.right; y: root.up ? -height - 8 : 44
     width: Math.max(180, list.implicitWidth + 8); height: list.implicitHeight + 8; radius: 16
-    color: Theme.mix(Theme.bg, Theme.ctl, 0.6); visible: opacity > 0; opacity: root.open ? 1 : 0; scale: root.open ? 1 : 0.85; transformOrigin: root.up ? Item.BottomRight : Item.TopRight
+    color: Theme.mix(Theme.bg, Theme.ctl, 0.6); visible: opacity > 0; opacity: root.open && root.own ? 1 : 0; scale: root.open ? 1 : 0.85; transformOrigin: root.up ? Item.BottomRight : Item.TopRight
     Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
     Behavior on scale { Move { base: 300 } }
     Column {
