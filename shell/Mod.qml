@@ -429,13 +429,14 @@ Item {
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
       }
-      Txt { visible: Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink; Spot { bar: root.bar; to: "layout" } }
-      Icon { name: root.framed && Net.icon === "lan" ? "cable" : Net.icon; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "net" } }
-      Icon { visible: (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "blue" } }
-      Icon { name: Sys.volumeIcon; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "sound" } }
-      Txt { visible: st.bat?.isLaptopBattery ?? false; text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; weight: Font.Bold; color: st.ink; Spot { bar: root.bar; to: "battery" } }
+      Loader { active: root.framed; visible: active; sourceComponent: FrameStatus { bar: root.bar; size: root.ic - 2; ink: st.ink } }
+      Txt { visible: !root.framed && Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink }
+      Icon { visible: !root.framed; name: Net.icon; size: root.ic - 2; color: st.ink }
+      Icon { visible: !root.framed && (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink }
+      Icon { visible: !root.framed; name: Sys.volumeIcon; size: root.ic - 2; color: st.ink }
+      Txt { visible: !root.framed && (st.bat?.isLaptopBattery ?? false); text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; weight: Font.Bold; color: st.ink }
       Icon {
-        name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; size: root.ic - 2; color: st.ink; on: Notifs.count > 0
+        visible: !root.framed; name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; size: root.ic - 2; color: st.ink; on: Notifs.count > 0
         Rectangle { visible: Notifs.count > 0 && !Cfg.o.notif.dnd; width: 7; height: 7; radius: 4; color: st.active ? Theme.ink : Theme.accent; anchors { right: parent.right; top: parent.top } }
       }
     }

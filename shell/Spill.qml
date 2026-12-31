@@ -104,7 +104,8 @@ Item {
     if (bar.dist(edge, px, py) > (edge === bar.edge ? 3 : bar.rim)) return false
     const p = sideways ? py : px, a = bar.inset(sideways ? "top" : "left"), room = sideways ? roomH : roomW, len = Math.min(room, reach)
     const from = align === "end" ? a + room - len : align === "mid" ? a + (room - len) / 2 : a
-    return p >= from && p <= from + len
+    // On the bar's own edge the widgets come first, so the corner of the screen counts too.
+    return p >= from && (p <= from + len || (align === "end" && edge === bar.edge))
   }
   function holds(px, py) {
     const g = bar.c.radius

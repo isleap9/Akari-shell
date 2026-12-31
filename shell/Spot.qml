@@ -1,8 +1,13 @@
 import QtQuick
-// Shows a small panel while the pointer is on the icon it sits in, on the frame bar.
-HoverHandler {
+// Marks the item it sits in as something the frame bar has a small panel for. The bar itself looks which one the pointer is
+// at (`spotAt`), over its full thickness, so moving between two of them can't close anything.
+Item {
+  id: root
   required property var bar
   property string to
-  margin: 5
-  onHoveredChanged: hovered ? bar.point(to, parent) : bar.unpoint()
+  property real reach: 4                 // how far beyond the item it counts
+  readonly property Item host: parent
+  visible: false
+  Component.onCompleted: bar.spots.push(root)
+  Component.onDestruction: { const i = bar.spots.indexOf(root); if (i >= 0) bar.spots.splice(i, 1) }
 }

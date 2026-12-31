@@ -161,6 +161,15 @@ var PAGES = [
       sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent"),
       sw("tray.compact", "Compact", false, "Show one arrow until you point at the tray"),
       sw("tray.popouts", "Menus on hover", true, "Show an icon's menu when you point at it") ] },
+    { n: "Status icons", rows: [
+      sw("status.locks", "Caps lock and num lock", true, "Only while one of them is on"),
+      sw("status.sound", "Volume", false),
+      sw("status.mic", "Microphone", false),
+      sw("status.layout", "Keyboard layout", false),
+      sw("status.net", "Network", true),
+      sw("status.blue", "Bluetooth", true, "And the devices that are connected"),
+      sw("status.power", "Battery", true, "Shows the power mode on a PC without one"),
+      sw("status.bell", "Notifications", false) ] },
     { n: "Live island", rows: [
       sw("island.media", "Show the song", true),
       rg("island.wide", "Longest song title", 200, 60, 500, " px", "", { when: "island.media" }),

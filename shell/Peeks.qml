@@ -13,7 +13,7 @@ Item {
   id: root
   required property var bar
   required property string kind
-  readonly property var kinds: ({ net, blue, sound, battery, layout, window, levels, notices, tools })
+  readonly property var kinds: ({ net, blue, sound, locks, battery, layout, window, levels, notices, tools })
   // Beside the frame's thin edges the content sits closer to the edge.
   readonly property bool rimmed: kind === "levels" || kind === "notices" || kind === "tools"
   readonly property int lead: kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
@@ -83,6 +83,10 @@ Item {
     }
   }
   Component {
+    id: locks
+    ColumnLayout { spacing: 8; Say { text: "Caps lock " + (Locks.caps ? "enabled" : "disabled") } Say { text: "Num lock " + (Locks.num ? "enabled" : "disabled") } }
+  }
+  Component {
     id: battery
     ColumnLayout {
       id: bt
@@ -90,8 +94,8 @@ Item {
       readonly property int mins: Math.round((UPower.onBattery ? d?.timeToEmpty : d?.timeToFull) / 60) || 0
       readonly property var kinds: [[PowerProfile.PowerSaver, "energy_savings_leaf"], [PowerProfile.Balanced, "balance"], [PowerProfile.Performance, "rocket_launch"]]
       spacing: 12; width: 250
-      Say { text: "Remaining: " + Math.round((bt.d?.percentage ?? 0) * 100) + "%" }
-      Say { Layout.fillWidth: true; wrapMode: Text.Wrap; text: bt.mins ? (UPower.onBattery ? "Time remaining: " : "Time until charged: ") + Math.floor(bt.mins / 60) + "h " + bt.mins % 60 + "m" : UPower.onBattery ? "On battery" : "Plugged in" }
+      Say { text: bt.d?.isLaptopBattery ? "Remaining: " + Math.round(bt.d.percentage * 100) + "%" : "No battery detected" }
+      Say { Layout.fillWidth: true; wrapMode: Text.Wrap; text: !bt.d?.isLaptopBattery ? "Power profile: " + (PowerProfiles.profile === PowerProfile.PowerSaver ? "Power saver" : PowerProfiles.profile === PowerProfile.Performance ? "Performance" : "Balanced") : bt.mins ? (UPower.onBattery ? "Time remaining: " : "Time until charged: ") + Math.floor(bt.mins / 60) + "h " + bt.mins % 60 + "m" : UPower.onBattery ? "On battery" : "Plugged in" }
       Rectangle {
         Layout.alignment: Qt.AlignHCenter; implicitWidth: 160; implicitHeight: 40; radius: 20; color: Theme.card
         Rectangle { x: 4 + 60 * Math.max(0, bt.kinds.findIndex((k) => k[0] === PowerProfiles.profile)); y: 4; width: 32; height: 32; radius: 16; color: Theme.accent; Behavior on x { Move { base: 440 } } }

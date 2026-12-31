@@ -14,7 +14,7 @@ Item {
   property string name
   property real rise: 0
   property bool live: bar.panel !== ""
-  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, notice, shelf, mirror, ai, net, blue, sound, battery, layout, window, levels, notices, tools })
+  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, notice, shelf, mirror, ai, net, blue, sound, locks, battery, layout, window, levels, notices, tools })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -68,6 +68,7 @@ Item {
   Component { id: net; Peeks { bar: root.bar; kind: "net" } }
   Component { id: blue; Peeks { bar: root.bar; kind: "blue" } }
   Component { id: sound; Peeks { bar: root.bar; kind: "sound" } }
+  Component { id: locks; Peeks { bar: root.bar; kind: "locks" } }
   Component { id: battery; Peeks { bar: root.bar; kind: "battery" } }
   Component { id: layout; Peeks { bar: root.bar; kind: "layout" } }
   Component { id: window; Peeks { bar: root.bar; kind: "window" } }

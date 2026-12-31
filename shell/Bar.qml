@@ -122,14 +122,41 @@ PanelWindow {
   onNearBarChanged: if (!nearBar) peek.restart()
   readonly property bool lively: framed && c.hover
   readonly property bool trayHover: Cfg.o.tray.popouts && (!framed || c.hover)
-  function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } }
+  function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } else if (loose) popout.at = vertical ? item.mapToItem(stage, 0, item.height / 2).y : item.mapToItem(stage, item.width / 2, 0).x }
   function pointTray(i, item) { if (!trayHover || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
   function trayHold(on) {
     if (panel !== "tray") return
     if (on) { pointed = true; drift.stop() }
     else { pointed = false; if (airy) drift.restart() }
   }
-  function unpoint() { pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
+  // Bar icons with a small panel, and the one the pointer is at. It counts over the bar's full thickness, and stays the one
+  // until the pointer reaches the next or is clearly past it.
+  property var spots: []
+  property var spot: null
+  function spotAt(x, y) {
+    const p = vertical ? y : x
+    let best = null, room = 15
+    for (const s of spots) {
+      const h = s.host
+      if (!h?.visible) continue
+      const at = h.mapToItem(stage, 0, 0), a = vertical ? at.y : at.x, d = Math.max(a - p, p - a - (vertical ? h.height : h.width), 0)
+      if (d < room && (d <= s.reach || s === spot)) { best = s; room = d }
+    }
+    return best
+  }
+  function look(s) {
+    if (s) { spot = s; point(s.to, s.host); return }
+    if (!spot) return
+    const was = spot.to
+    spot = null
+    if (panel === was) unpoint()
+  }
+  // Whether a widget is under this point of the bar. The frame's drawers on the same edge open next to the widgets only.
+  function widget(x, y) {
+    const p = vertical ? y : x
+    return [row0, row1, row2].some((r) => r.any && p >= (vertical ? r.y : r.x) - 4 && p <= (vertical ? r.y + r.height : r.x + r.width) + 4)
+  }
+  function unpoint() { if (spot) return; pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
   Timer { id: drift; interval: 300; onTriggered: if (win.airy && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
   function track() {
     if (!ringed) return
@@ -142,9 +169,10 @@ PanelWindow {
       if (on && (panel === "calendar" || panel === "tools") && spill(panel).holds(x, y)) airy = true
       return
     }
-    if (!on) { if (airy) close(); return }
-    const at = dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
+    if (!on) { spot = null; pointed = false; if (airy) close(); return }
+    const at = nearBar && widget(x, y) ? "" : dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
     if (at) { if (panel !== at) open(at, null, true); return }
+    look(nearBar ? spotAt(x, y) : null)
     if (!airy) return
     if (!loose) { if (!spill(panel).holds(x, y)) close(); return }
     if (!nearBar && popout.holds(x, y)) drift.stop()
