@@ -153,7 +153,7 @@ Inside a session, type `/akari-theme` in Claude Code or `@akari-theme` in OpenCo
 
 ![The login screen](screenshots/login.png)
 
-The installer makes SDDM the login manager, with a theme that looks like the lock screen and follows your colours, wallpaper and picture. Change it in Settings > Login screen, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours, the wallpaper and your picture (`~/.face`) to `/var/lib/akari`.
+The installer makes SDDM the login manager, with a theme that looks like the lock screen and follows your colours, wallpaper and picture. With more than one screen it is on the largest. Change it in Settings > Login screen, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours, the wallpaper and your picture (`~/.face`) to `/var/lib/akari`.
 
 To go back to another one, for example greetd: `sudo systemctl enable --force greetd`.
 

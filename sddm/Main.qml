@@ -29,13 +29,21 @@ Rectangle {
   // there, and SDDM itself asks before the window is up, so typing went nowhere until a click. So ask until we have it.
   // On mirrored screens the windows lie on top of each other, so this one also goes to the front for the first moments.
   readonly property bool awake: Window.active
+  // The login goes on the largest screen, and on the main one if they are equal: Qt puts that one first in its list.
+  // Not by name, because the same screen can be DP-3 today and DP-4 tomorrow.
+  readonly property bool mine: {
+    const all = Array.from(Qt.application.screens), area = (o) => o.width * o.height * o.devicePixelRatio * o.devicePixelRatio
+    const big = all.reduce((a, b) => a && area(a) >= area(b) ? a : b, null)
+    return big && Screen.name ? Screen.name === big.name : primaryScreen
+  }
+  onMineChanged: if (mine) { asked = 0; toField() }
   property int asked: 0
-  Timer { interval: 100; repeat: true; triggeredOnStart: true; running: primaryScreen && root.asked < (root.awake ? 20 : 100); onTriggered: { root.asked++; root.Window.window?.raise(); if (!root.awake) root.Window.window?.requestActivate() } }
+  Timer { interval: 100; repeat: true; triggeredOnStart: true; running: root.mine && root.asked < (root.awake ? 20 : 100); onTriggered: { root.asked++; root.Window.window?.raise(); if (!root.awake) root.Window.window?.requestActivate() } }
   onAwakeChanged: if (awake) { asked = 0; toField() }
   function toField() { (typed && !name.text ? name : pass).forceActiveFocus() }
   // Letters typed while a button has the focus still go to the password.
   Keys.onPressed: (e) => {
-    if (!primaryScreen || busy || !e.text || e.text < " " || e.text === "\x7f" || e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) return
+    if (!root.mine || busy || !e.text || e.text < " " || e.text === "\x7f" || e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) return
     toField(); (name.activeFocus ? name : pass).insert((name.activeFocus ? name : pass).length, e.text); e.accepted = true
   }
 
@@ -141,7 +149,7 @@ Rectangle {
     id: stage
     readonly property real fit: Math.min(1, root.height / 760)      // smaller on a small screen
     width: root.width / fit; height: root.height / fit; scale: fit; transformOrigin: Item.TopLeft
-    visible: primaryScreen
+    visible: root.mine
     NumberAnimation on opacity { from: 0; to: 1; duration: 500; easing.type: Easing.OutCubic }
     NumberAnimation { id: leave; target: stage; property: "opacity"; to: 0; duration: 220 }
     TapHandler { onTapped: root.toField() }
@@ -255,5 +263,5 @@ Rectangle {
       Knob { visible: sddm.canPowerOff; danger: true; icon: "power_settings_new"; Accessible.name: "Shut down"; onClicked: sddm.powerOff() }
     }
   }
-  Component.onCompleted: if (primaryScreen) toField()
+  Component.onCompleted: if (root.mine) toField()
 }
