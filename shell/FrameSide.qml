@@ -9,7 +9,7 @@ Item {
   property bool extras: false      // calendar, to-do, timer and notes
   implicitWidth: 430; implicitHeight: 900
   ColumnLayout {
-    anchors { fill: parent; leftMargin: 16; topMargin: 6; rightMargin: 6; bottomMargin: 6 } spacing: 16
+    anchors { fill: parent; leftMargin: root.bar.flipped ? 6 : 16; topMargin: 6; rightMargin: root.bar.flipped ? 16 : 6; bottomMargin: 6 } spacing: 16
     Rectangle {
       Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 80; radius: 16; color: Theme.opacity < 1 ? Theme.tint(Theme.low, 0.45) : Theme.low
       RowLayout {

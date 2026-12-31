@@ -8,7 +8,7 @@ import Quickshell.Hyprland
 //   corners), full, floating, split and island. All of them are the same three segments, so switching shape or edge just
 //   animates where the segments sit.
 // The frame has drawers (Spill.qml) of its own on every edge, drawn as one surface by Liquid.qml: the dashboard at the top, search at the bottom, power, levels
-// and the sidebar on the right, notifications and tools in the corners. Pointing at an edge or a bar icon opens some of
+// and the sidebar on the right (or the left when the bar is on the right), notifications and tools in the corners. Pointing at an edge or a bar icon opens some of
 // them for as long as the pointer stays (`airy`).
 // Everything else on the frame shares one popout, which glides along the bar and changes shape.
 // On the other bars panels open in one of three ways: `merges` (the piece you pressed grows into the panel), `flush` (the panel pours out
@@ -20,6 +20,9 @@ PanelWindow {
   readonly property string edge: c.edge
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property bool far: edge === "bottom" || edge === "right"
+  // With the bar on the right, the side drawers and corner ones move to the left so they stay off the bar's side.
+  readonly property bool flipped: edge === "right"
+  readonly property string drawerEdge: flipped ? "left" : "right"
   readonly property int t: c.size
   readonly property bool flat: style === "full" || style === "hug" || style === "frame"
   readonly property int rim: style === "frame" ? c.rim : 0      // the frame's thickness on the other three edges
@@ -277,7 +280,7 @@ PanelWindow {
     property point from
     property string side
     anchors.fill: parent; enabled: win.ringed
-    onPressed: (e) => { from = Qt.point(e.x, e.y); side = win.dist(win.edge, e.x, e.y) <= win.thick ? "bar" : ["right", "top", "bottom"].find((s) => win.dist(s, e.x, e.y) <= win.rim) ?? "" }
+    onPressed: (e) => { from = Qt.point(e.x, e.y); side = win.dist(win.edge, e.x, e.y) <= win.thick ? "bar" : [win.framed ? win.drawerEdge : "right", "top", "bottom"].find((s) => win.dist(s, e.x, e.y) <= win.rim) ?? "" }
     onPositionChanged: (e) => {
       const dx = e.x - from.x, dy = e.y - from.y, put = (n) => { if (win.panel !== n) win.open(n, null) }
       if (side === "bar") {
@@ -287,10 +290,10 @@ PanelWindow {
       if (!win.framed) return
       if (side === "top" && dy > 50) put("calendar")
       if (side === "bottom" && dy < -50) put("launcher")
-      if (side === "right") {
-        const mid = power.touches(from.x, from.y)
-        if (dx < (mid ? -200 : -40)) put("controls")
-        else if (mid && dx < -30) { if (win.panel !== "controls") put("session") }
+      if (side === win.drawerEdge) {
+        const mid = power.touches(from.x, from.y), inward = side === "left" ? dx : -dx
+        if (inward > (mid ? 200 : 40)) put("controls")
+        else if (mid && inward > 30) { if (win.panel !== "controls") put("session") }
       }
     }
     onReleased: win.track()
@@ -390,11 +393,11 @@ PanelWindow {
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
     Spill { id: dashboard; bar: win; part: "calendar"; edge: "top"; reach: 880; open: win.framed && win.panel === "calendar" }
     Spill { id: finder; bar: win; part: "launcher"; edge: "bottom"; open: win.framed && win.panel === "launcher" }
-    Spill { id: power; bar: win; part: "session"; edge: "right"; push: sidebar.depth; reach: 560; open: win.framed && win.panel === "session" }
-    Spill { id: levels; bar: win; part: "levels"; edge: "right"; push: sidebar.depth + power.depth; open: win.framed && !win.covered && (win.showLevels || win.nearLevels) }
-    Spill { id: sidebar; bar: win; part: "controls"; edge: "right"; align: "fill"; open: win.framed && win.panel === "controls" && win.c.controls === "sidebar" }
-    Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: "end"; reach: 432; open: win.framed && win.panel === "tools" }
-    Spill { id: notices; bar: win; part: "notices"; push: popout.edge === edge && popout.x < x + width && popout.x + popout.width > x ? popout.depth : 0; edge: Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: Cfg.o.notif.pos.endsWith("left") ? "start" : "end"; open: win.framed && win.host && Notifs.popups.length > 0 }
+    Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; push: sidebar.depth; reach: 560; open: win.framed && win.panel === "session" }
+    Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: sidebar.depth + power.depth; open: win.framed && !win.covered && (win.showLevels || win.nearLevels) }
+    Spill { id: sidebar; bar: win; part: "controls"; edge: win.drawerEdge; align: "fill"; open: win.framed && win.panel === "controls" && win.c.controls === "sidebar" }
+    Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: win.flipped ? "start" : "end"; reach: 432; open: win.framed && win.panel === "tools" }
+    Spill { id: notices; bar: win; part: "notices"; push: popout.edge === edge && popout.x < x + width && popout.x + popout.width > x ? popout.depth : 0; edge: Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: (Cfg.o.notif.pos.endsWith("left") !== win.flipped) ? "start" : "end"; open: win.framed && win.host && Notifs.popups.length > 0 }
 
     // The panel.
     Rectangle {

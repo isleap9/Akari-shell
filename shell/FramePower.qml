@@ -6,11 +6,12 @@ Item {
   readonly property var items: [
     ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff")],
     [], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")], ["cached", "Restart", () => Sys.sh("systemctl reboot")]]
-  implicitWidth: 16 + 80 + 6; implicitHeight: items.length * 96 - 16 + 32
+  readonly property int side: bar.flipped ? 6 : 16
+  implicitWidth: side + 80 + (bar.flipped ? 16 : 6); implicitHeight: items.length * 96 - 16 + 32
   Column {
     id: list
     property int cur: 0
-    x: 16; y: 16; spacing: 16; focus: true
+    x: root.side; y: 16; spacing: 16; focus: true
     Component.onCompleted: forceActiveFocus()
     function go(i) { root.bar.close(); root.items[i][2]() }
     function step(d) { let i = cur + d; if (root.items[i] && !root.items[i].length) i += d; if (root.items[i]) cur = i }

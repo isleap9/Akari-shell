@@ -17,8 +17,9 @@ Item {
   // Beside the frame's thin edges the content sits closer to the edge.
   readonly property bool rimmed: kind === "levels" || kind === "notices" || kind === "tools"
   readonly property int lead: kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
+  readonly property bool onLeft: kind === "notices" ? (Cfg.o.notif.pos.endsWith("left") !== bar.flipped) : rimmed && bar.flipped
   implicitWidth: ld.implicitWidth + (rimmed ? 22 : 32); implicitHeight: ld.implicitHeight + (rimmed && kind !== "levels" ? 22 : 32)
-  Loader { id: ld; x: root.kind === "notices" && Cfg.o.notif.pos.endsWith("left") ? 6 : 16; y: root.lead; sourceComponent: root.kinds[root.kind] ?? null }
+  Loader { id: ld; x: root.onLeft ? 6 : 16; y: root.lead; sourceComponent: root.kinds[root.kind] ?? null }
   function page(id) { bar.close(); Sys.sh("qs -c akari ipc call shell page " + id) }
 
   component Head: Say { Layout.fillWidth: true; pt: 14; weight: Font.Medium }
