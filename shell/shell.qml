@@ -45,12 +45,16 @@ ShellRoot {
   IpcHandler {
     target: "shell"
     function panel(name: string): void { root.bar()?.toggle(name, null) }
+    function close(): void { root.bar()?.close() }
     function tray(id: string): void { const i = SystemTray.items.values.find((x) => x.id.toLowerCase() === id.toLowerCase()); if (i) root.bar()?.trayMenu(i, null) }
     function dash(tab: string): void { root.bar()?.dash(tab, null) }
-    function record(what: string): void { Recorder.toggle(what === "area", Hyprland.focusedMonitor?.name) }
+    function record(what: string): void { if (what === "stop") Recorder.stop(); else Recorder.toggle(what === "area", Hyprland.focusedMonitor?.name) }
     function grab(what: string): void { Sys.grab(what) }
     function brightness(step: string): void { Bright.step(Number(step) / 100, Hyprland.focusedMonitor?.name) }
     function looks(name: string): void { Presets.use(name) }
+    function saveLook(name: string): void { Presets.save(name) }
+    function dropLook(name: string): void { Presets.drop(name) }
+    function preset(id: string): void { if (id === "before" ? Object.keys(Cfg.o.saved).length > 0 : !!Schema.PRESETS[id]) Cfg.preset(id) }
     function arrange(): void { Desk.edit = !Desk.edit }
     function launch(mode: string): void { root.bar()?.launch(mode) }
     function settings(): void { prefs.toggle() }
@@ -60,6 +64,7 @@ ShellRoot {
     function nextBarStyle(): void { const s = Schema.BAR_STYLES.map((x) => x[0]); Cfg.set("bar.style", s[(s.indexOf(Cfg.o.bar.style) + 1) % s.length]) }
     function set(key: string, value: string): void { let v = value; try { v = JSON.parse(value) } catch (e) {} if (typeof v === typeof Cfg.get(key)) Cfg.set(key, v) }
     function get(key: string): string { return JSON.stringify(Cfg.get(key)) }
+    function dump(): string { return JSON.stringify(Cfg.o) }
   }
   Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Updates.count; Weather.now; Presets.names; Eq.bands; Walls.make() }
 }
