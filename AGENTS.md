@@ -15,7 +15,18 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 
 ## Layout
 
-- `shell/shell.qml`: entry point and IPC. `shell/` is flat, so every file sees every type.
+- `shell/shell.qml`: entry point and IPC, the only file at the top. Everything else is in a folder:
+  - `core/`: settings (`Cfg`, `Schema.js`, `Places.js`), colours (`Theme`, `Themes`, `Scheme.js`), `Sys`, saved looks and bars, colours for other apps
+  - `services/`: singletons with data and no looks (weather, media, notifications, wallpapers, recorder, ...)
+  - `ui/`: the shared pieces (`Btn`, `Say`, `Icon`, `Move`, `Pad`, ...)
+  - `bar/`: the bar in both shapes, its widgets (`Mod`), the island and the dock
+  - `panels/`: what the bar opens. `launcher/`, `notifications/`, `ai/` (the chat), `game/` (the game bar)
+  - `desktop/`: the wallpaper itself and the widgets on it. `wallpaper/`: the picker. `lock/`: lock screen and password prompts
+  - `settings/`: the settings window. `settings/pieces/`: its rows and controls. `settings/pages/`: the custom blocks of its pages
+  - `shaders/`
+- A file sees the types in its own folder. For another folder it needs `import qs.core`, `import qs.settings.pieces` and so on, after the Qt and Quickshell imports. JavaScript goes by path: `import "../core/Schema.js" as Schema`. "X is not a type" nearly always means a missing import.
+- Quickshell only prepares folders that some file imports. `shell.qml` imports `qs.lock` for that reason, although it loads `Lock.qml` by name.
+- File names below are without their folder.
 - `Schema.js`: every setting, its default and its label, plus themes, widgets and shortcut actions. Start here.
 - `Cfg.qml`: the settings store. Read `Cfg.o.bar.size`, write `Cfg.set("bar.size", 52)`.
 - `Theme.qml`: colours, type, motion. `Scheme.js`: makes the Material colours. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua` and the files it loads from `akari/`, one for each `file(...)` in `lua()`.
@@ -54,7 +65,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - The dashboard panel was called `calendar` until December 2026. `Cfg.load()` renames it in saved shortcuts, and `panel calendar` still opens it.
 
 ## Themes, generated bars and skills
-- `AppColours.qml` makes the colours for VS Code and Spotify, and `paint.sh` hands them over. VS Code gets a small extension, installed once (`~/.local/state/akari/apps/code` remembers it, so one the user removed stays out). `_watch` in its package.json makes VS Code read the theme again when the file changes. The theme is only selected when the user has none. Spotify goes through Spicetify, always with `-n`, so music never stops, and `theme.js` reads the colours again every 10 seconds. What Spicetify had before is kept in `apps/spotify` there.
+- `AppColours.qml` makes the colours for VS Code and Spotify, and `core/paint.sh` hands them over. VS Code gets a small extension, installed once (`~/.local/state/akari/apps/code` remembers it, so one the user removed stays out). `_watch` in its package.json makes VS Code read the theme again when the file changes. The theme is only selected when the user has none. Spotify goes through Spicetify, always with `-n`, so music never stops, and `theme.js` reads the colours again every 10 seconds. What Spicetify had before is kept in `apps/spotify` there.
 - `Themes.all` holds the built-in themes and the user's own from `~/.config/akari/themes`. Read themes from there, never from `Schema.THEMES`.
 - `Bars.all` holds only bars made by the akari-bar skill, from `~/.config/akari/bars`. They have their own page in Settings > Bar and don't mix with `Schema.PRESETS`. `Bars.problems()` checks them against `Schema.js`, so a new bar setting works by itself.
 - `Cfg.dress()` puts a layout on. What a layout changes beyond the usual settings is kept in `extra` and put back by the next layout.

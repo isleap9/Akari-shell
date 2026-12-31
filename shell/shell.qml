@@ -4,7 +4,15 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
-import "Schema.js" as Schema
+import qs.bar
+import qs.core
+import qs.desktop
+import qs.game
+import qs.lock
+import qs.notifications
+import qs.services
+import qs.settings
+import "core/Schema.js" as Schema
 
 ShellRoot {
   id: root
@@ -40,8 +48,8 @@ ShellRoot {
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
   GameBar { id: gameBar }
-  Loader { source: "Lock.qml" }        // stays empty if this Quickshell can't check passwords
-  Loader { source: "Polkit.qml" }      // stays empty if this Quickshell has no polkit agent
+  Loader { source: "lock/Lock.qml" }        // stays empty if this Quickshell can't check passwords
+  Loader { source: "lock/Polkit.qml" }      // stays empty if this Quickshell has no polkit agent
 
   // qs -c akari ipc call shell <name> [argument]
   IpcHandler {

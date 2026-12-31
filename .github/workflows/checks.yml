@@ -23,5 +23,5 @@ jobs:
         run: |
           lint=qmllint
           if [ -x /usr/lib/qt6/bin/qmllint ]; then lint=/usr/lib/qt6/bin/qmllint; fi
-          "$lint" --max-warnings -1 -I shell shell/*.qml
+          "$lint" --max-warnings -1 -I shell $(find shell -name '*.qml')
           "$lint" --max-warnings -1 -I sddm sddm/*.qml
