@@ -215,7 +215,8 @@ hl.animation({ leaf = "fade", enabled = true, speed = ${S(3)}, bezier = "akari" 
 hl.animation({ leaf = "border", enabled = true, speed = ${S(5)}, bezier = "akari" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = ${S(5)}, bezier = "akari", style = ${J(w.spaces)} })
 hl.layer_rule({ name = "akari", match = { namespace = "akari.*" }, no_anim = true, blur = ${o.look.blur && o.look.opacity < 100 && !g}, ignore_alpha = 0.3 })
-hl.window_rule({ name = "akari-picture", match = { title = "^Choose your picture$" }, float = true, center = true, size = "900 600" })`)
+hl.window_rule({ name = "akari-picture", match = { title = "^Choose your picture$" }, float = true, center = true, size = "900 600" })
+hl.window_rule({ name = "akari-settings", match = { class = "^org.quickshell$", title = "^Settings$" }, float = true, center = true })`)
     for (const b of o.keys) { const a = action(b.a, b.c); if (b.k && a) add("hl.bind(" + J(b.k) + ", " + a + ")") }
     const step = o.sound.step
     add(`hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l ${o.sound.boost ? 1.5 : 1} @DEFAULT_AUDIO_SINK@ ${step}%+"), { locked = true, repeating = true })

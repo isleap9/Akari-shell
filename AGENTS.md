@@ -21,13 +21,13 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `Theme.qml`: colours, type, motion. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua`.
 - `Bar.qml`: the bar's shapes and the panel that grows from it. `Mod.qml`: bar widgets. `PanelContent.qml`: panels.
 - `Launcher.qml` and `Spaces.qml`: search and the workspace overview. `Sidebar.qml`: quick settings. `DeskClock.qml`: the wallpaper clock.
-- `Prefs.qml`: the settings window. `Heroes.qml`: custom blocks on settings pages.
+- `Prefs.qml`: the settings window. `Places.js`: which page shows which setting, and where the old page ids went. `Set*.qml`: its pieces, with the custom blocks listed in `SetParts.qml`.
 - `sddm/`: the login screen theme, copied to `/usr/share/sddm/themes/akari`. `Sys.writeLogin()` feeds it through `/var/lib/akari`.
 - `hypr/hyprland.lua`: copied once to `~/.config/hypr` by `install.sh`.
 
 ## Conventions
 
-- The look is Material 3 Expressive. Use the shared pieces: `Btn`, `Toggle`, `Slide`, `Seg`, `Pick`, `Field`, `Wave`, `MShape`, `Ripple`, and `Move` for motion.
+- The look is Material 3 Expressive. Use the shared pieces: `Btn`, `Slide`, `Seg`, `Field`, `Wave`, `MShape`, `Ripple`, and `Move` for motion.
 - Surfaces go `bg`, `low`, `card`, `high`, `ctl`. Coloured fills come in pairs from `Theme`: `primaryC` with `primaryInk`, `secondC` with `secondInk`, `thirdC` with `thirdInk`, `badC` with `badInk`, `accent` with `ink`.
 - Set text weight with `Txt { weight: ... }`, not `font.weight`.
 - Nothing may animate forever while every panel is closed. The bar window covers the screen, so it would redraw constantly, also during games.
@@ -42,6 +42,11 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `Weather`, `Lyrics`, `Cava`, `Perf`, `Bright`, `Recorder` and `Updates` are singletons without any looks, so a restyle never touches them.
 - `Perf.users`, `Cava.users` and `Lyrics.wants` switch the work on. Whatever shows them raises the count and lowers it again, so nothing runs while panels are closed.
 - The dashboard panel is still called `calendar`, because saved shortcuts use that name.
+
+## The settings window
+- It follows Caelestia's settings: sizes in points through `Say`, and only its own pieces (`SetRow`, `SetFlip`, `SetSlide`, `SetPick`, `SetLink`, ...). Don't use `Btn`, `Slide` or `Seg` in it.
+- A new row in `Schema.js` shows up by itself when `Places.js` takes its whole group. A new group, or a row in a group that is split by `keys`, needs a line there, or nobody will ever see it.
+- `shell page <id>` takes new ids, the old ones (`OLD` in `Places.js`) and setting keys such as `bar.size`.
 
 ## The bar and its panels
 - `Bar.qml` opens panels in one of three ways: `merges` (the pressed piece grows, `box.host` says which), `flush` (pours out of the edge, with `Join` corners) or floating. Check all three, on all four edges, after touching `box`.

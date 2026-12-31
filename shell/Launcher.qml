@@ -92,7 +92,7 @@ Item {
       for (const a of Schema.ACTIONS) if ((a.ipc || a.cmd) && a.a !== "launcher" && hit(a.n)) out.push({ name: a.n, sub: "Action", icon: "bolt", run: () => Sys.sh("sleep 0.4; " + (a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd)) })
       for (const p of Schema.PAGES) {
         if (hit(p.n)) out.push({ name: p.n, sub: "Settings", icon: p.icon, run: () => go(p.id) })
-        for (const g of p.groups) for (const r of g.rows) if (hit(r.n)) out.push({ name: r.n, sub: "Settings, " + p.n, icon: p.icon, run: () => go(p.id) })
+        for (const g of p.groups) for (const r of g.rows) if (hit(r.n)) out.push({ name: r.n, sub: "Settings, " + p.n, icon: p.icon, run: () => go(r.k) })
       }
     }
     if (t && !out.length) out.push({ name: "Search the web for " + q, icon: "travel_explore", run: () => Qt.openUrlExternally("https://duckduckgo.com/?q=" + encodeURIComponent(q)) })
