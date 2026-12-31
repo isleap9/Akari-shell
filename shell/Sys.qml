@@ -22,6 +22,20 @@ Singleton {
   function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
   function gset(key, value) { sh("gsettings set org.gnome.desktop.interface " + key + " " + q(value)) }
 
+  // ---- colours for other apps ----
+  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Cfg.home + "/.local/state") + "/akari"
+  Process { id: stateDirProc; running: true; command: ["mkdir", "-p", root.stateDir]; onExited: { colorsFile.path = root.stateDir + "/colors.json"; if (Cfg.ready) root.writePalette() } }
+  FileView { id: colorsFile; printErrors: false }
+  function writePalette() {
+    if (!colorsFile.path) return
+    const out = {}
+    for (const k in Theme.all) {
+      const key = k.replace(/[A-Z]/g, (m) => "_" + m.toLowerCase()).replace(/_colour(?=_|$)/g, "_color")
+      out[key] = Theme.all[k]
+    }
+    colorsFile.setText(JSON.stringify(out, null, 2) + "\n")
+  }
+
   // ---- screens ----
   property var monitors: []
   readonly property string mainScreen: {
@@ -144,8 +158,8 @@ Singleton {
     const c = (x) => "rgb(" + hex(x) + ")"
     lockFile.path = Cfg.dir + "/hyprlock.conf"
     lockFile.setText("background {\n  path = " + (Walls.still || "screenshot") + "\n  blur_passes = 3\n  blur_size = 6\n  brightness = 0.6\n}\n"
-      + "label {\n  text = $TIME\n  color = " + c(Theme.p[4]) + "\n  font_size = 110\n  font_family = " + o.fonts.ui + " Bold\n  position = 0, 160\n  halign = center\n  valign = center\n}\n"
-      + "input-field {\n  size = 320, 56\n  rounding = -1\n  outline_thickness = 2\n  outer_color = " + c(Theme.p[6]) + "\n  inner_color = " + c(Theme.p[0]) + "\n  font_color = " + c(Theme.p[4]) + "\n  placeholder_text = Password\n  position = 0, -40\n  halign = center\n  valign = center\n}\n")
+      + "label {\n  text = $TIME\n  color = " + c(Theme.all.onSurface) + "\n  font_size = 110\n  font_family = " + o.fonts.ui + " Bold\n  position = 0, 160\n  halign = center\n  valign = center\n}\n"
+      + "input-field {\n  size = 320, 56\n  rounding = -1\n  outline_thickness = 2\n  outer_color = " + c(Theme.primary) + "\n  inner_color = " + c(Theme.surface) + "\n  font_color = " + c(Theme.all.onSurface) + "\n  placeholder_text = Password\n  position = 0, -40\n  halign = center\n  valign = center\n}\n")
   }
 
   // ---- login screen (SDDM) ----
@@ -161,7 +175,7 @@ Singleton {
     if (pic) sh("install -m644 " + q(Walls.still) + " " + loginDir + "/wallpaper.new && mv " + loginDir + "/wallpaper.new " + loginDir + "/wallpaper")
     loginFile.path = loginDir + "/login.conf"
     loginFile.setText("[General]\n" + [["background", pic ? "file://" + loginDir + "/wallpaper" : ""], ["blur", l.blur], ["dim", l.dim], ["greeting", l.greeting], ["clock", o.bar.clock.replace(":ss", "")],
-      ["font", o.fonts.ui], ["radius", o.look.radius], ["bg", p[0]], ["card", p[1]], ["ctl", p[2]], ["fg", p[4]], ["dimText", p[5]], ["accent", p[6]], ["ink", Theme.preset && !Theme.dark ? "#ffffff" : p[0]], ["bad", p[8]]].map((x) => x[0] + "=" + s(x[1])).join("\n") + "\n")
+      ["font", o.fonts.ui], ["radius", o.look.radius], ["bg", p[0]], ["card", p[1]], ["ctl", p[2]], ["fg", p[4]], ["dimText", p[5]], ["accent", p[6]], ["ink", Theme.ink], ["bad", p[8]]].map((x) => x[0] + "=" + s(x[1])).join("\n") + "\n")
   }
 
   // ---- Hyprland ----
@@ -188,7 +202,7 @@ Singleton {
   general = {
     layout = ${J(w.layout)}, gaps_in = ${g ? 0 : w.gapIn}, gaps_out = ${g ? 0 : w.gapOut}, border_size = ${w.border},
     allow_tearing = ${o.displays.tearing || g},
-    col = { active_border = "rgb(${hex(Theme.p[6])})", inactive_border = "rgb(${hex(Theme.p[2])})" },
+    col = { active_border = "rgb(${hex(Theme.primary)})", inactive_border = "rgb(${hex(Theme.outlineVariant)})" },
   },
   decoration = {
     rounding = ${g ? 0 : w.radius}, rounding_power = ${w.power.toFixed(1)}, inactive_opacity = ${(g ? 1 : w.inactive / 100).toFixed(2)}, dim_inactive = ${w.dim && !g}, dim_strength = 0.2,
@@ -263,26 +277,64 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   FileView { id: btop; printErrors: false; onSaved: {
     root.sh(`command -v btop >/dev/null || exit 0; f=${root.q(Cfg.conf + "/btop/btop.conf")}; if [ ! -s "$f" ]; then echo 'color_theme = "akari"' > "$f"; else sed -i 's/^color_theme = "Default"/color_theme = "akari"/' "$f"; fi; pkill -USR2 -x btop`)
   } }
-  function writeMonitors(p, on, seed) {
-    const deep = Theme.lch(Theme.dark ? 0.55 : 0.68, 0.09, seed.h), peak = Theme.lch(Theme.dark ? 0.9 : 0.38, 0.07, seed.h)
+  function writeMonitors(c) {
+    const gradient = ["green", "teal", "sky", "sapphire", "blue", "lavender", "mauve", "maroon"]
     cava.path = Cfg.conf + "/cava/themes/akari"
-    cava.setText("[color]\nbackground = default\nforeground = '" + p[6] + "'\ngradient = 1\n" + [deep, p[6], peak].map((c, i) => "gradient_color_" + (i + 1) + " = '" + c + "'").join("\n") + "\n")
-    const t = { main_bg: p[0], main_fg: p[4], title: p[4], hi_fg: p[6], selected_bg: p[6], selected_fg: on, inactive_fg: p[3], graph_text: p[5], meter_bg: p[2], proc_misc: p[6], cpu_box: p[3], mem_box: p[3], net_box: p[3], proc_box: p[3], div_line: p[2] }
-    const ramp = (names, c) => names.forEach((n) => ["start", "mid", "end"].forEach((s, i) => t[n + "_" + s] = c[i]))
-    ramp(["temp", "cpu"], [p[6], p[7], p[8]])       // these two turn to the warning colours as they climb
-    ramp(["free", "cached", "available", "used", "download", "upload", "process"], [deep, p[6], peak])
+    cava.setText("[color]\nbackground = default\nforeground = '" + c.onSurface + "'\ngradient = 1\ngradient_count = 8\n"
+      + gradient.map((n, i) => "gradient_color_" + (i + 1) + " = '" + c[n] + "'").join("\n") + "\n")
+    const t = {
+      main_bg: c.surface, main_fg: c.onSurface, title: c.onSurface, hi_fg: c.primary,
+      selected_bg: c.surfaceContainer, selected_fg: c.primary, inactive_fg: c.outline,
+      graph_text: c.tertiary, meter_bg: c.outline, proc_misc: c.tertiary,
+      cpu_box: c.mauve, mem_box: c.green, net_box: c.maroon, proc_box: c.blue,
+      div_line: c.outlineVariant, box_border: c.outline, box_title: c.primary, box_hi: c.tertiary
+    }
+    const ramp = (names, cols) => names.forEach((n) => ["start", "mid", "end"].forEach((s, i) => t[n + "_" + s] = cols[i]))
+    ramp(["temp"], [c.green, c.yellow, c.red])
+    ramp(["cpu"], [c.teal, c.sapphire, c.lavender])
+    ramp(["free"], [c.mauve, c.lavender, c.blue])
+    ramp(["cached"], [c.sapphire, c.blue, c.lavender])
+    ramp(["available"], [c.peach, c.maroon, c.red])
+    ramp(["used"], [c.green, c.teal, c.sky])
+    ramp(["download"], [c.peach, c.maroon, c.red])
+    ramp(["upload"], [c.green, c.teal, c.sky])
+    ramp(["process"], [c.sapphire, c.lavender, c.mauve])
     btop.path = Cfg.conf + "/btop/themes/akari.theme"
     btop.setText(Object.keys(t).map((k) => "theme[" + k + "]=\"" + t[k] + "\"").join("\n") + "\n")
   }
-  function writeKde(p, on, good) {
-    const set = (name, bg, alt, fg, dim, accent) => "\n[Colors:" + name + "]\n" + [["BackgroundNormal", bg], ["BackgroundAlternate", alt], ["ForegroundNormal", fg], ["ForegroundInactive", dim],
-      ["ForegroundActive", accent], ["ForegroundLink", accent], ["ForegroundVisited", dim], ["ForegroundNegative", name === "Selection" ? fg : p[8]], ["ForegroundNeutral", name === "Selection" ? fg : p[7]], ["ForegroundPositive", name === "Selection" ? fg : good],
-      ["DecorationFocus", p[6]], ["DecorationHover", p[6]]].map((x) => x[0] + "=" + x[1]).join("\n") + "\n"
+  function writeKde(c) {
+    const rows = (list) => list.map((x) => x[0] + "=" + x[1]).join("\n") + "\n"
+    const section = (name, bg, alt, fg, dim, active, hover) => "\n[Colors:" + name + "]\n" + rows([
+      ["BackgroundNormal", bg], ["BackgroundAlternate", alt], ["ForegroundNormal", fg], ["ForegroundInactive", dim],
+      ["ForegroundActive", active], ["ForegroundLink", c.klink], ["ForegroundVisited", c.kvisited],
+      ["ForegroundNegative", c.knegative], ["ForegroundNeutral", c.kneutral], ["ForegroundPositive", c.kpositive],
+      ["DecorationFocus", c.primary], ["DecorationHover", hover]
+    ])
+    const selected = (name) => "\n[Colors:" + name + "]\n" + rows([
+      ["BackgroundNormal", c.primary], ["BackgroundAlternate", c.primary],
+      ["ForegroundNormal", c.onPrimary], ["ForegroundInactive", c.onPrimary], ["ForegroundActive", c.onPrimary],
+      ["ForegroundLink", c.klinkSelection], ["ForegroundVisited", c.kvisitedSelection],
+      ["ForegroundNegative", c.knegativeSelection], ["ForegroundNeutral", c.kneutralSelection], ["ForegroundPositive", c.kpositiveSelection],
+      ["DecorationFocus", c.primary], ["DecorationHover", c.secondary]
+    ])
+    const viewHover = Theme.dark ? c.inversePrimary : c.secondaryFixed
+    let text = "[General]\nName=Akari\nColorScheme=Akari\nshadeSortColumn=true\n\n[KDE]\ncontrast=4\n"
+    text += "\n[ColorEffects:Disabled]\nColor=" + c.surfaceContainer + "\nColorAmount=0.5\nColorEffect=3\nContrastAmount=0\nContrastEffect=0\nIntensityAmount=0\nIntensityEffect=0\n"
+    text += "\n[ColorEffects:Inactive]\nChangeSelectionColor=true\nColor=" + c.surfaceContainerLowest + "\nColorAmount=0.025\nColorEffect=0\nContrastAmount=0.1\nContrastEffect=0\nEnable=" + (Theme.dark ? "true" : "false") + "\nIntensityAmount=0\nIntensityEffect=0\n"
+    text += section("Button", c.surfaceContainerHigh, c.surfaceContainerHighest, c.onSurface, c.outline, c.onSurface, c.primary)
+    text += section("Complementary", c.surfaceContainer, c.surface, c.onSurfaceVariant, c.outline, c.inverseSurface, c.primary)
+    text += section("Header", c.surfaceContainer, c.surfaceContainer, c.onSurfaceVariant, c.outline, c.inverseSurface, c.primary)
+    text += section("Header][Inactive", c.surfaceContainer, c.surfaceContainer, c.onSurfaceVariant, c.outline, c.inverseSurface, c.primary)
+    text += section("Tooltip", c.surfaceContainer, c.surfaceContainerHighest, c.onSurface, c.outline, c.onSurface, c.primary)
+    text += section("View", Theme.dark ? c.surfaceDim : c.surfaceBright, c.surfaceContainer, c.onSurface, c.outline, c.inverseSurface, viewHover)
+    text += section("Window", c.surfaceContainer, c.surfaceContainerHighest, c.onSurfaceVariant, c.outline, c.klink, c.primary)
+    text += selected("Selection")
+    text += "\n[WM]\nactiveBackground=" + c.surfaceContainerHighest + "\nactiveBlend=" + (Theme.dark ? "252,252,252" : "227,229,231")
+      + "\nactiveForeground=" + c.onSurface + "\ninactiveBackground=" + c.secondaryContainer
+      + "\ninactiveBlend=" + (Theme.dark ? "161,169,177" : "239,240,241")
+      + "\ninactiveForeground=" + (Theme.dark ? c.onSecondaryContainer : c.onSurfaceVariant) + "\n"
     kde.path = (Quickshell.env("XDG_DATA_HOME") || Cfg.home + "/.local/share") + "/color-schemes/Akari.colors"
-    kde.setText("[General]\nName=Akari\nColorScheme=Akari\n\n[ColorEffects:Inactive]\nEnable=true\nChangeSelectionColor=true\n" // a muted selection where the text isn't recoloured
-      + ["Color", "Contrast", "Intensity"].map((e) => e + "Amount=0\n" + e + "Effect=0\n").join("")
-      + ["Window", "Header", "Complementary"].map((n) => set(n, p[0], p[1], p[4], p[5], p[6])).join("")
-      + set("View", p[1], p[0], p[4], p[5], p[6]) + set("Tooltip", p[1], p[0], p[4], p[5], p[6]) + set("Button", p[2], p[1], p[4], p[5], p[6]) + set("Selection", p[6], p[6], on, on, on))
+    kde.setText(text)
   }
   // GTK 3 ignores color-scheme. It needs its own switch, and adw-gtk3 (if installed) to use the shell's colours.
   // A GTK theme you picked yourself is left alone.
@@ -297,25 +349,55 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
       gsettings set org.gnome.desktop.interface gtk-theme "$t"`)
   }
   function writeApps() {
+    writePalette()
     gset("color-scheme", Theme.dark ? "prefer-dark" : "prefer-light")
     if (!o.theme.apps) return
     writeGtk3()
-    const p = Theme.p, on = String(Theme.preset ? Theme.ink : p[0])
+    const c = Theme.all
+    const gtkRows = [
+      ["accent_color", c.primary], ["accent_bg_color", c.primary], ["accent_fg_color", c.onPrimary],
+      ["window_bg_color", c.background], ["window_fg_color", c.onBackground],
+      ["view_bg_color", c.surfaceContainerLowest], ["view_fg_color", c.onSurface],
+      ["headerbar_bg_color", c.surfaceContainer], ["headerbar_fg_color", c.onSurface],
+      ["headerbar_backdrop_color", c.surface], ["headerbar_shade_color", c.surfaceContainerHighest],
+      ["popover_bg_color", c.surfaceContainer], ["popover_fg_color", c.onSurface],
+      ["card_bg_color", c.surfaceContainerLow], ["card_fg_color", c.onSurface],
+      ["dialog_bg_color", c.surfaceContainerHigh], ["dialog_fg_color", c.onSurface],
+      ["sidebar_bg_color", c.surfaceContainerLow], ["sidebar_fg_color", c.onSurface],
+      ["sidebar_backdrop_color", c.surfaceDim], ["sidebar_shade_color", c.surfaceContainerHighest],
+      ["destructive_color", c.error], ["destructive_bg_color", c.error], ["destructive_fg_color", c.onError],
+      ["success_color", c.success], ["success_bg_color", c.success], ["success_fg_color", c.onSuccess],
+      ["warning_color", c.warning], ["warning_bg_color", c.warning], ["warning_fg_color", c.onWarning],
+      ["error_color", c.error], ["error_bg_color", c.error], ["error_fg_color", c.onError],
+      ["theme_bg_color", c.background], ["theme_fg_color", c.onBackground],
+      ["theme_base_color", c.surfaceContainerLowest], ["theme_text_color", c.onSurface],
+      ["theme_selected_bg_color", c.primary], ["theme_selected_fg_color", c.onPrimary],
+      ["theme_unfocused_bg_color", c.surface], ["theme_unfocused_fg_color", c.onSurfaceVariant],
+      ["theme_unfocused_base_color", c.surfaceContainerLow], ["theme_unfocused_text_color", c.onSurface],
+      ["theme_unfocused_selected_bg_color", c.secondaryContainer], ["theme_unfocused_selected_fg_color", c.onSecondaryContainer],
+      ["insensitive_fg_color", c.outline], ["insensitive_bg_color", c.surfaceContainer],
+      ["borders", c.outlineVariant], ["unfocused_borders", c.outlineVariant]
+    ]
     gtk.path = Cfg.dir + "/gtk.css"
-    gtk.setText([["accent_color", p[6]], ["accent_bg_color", p[6]], ["accent_fg_color", on], ["window_bg_color", p[0]], ["window_fg_color", p[4]], ["view_bg_color", p[1]], ["view_fg_color", p[4]], ["headerbar_bg_color", p[0]], ["headerbar_fg_color", p[4]], ["sidebar_bg_color", p[0]], ["card_bg_color", p[1]], ["card_fg_color", p[4]], ["dialog_bg_color", p[1]], ["dialog_fg_color", p[4]], ["popover_bg_color", p[1]], ["popover_fg_color", p[4]], ["destructive_color", p[8]], ["warning_color", p[7]],
-      ["theme_bg_color", p[0]], ["theme_fg_color", p[4]], ["theme_base_color", p[1]], ["theme_text_color", p[4]], ["theme_selected_bg_color", p[6]], ["theme_selected_fg_color", on]].map((x) => "@define-color " + x[0] + " " + x[1] + ";").join("\n") + "\n")
-    const seed = Theme.toLch(Qt.color(p[6])), L = Theme.dark ? 0.78 : 0.5, hue = (h) => Theme.lch(L, 0.11, h)
-    const ansi = [p[2], p[8], hue(2.5), hue(1.6), hue(4.4), hue(5.6), hue(3.5), p[4]]
+    gtk.setText(gtkRows.map((x) => "@define-color " + x[0] + " " + x[1] + ";").join("\n") + "\n")
+    const ansi = Array.from({ length: 16 }, (_, i) => c["term" + i])
     kitty.path = Cfg.conf + "/kitty/akari.conf"
-    kitty.setText("background_opacity " + Theme.opacity.toFixed(2) + "\nbackground " + p[0] + "\nforeground " + p[4] + "\ncursor " + p[6] + "\nselection_background " + p[6] + "\nselection_foreground " + on + "\n" + ansi.map((c, i) => "color" + i + " " + c + "\ncolor" + (i + 8) + " " + (i === 0 ? p[3] : c)).join("\n") + "\nfont_family " + o.fonts.mono + "\n")
-    writeKde(p, on, hue(2.5))
-    writeMonitors(p, on, seed)
+    kitty.setText("background_opacity " + Theme.opacity.toFixed(2) + "\nbackground " + c.surface + "\nforeground " + c.onSurface
+      + "\ncursor " + c.primary + "\ncursor_text_color " + c.onPrimary
+      + "\nselection_background " + c.primaryContainer + "\nselection_foreground " + c.onPrimaryContainer
+      + "\nurl_color " + c.tertiary
+      + "\nactive_tab_background " + c.surfaceContainerHigh + "\nactive_tab_foreground " + c.primary
+      + "\ninactive_tab_background " + c.surfaceContainerLow + "\ninactive_tab_foreground " + c.onSurfaceVariant
+      + "\n" + ansi.map((col, i) => "color" + i + " " + col).join("\n")
+      + "\nfont_family " + o.fonts.mono + "\n")
+    writeKde(c)
+    writeMonitors(c)
     // Universal variables reach every open fish at once. The accent goes last, because it triggers the repaint.
-    sh("command -v fish >/dev/null && fish -c " + q([["ink", on], ["ctl", p[2]], ["fg", p[4]], ["bad", p[8]], ["accent", p[6]]].map((x) => "set -U akari_" + x[0] + " " + hex(x[1])).join("; ")))
+    sh("command -v fish >/dev/null && fish -c " + q([["ink", c.onPrimary], ["ctl", c.surfaceContainerHighest], ["fg", c.onSurface], ["bad", c.error], ["accent", c.primary]].map((x) => "set -U akari_" + x[0] + " " + hex(x[1])).join("; ")))
   }
 
   // ---- what to redo when a setting changes ----
-  readonly property string colors: Theme.p.join()
+  readonly property string colors: Object.values(Theme.all).join()
   onColorsChanged: if (Cfg.ready) paint.restart()
   Timer { id: paint; interval: 600; onTriggered: { root.writeApps(); root.writeLock(); root.writeLogin(); hypr.restart() } }
   Timer { id: fontsT; interval: 500; onTriggered: { root.writeFonts(); root.writeApps(); root.writeLock() } }

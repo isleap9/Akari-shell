@@ -2,15 +2,23 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "Schema.js" as Schema
+import "Scheme.js" as Scheme
 
-// Colours, type and motion. Wallpaper colours are worked out here in OKLCH,
-// so every generated theme keeps the same contrast whatever the picture is.
+// Colours, type and motion. The wallpaper palette is built by Scheme.js from
+// OKLCH made for Material 3 tones, with the same dynamic variants as
+// Matugen and Caelestia. The old nine-colour array is kept for everything
+// that already reads Theme.p; the full set is in Theme.all.
 Singleton {
   id: root
   readonly property string source: Cfg.o.theme.source
   readonly property var preset: Schema.THEMES[source] || null
+  readonly property string variant: mapVariant(Cfg.o.theme.tone)
   readonly property bool dark: preset ? preset[1] : Cfg.o.theme.mode === "auto" ? (clock.hours < 7 || clock.hours >= 19) : Cfg.o.theme.mode === "dark"
-  readonly property var p: preset ? preset.slice(2) : generate(source === "accent" ? toLch(Qt.color(Cfg.o.theme.accent)) : pick(quant.colors), dark, Cfg.o.theme.tone)
+
+  readonly property var seed: preset ? preset[8] : source === "accent" ? Cfg.o.theme.accent : pick(quant.colors)
+  readonly property var generated: Scheme.generateScheme(seed, dark, variant)
+  readonly property var p: preset ? preset.slice(2) : schemeP(generated)
+  readonly property var all: preset ? presetRoles(p, dark, generated) : generated
 
   property color bg: p[0]
   property color card: opacity < 1 ? tint(Qt.color(p[1]), 0.55) : p[1]      // lets the blur through a see-through panel
@@ -21,38 +29,55 @@ Singleton {
   property color accent: p[6]
   property color warn: p[7]
   property color bad: p[8]
-  // Material tonal roles, worked out from the palette above so every theme gets them.
-  // xC is a container colour and xInk is what sits on it.
-  readonly property var k: roles(p, dark)
-  property color low: k.low
-  property color high: k.high
-  property color faint: k.faint
-  property color primaryC: k.primaryC
-  property color primaryInk: k.primaryInk
-  property color secondC: k.secondC
-  property color secondInk: k.secondInk
-  property color third: k.third
+
+  // Material tonal roles. xC is a container colour and xInk is what sits on it.
+  readonly property color low: all.surfaceContainerLow
+  readonly property color high: all.surfaceContainerHigh
+  readonly property color faint: all.outlineVariant
+  property color primaryC: all.primaryContainer
+  readonly property color primaryInk: all.onPrimaryContainer
+  property color secondC: all.secondaryContainer
+  readonly property color secondInk: all.onSecondaryContainer
+  readonly property color third: all.tertiary
+  property color thirdC: all.tertiaryContainer
+  readonly property color thirdInk: all.onTertiaryContainer
+  readonly property color badC: all.errorContainer
+  readonly property color badInk: all.onErrorContainer
   readonly property color second: mix(accent, fg, 0.45)      // a quieter accent
-  property color thirdC: k.thirdC
-  property color thirdInk: k.thirdInk
-  property color badC: k.badC
-  property color badInk: k.badInk
+  readonly property color ink: all.onPrimary
+
+  // Full Material roles, also written to colors.json for other apps.
+  // Roles starting with "on" stay in Theme.all so QML never mistakes them for signal handlers.
+  readonly property color background: all.background
+  readonly property color surface: all.surface
+  readonly property color surfaceDim: all.surfaceDim
+  readonly property color surfaceBright: all.surfaceBright
+  readonly property color surfaceContainerLowest: all.surfaceContainerLowest
+  readonly property color surfaceContainerLow: all.surfaceContainerLow
+  readonly property color surfaceContainer: all.surfaceContainer
+  readonly property color surfaceContainerHigh: all.surfaceContainerHigh
+  readonly property color surfaceContainerHighest: all.surfaceContainerHighest
+  readonly property color outline: all.outline
+  readonly property color outlineVariant: all.outlineVariant
+  readonly property color inverseSurface: all.inverseSurface
+  readonly property color inverseOnSurface: all.inverseOnSurface
+  readonly property color inversePrimary: all.inversePrimary
+  readonly property color primary: all.primary
+  readonly property color primaryContainer: all.primaryContainer
+  readonly property color secondary: all.secondary
+  readonly property color secondaryContainer: all.secondaryContainer
+  readonly property color tertiary: all.tertiary
+  readonly property color tertiaryContainer: all.tertiaryContainer
+  readonly property color error: all.error
+  readonly property color errorContainer: all.errorContainer
+  readonly property color success: all.success
+  readonly property color successContainer: all.successContainer
+  readonly property color warning: all.warning
+  readonly property color warningContainer: all.warningContainer
+
   Behavior on primaryC { Fade {} }
   Behavior on secondC { Fade {} }
   Behavior on thirdC { Fade {} }
-  function mix(a, b, t) { a = Qt.color(a); b = Qt.color(b); return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
-  function roles(p, dark) {
-    const a = toLch(Qt.color(p[6])), h = a.h, h3 = h + 1.05, c = Math.min(1, a.c / 0.07)      // greyscale themes stay grey
-    const s = (d, l) => dark ? d : l
-    return {
-      low: mix(p[0], p[1], 0.5), high: mix(p[1], p[2], 0.5), faint: mix(p[2], p[3], 0.3),
-      primaryC: lch(s(0.41, 0.89), s(0.085, 0.06) * c, h), primaryInk: lch(s(0.93, 0.3), s(0.04, 0.1) * c, h),
-      secondC: lch(s(0.355, 0.905), s(0.036, 0.032) * c, h), secondInk: lch(s(0.92, 0.32), s(0.022, 0.05) * c, h),
-      third: lch(s(0.83, 0.47), 0.09 * c, h3), thirdC: lch(s(0.41, 0.89), s(0.075, 0.055) * c, h3), thirdInk: lch(s(0.93, 0.3), s(0.035, 0.08) * c, h3),
-      badC: lch(s(0.4, 0.9), s(0.12, 0.05), 0.45), badInk: lch(s(0.93, 0.35), s(0.035, 0.13), 0.45)
-    }
-  }
-  readonly property color ink: preset ? (dark ? bg : "#ffffff") : bg
   Behavior on bg { Fade {} }
   Behavior on card { Fade {} }
   Behavior on ctl { Fade {} }
@@ -60,6 +85,8 @@ Singleton {
   Behavior on fg { Fade {} }
   Behavior on dim { Fade {} }
   Behavior on accent { Fade {} }
+  Behavior on warn { Fade {} }
+  Behavior on bad { Fade {} }
   component Fade: ColorAnimation { duration: root.ms(400) }
 
   readonly property string font: Cfg.o.fonts.ui
@@ -73,40 +100,55 @@ Singleton {
 
   function ms(n) { return Math.round(n * Cfg.o.motion.speed / 100) }
   function tint(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+  function mix(a, b, t) { a = Qt.color(a); b = Qt.color(b); return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
 
-  function toLch(c) {
-    const f = (v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-    const r = f(c.r), g = f(c.g), b = f(c.b)
-    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
-    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
-    return { l: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, c: Math.hypot(A, B), h: Math.atan2(B, A) }
+  function mapVariant(t) {
+    const s = String(t || "tonal").toLowerCase()
+    if (s === "neutral" || s === "muted") return "neutral"
+    if (s === "vivid" || s === "vibrant") return "vibrant"
+    if (s === "tonal" || s === "tonalspot") return "tonalspot"
+    if (["expressive", "fidelity", "content", "rainbow", "fruitsalad", "monochrome"].includes(s)) return s
+    return "tonalspot"
   }
-  function lch(L, C, h) {
-    // Lower the chroma until the colour fits in sRGB.
-    for (let c = C; ; c -= 0.005) {
-      const a = Math.max(0, c) * Math.cos(h), b = Math.max(0, c) * Math.sin(h)
-      const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3), s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3)
-      const v = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
-      if (c <= 0 || v.every((x) => x > -0.001 && x < 1.001)) {
-        const g = v.map((x) => { x = Math.min(1, Math.max(0, x)); return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055 })
-        return String(Qt.rgba(g[0], g[1], g[2], 1))
-      }
-    }
+  function schemeP(s) {
+    return [s.surface, s.surfaceContainer, s.surfaceContainerHighest, s.outline, s.onSurface, s.onSurfaceVariant, s.primary, s.warning, s.error]
+  }
+  function presetRoles(p, dark, g) {
+    const o = Object.assign({}, g)
+    o.background = p[0]; o.surface = p[0]; o.surfaceDim = p[0]; o.surfaceContainerLowest = p[0]
+    o.surfaceContainerLow = Scheme.mixHex(p[0], p[1], 0.5)
+    o.surfaceContainer = p[1]
+    o.surfaceContainerHigh = Scheme.mixHex(p[1], p[2], 0.5)
+    o.surfaceContainerHighest = p[2]
+    o.onBackground = p[4]; o.onSurface = p[4]; o.onSurfaceVariant = p[5]
+    o.outline = p[3]; o.outlineVariant = Scheme.mixHex(p[2], p[3], 0.3)
+    o.primary = p[6]; o.onPrimary = dark ? p[0] : "#ffffff"
+    o.error = p[8]
+    return o
   }
   function pick(colors) {
-    let best = { l: 0.7, c: 0.02, h: -1.7 }, top = 0
-    for (const c of colors || []) { const v = toLch(c), score = v.c * (1 - Math.abs(v.l - 0.6)); if (score > top) { top = score; best = v } }
-    return best
+    let best = null, top = -1
+    for (const c of colors || []) {
+      const v = Scheme.toOklch(c)
+      const score = (v.c + 0.002) * (1 - Math.abs(v.l - 0.62))
+      if (score > top) { top = score; best = c }
+    }
+    return best ?? Scheme.lchToHex(0.7, 0.02, -1.7)
   }
-  function generate(seed, dark, tone) {
-    const k = seed.c < 0.02 ? 0.25 : tone === "neutral" ? 0.45 : tone === "vivid" ? 1.8 : 1, h = seed.h
-    const s = (L, C) => lch(L, C * k, h)
-    return dark
-      ? [s(0.18, 0.012), s(0.235, 0.016), s(0.315, 0.024), s(0.6, 0.03), s(0.93, 0.01), s(0.79, 0.02), s(0.82, 0.095), lch(0.82, 0.12, 1.2), lch(0.78, 0.13, 0.4)]
-      : [s(0.975, 0.008), s(0.935, 0.014), s(0.875, 0.024), s(0.6, 0.03), s(0.24, 0.02), s(0.43, 0.03), s(0.47, 0.12), lch(0.52, 0.12, 1.1), lch(0.5, 0.18, 0.45)]
+  function seedColor(seed) {
+    if (seed && typeof seed === "object" && !("r" in seed) && "l" in seed && "c" in seed && "h" in seed)
+      return Scheme.lchToHex(seed.l, seed.c, seed.h)
+    return seed
   }
+  function generate(seed, dark, variant) {
+    return schemeP(Scheme.generateScheme(seedColor(seed), dark, mapVariant(variant)))
+  }
+  function toLch(c) {
+    const o = Scheme.toOklch(c)
+    return { l: o.l, c: o.c, h: o.h * Math.PI / 180 }
+  }
+  function lch(L, C, h) { return Scheme.lchToHex(L, C, h) }
+
   ColorQuantizer { id: quant; depth: 4; rescaleSize: 96; source: root.source === "wallpaper" && Walls.still ? "file://" + Walls.still : "" }
   SystemClock { id: clock; precision: SystemClock.Hours }
 }

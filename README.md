@@ -51,7 +51,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
 - **Settings:** network, Bluetooth, displays, sound, mouse and pointer, keyboard, keybinds, fonts, appearance, wallpaper, login screen, bar, dock, notifications, windows, power, default apps, date and time.
-- **Colours:** from your wallpaper, from one accent, or a ready-made theme. GTK apps, Dolphin, Kitty, fish, btop, cava, Hyprland and the lock screen follow. Reopen Dolphin to see new colours.
+- **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme, with Matugen-style variants (tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad). GTK apps, Dolphin, Kitty, fish, btop, cava, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Reopen Dolphin to see new colours.
 - **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Appearance.
 - **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
@@ -100,6 +100,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/akari/looks/` | Looks you saved |
 | `~/.config/akari/ai.key` | You make this one, only if your assistant's server needs a key |
 | `~/.local/state/akari/notifications.json` | Notification history, readable only by you |
+| `~/.local/state/akari/colors.json` | The full Material palette, for your own templates and scripts |
 | `~/.local/share/easyeffects/output/akari.json` | The equaliser, once you turn it on |
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
 | `/var/lib/akari/` | Colours and wallpaper for the login screen |
