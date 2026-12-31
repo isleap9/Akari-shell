@@ -358,7 +358,7 @@ PanelWindow {
   // Window maps need fresh positions after anything moves.
   Connections {
     target: Hyprland
-    enabled: win.c.spaces === "maps" || win.c.spaces === "icons" || win.panel === "overview" || win.panel === "launcher"
+    enabled: win.c.spaces === "maps" || win.c.spaces === "icons" || win.c.spaces === "symbols" || win.panel === "overview" || win.panel === "launcher"
     function onRawEvent(e) { if (/window|workspace|fullscreen/.test(e.name)) refresh.restart() }
   }
   Timer { id: refresh; interval: 120; onTriggered: Hyprland.refreshToplevels() }

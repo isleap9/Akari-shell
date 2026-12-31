@@ -332,7 +332,16 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   property var zones: []
   readonly property var fonts: Qt.fontFamilies().filter((f) => !f.startsWith("Material Symbols")).map((f) => [f, f])
   // Icon for a window class. Reading the list first makes it update once the apps have loaded.
-  function iconFor(cls) { return DesktopEntries.applications.values.length && cls ? DesktopEntries.heuristicLookup(cls)?.icon ?? "" : "" }
+  // Some apps put spaces in their window class where the desktop file has dashes.
+  function entryFor(cls) { return DesktopEntries.applications.values.length && cls ? DesktopEntries.heuristicLookup(cls) ?? DesktopEntries.heuristicLookup(cls.toLowerCase().replace(/ /g, "-")) : null }
+  function iconFor(cls) { return entryFor(cls)?.icon ?? "" }
+  // A symbol for the kind of app this is, for the bar's workspaces and window title.
+  readonly property var kinds: [["WebBrowser", "public"], ["TerminalEmulator", "terminal"], ["FileManager", "folder"], ["InstantMessaging", "chat"], ["Chat", "chat"], ["Email", "mail"], ["IDE", "code"], ["TextEditor", "edit_note"], ["Development", "code"],
+    ["Game", "sports_esports"], ["Music", "music_note"], ["Player", "movie"], ["Video", "movie"], ["Audio", "graphic_eq"], ["AudioVideo", "movie"], ["Graphics", "palette"], ["Office", "description"], ["Settings", "settings"], ["Monitor", "monitoring"], ["Network", "language"], ["System", "settings"], ["Utility", "build"]]
+  function symbolFor(cls) {
+    const cats = entryFor(cls)?.categories ?? []
+    return kinds.find((k) => cats.includes(k[0]))?.[1] ?? "web_asset"
+  }
   function apps(cat) { return DesktopEntries.applications.values.filter((e) => e.categories.includes(cat) && !e.noDisplay).map((e) => [e.id + ".desktop", e.name]) }
   function options(src) {
     switch (src) {

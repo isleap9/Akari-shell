@@ -19,7 +19,8 @@ Item {
   required property var bar                 // the Bar window: vertical, open(panel, item), hyprMonitor
   readonly property bool vertical: bar.vertical
   readonly property int t: Cfg.o.bar.size
-  readonly property int cell: Math.min(t - 10, 44)   // height of a widget inside the bar
+  readonly property bool framed: Cfg.o.bar.style === "frame"      // a quiet rail: plain glyphs, few pills
+  readonly property int cell: framed ? Math.max(26, Math.min(t - 20, 44)) : Math.min(t - 10, 44)   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
   readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command, island, shelf, mirror, ai })
   readonly property bool flat: Cfg.o.bar.style === "full" || Cfg.o.bar.style === "hug"
@@ -73,16 +74,18 @@ Item {
     }
   }
 
-  Component { id: launcher; Pill { id: lp; panel: "launcher"; pad: 0; shaped: true; fill: root.vivid ? Theme.primaryC : Theme.secondC; rest: root.vivid ? Theme.primaryInk : Theme.secondInk; Icon { name: "grid_view"; size: root.ic; color: lp.ink; on: lp.active || lp.hovered } } }
+  Component { id: launcher; Pill { id: lp; panel: "launcher"; pad: 0; shaped: !root.framed; fill: root.framed ? "transparent" : root.vivid ? Theme.primaryC : Theme.secondC; rest: root.framed ? Theme.third : root.vivid ? Theme.primaryInk : Theme.secondInk; ArchLogo { visible: root.framed; size: root.ic - 2; color: lp.ink } Icon { visible: !root.framed; name: "grid_view"; size: root.ic; color: lp.ink; on: lp.active || lp.hovered } } }
   Component { id: settings; Pill { pad: 0; onClicked: root.bar.settings(); Icon { name: "settings"; size: root.ic } } }
-  Component { id: session; Pill { panel: "session"; pad: 0; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
+  Component { id: session; Pill { panel: "session"; pad: 0; rest: root.framed ? Theme.bad : Theme.fg; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
 
   Component {
     id: workspaces
     Pill {
       id: ws
       readonly property string kind: Cfg.o.bar.spaces
+      readonly property bool slotted: kind === "icons" || kind === "symbols"
       readonly property var mon: root.bar.hyprMonitor
+      onSlottedChanged: if (slotted) Hyprland.refreshToplevels()      // the slots need to know each window's app
       readonly property int current: mon?.activeWorkspace?.id ?? 1
       readonly property var list: {
         const real = Hyprland.workspaces.values.filter((w) => w.id > 0 && (!mon || w.monitor === mon)), ids = real.map((w) => w.id)
@@ -91,20 +94,20 @@ Item {
         return ids.sort((a, b) => a - b)
       }
       spacing: kind === "dots" ? 7 : 5
-      fill: Theme.card; pad: kind === "dots" ? 13 : kind === "icons" ? 4 : 6
+      fill: Theme.card; pad: kind === "dots" ? 13 : slotted ? 4 : 6
       function go(id) { root.bar.dispatch("hl.dsp.focus({ workspace = " + JSON.stringify(String(id)) + " })", "workspace " + id) }
       onWheel: (d) => go(d > 0 ? "m-1" : "m+1")
-      // App icons: used workspaces share a background, and the marker stretches as it moves.
+      // App icons or symbols: the marker stretches as it moves, and used workspaces share a background behind app icons.
       Item {
         id: slots
-        visible: ws.kind === "icons"
+        visible: ws.slotted
         readonly property int s: root.cell - 8
         readonly property int now: Math.max(0, ws.list.indexOf(ws.current))
         readonly property var used: ws.list.map((id) => (Hyprland.workspaces.values.find((w) => w.id === id)?.toplevels.values.length ?? 0) > 0)
         implicitWidth: visible ? (root.vertical ? s : s * ws.list.length) : 0
         implicitHeight: visible ? (root.vertical ? s * ws.list.length : s) : 0
         Repeater {
-          model: slots.visible ? ws.list.length : 0
+          model: ws.kind === "icons" ? ws.list.length : 0
           Rectangle {
             required property int index
             readonly property bool on: slots.used[index] ?? false
@@ -138,14 +141,15 @@ Item {
             readonly property string app: { let top = 0, name = ""; for (const w of real?.toplevels.values ?? []) { const z = w.lastIpcObject?.size, a = z ? z[0] * z[1] : 1; if (a >= top) { top = a; name = w.lastIpcObject?.class ?? "" } } return name }
             x: root.vertical ? 0 : index * slots.s; y: root.vertical ? index * slots.s : 0
             width: slots.s; height: slots.s
-            AppIcon { visible: !!slot.app; anchors.centerIn: parent; size: Math.round(slots.s * 0.66); icon: Sys.iconFor(slot.app) }
+            Icon { visible: !!slot.app && ws.kind === "symbols"; anchors.centerIn: parent; size: Math.round(slots.s * 0.58); name: Sys.symbolFor(slot.app); on: slot.here; color: slot.here ? Theme.ink : Theme.fg }
+            AppIcon { visible: !!slot.app && ws.kind === "icons"; anchors.centerIn: parent; size: Math.round(slots.s * 0.66); icon: Sys.iconFor(slot.app) }
             Rectangle { visible: !slot.app; anchors.centerIn: parent; width: 5; height: 5; radius: 3; color: slot.here ? Theme.ink : slots.used[slot.index] ? Theme.secondInk : Theme.line }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ws.go(slot.modelData) }
           }
         }
       }
       Repeater {
-        model: ScriptModel { values: ws.kind === "icons" ? [] : ws.list }
+        model: ScriptModel { values: ws.slotted ? [] : ws.list }
         Rectangle {
           id: one
           required property int modelData
@@ -191,9 +195,22 @@ Item {
     Pill {
       id: tt
       readonly property var win: ToplevelManager.activeToplevel
-      shown: !root.vertical && (root.flat || !!win?.title)
+      shown: root.framed || (!root.vertical && (root.flat || !!win?.title))
+      // In the frame its length is fixed, or every new title would move the bar.
+      readonly property int room: Math.min(Cfg.o.bar.titleMax, root.bar.len * 0.22)
+      implicitWidth: root.vertical ? root.cell : root.framed ? room : Math.max(root.cell, inline.implicitWidth + pad * 2)
+      implicitHeight: root.vertical ? room : root.cell
+      spacing: 8
       onClicked: (e) => { if (e.button === Qt.MiddleButton) win?.close() }
+      Icon { visible: root.framed; name: tt.win ? Sys.symbolFor(tt.win.appId) : "desktop_windows"; size: root.ic - 2; color: Theme.accent }
+      Item {
+        visible: root.framed
+        implicitWidth: root.vertical ? turned.height : turned.width; implicitHeight: root.vertical ? turned.width : turned.height
+        Txt { id: turned; anchors.centerIn: parent; rotation: root.vertical ? 90 : 0; text: tt.win?.title || "Desktop"; width: Math.min(implicitWidth, tt.room - root.ic - 28); color: Theme.accent; weight: Font.Medium }
+      }
       Column {
+        id: inline
+        visible: !root.framed
         Txt { visible: root.t >= 40; text: tt.win?.appId || "Desktop"; width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -4; color: Theme.dim; height: Math.round(root.cell * 0.44) }
         Txt { text: tt.win?.title || "Workspace " + (root.bar.hyprMonitor?.activeWorkspace?.id ?? 1); width: Math.min(implicitWidth, Cfg.o.bar.titleMax); step: -1; weight: Font.Medium; height: Math.round(root.cell * (root.t >= 40 ? 0.52 : 1)) }
       }
@@ -204,13 +221,14 @@ Item {
     id: clock
     Pill {
       id: ck
-      panel: "calendar"; pad: 14; fill: root.flat ? Theme.card : "transparent"; spacing: root.vertical ? 0 : 10
+      panel: "calendar"; pad: root.framed ? 8 : 14; fill: root.flat ? Theme.card : "transparent"; rest: root.framed ? Theme.third : Theme.fg; spacing: root.framed ? 4 : root.vertical ? 0 : 10
       SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
+      Icon { visible: root.framed; name: "calendar_month"; size: root.ic - 2; color: ck.ink }
       Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; weight: Font.Bold; font.features: ({ tnum: 1 }) }
       Txt { visible: !root.vertical && text; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: ck.active ? ck.ink : Theme.dim }
       Repeater {
         model: root.vertical ? Qt.formatDateTime(time.date, Cfg.o.bar.clock).split(/[: ]/) : []
-        Txt { required property string modelData; required property int index; text: modelData; font.pixelSize: Math.round(root.cell * 0.56); lineHeight: 0.9; weight: Font.Bold; color: ck.active ? ck.ink : index === 1 ? Theme.accent : Theme.fg }
+        Txt { required property string modelData; required property int index; text: modelData; font.pixelSize: root.framed ? Theme.size + 2 : Math.round(root.cell * 0.56); font.features: ({ tnum: 1 }); lineHeight: 0.9; weight: root.framed ? Font.Medium : Font.Bold; color: ck.active || root.framed ? ck.ink : index === 1 ? Theme.accent : Theme.fg }
       }
     }
   }
@@ -348,7 +366,7 @@ Item {
     Pill {
       id: st
       panel: "controls"; pad: 12
-      fill: root.vivid ? Theme.secondC : Theme.card; rest: root.vivid ? Theme.secondInk : Theme.fg
+      fill: root.vivid && !root.framed ? Theme.secondC : Theme.card; rest: root.vivid ? Theme.secondInk : Theme.fg
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
       Rectangle {
