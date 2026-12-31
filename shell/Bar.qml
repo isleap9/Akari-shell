@@ -164,10 +164,9 @@ PanelWindow {
     if (panel === was) unpoint()
   }
   // Whether a widget is under this point of the bar. The frame's drawers on the same edge open next to the widgets only.
-  function widget(x, y) {
-    const p = vertical ? y : x
-    return [row0, row1, row2].some((r) => r.any && p >= (vertical ? r.y : r.x) - 4 && p <= (vertical ? r.y + r.height : r.x + r.width) + 4)
-  }
+  function widget(x, y) { return rowAt(vertical ? y : x, 4) }
+  // The same for a place along the bar, with `room` around the widgets.
+  function rowAt(p, room) { return [row0, row1, row2].some((r) => r.any && p >= (vertical ? r.y : r.x) - room && p <= (vertical ? r.y + r.height : r.x + r.width) + room) }
   function unpoint() { if (spot) return; pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
   Timer { id: drift; interval: win.pod ? 300 : 60; onTriggered: if (win.airy && !win.deep && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
   // Resting on the clock or the live island opens the dashboard. It waits a moment, as you cross it to reach the rest.
@@ -371,9 +370,13 @@ PanelWindow {
     }
   }
 
-  // The music visualiser.
+  // The music visualiser. Hyprland stacks windows of a layer in the order they appear, so it waits until the bar's is there,
+  // or it could end up behind it.
+  property bool landed: false
+  onBackingWindowVisibleChanged: if (!backingWindowVisible) landed = false
+  Timer { interval: 500; running: win.backingWindowVisible && !win.landed; onTriggered: win.landed = true }
   LazyLoader {
-    active: win.c.wave && (Media.player?.isPlaying ?? false) && !Sys.game && !Sys.locked && !win.covered && !win.away && !win.busy && !win.shrunk && win.fuse < (win.form ? 0.05 : 2)
+    active: win.landed && win.c.wave && (Media.player?.isPlaying ?? false) && !Sys.game && !Sys.locked && !win.covered && !win.away && !win.busy && !win.shrunk && win.fuse < (win.form ? 0.05 : 2)
     BarWave { screen: win.screen; bar: win }
   }
 

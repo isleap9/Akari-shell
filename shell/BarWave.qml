@@ -32,7 +32,7 @@ PanelWindow {
   // The columns: [from, to in depth, middle along the edge]. None where there is no bar, or a widget to keep clear of.
   readonly property var places: { const out = [], n = Math.floor(bar.len / slot); for (let i = 0; i < n; i++) { const p = (i + 0.5) * slot + (bar.len - n * slot) / 2, at = place(p); if (at) out.push([at[0], at[1], p]) } return out }
   function place(p) {
-    if (c.waveClear && bar.widget(upright ? 0 : p, upright ? p : 0)) return null
+    if (c.waveClear && bar.rowAt(p, wide / 2 + 12)) return null
     let best = null
     for (const s of parts) {
       const near = Math.min(p - s.a, s.z - p) - wide / 2 - s.lean, r = Math.min(s.r, (s.hi - s.lo) / 2, (s.z - s.a) / 2)
