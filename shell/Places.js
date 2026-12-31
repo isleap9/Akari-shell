@@ -56,8 +56,8 @@ var PAGES = [
   { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces", s: "How they look, how many", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.spaces", "bar.minSpaces"] }] },
   { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title", s: "How long it gets", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.titleMax"] }] },
   { id: "barTray", up: "bar", icon: "widgets", n: "System tray", s: "Background, colours, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },
-  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Which ones the frame bar shows", body: [{ from: "bar", g: "Status icons", n: "" }] },
-  { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Time and date", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.clock", "bar.date"] }] },
+  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Background, which ones the frame bar shows", body: [{ from: "bar", g: "Status icons", n: "" }] },
+  { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Background, time and date", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.clockBg", "bar.clock", "bar.date"] }] },
   { id: "dock", up: "panels", icon: "dock_to_bottom", n: "Dock", s: "Pinned apps, edge, size", body: [
     { hero: "dock", n: "Pinned apps", finds: [["Pinned apps", "Add, move and remove them"]] }, { from: "dock", g: "Dock", n: "Behaviour" } ] },
   { id: "launcher", up: "panels", icon: "apps", n: "App launcher", s: "Grid size, results", body: [{ from: "launcher", g: "Apps" }, { from: "launcher", g: "Results" }] },

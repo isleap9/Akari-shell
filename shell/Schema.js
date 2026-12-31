@@ -155,6 +155,7 @@ var PAGES = [
       rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces"),
       pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
       pk("bar.date", "Date", "ddd d MMM", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
+      sw("bar.clockBg", "Background", false, "Draw a pill behind the clock. Full and hug bars always do"),
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "System tray", rows: [
       sw("tray.background", "Background", false, "Draw a pill behind the icons"),
@@ -162,6 +163,7 @@ var PAGES = [
       sw("tray.compact", "Compact", false, "Show one arrow until you point at the tray"),
       sw("tray.popouts", "Menus on hover", true, "Show an icon's menu when you point at it") ] },
     { n: "Status icons", rows: [
+      sw("status.background", "Background", true, "Draw a pill behind the icons"),
       sw("status.locks", "Caps lock and num lock", true, "Only while one of them is on"),
       sw("status.sound", "Volume", false),
       sw("status.mic", "Microphone", false),

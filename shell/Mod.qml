@@ -225,7 +225,8 @@ Item {
     id: clock
     Pill {
       id: ck
-      panel: "calendar"; pad: root.framed ? 8 : 14; fill: root.flat ? Theme.card : "transparent"; rest: root.framed ? Theme.third : Theme.fg; spacing: root.framed ? 4 : root.vertical ? 0 : 10
+      readonly property bool bg: root.flat || Cfg.o.bar.clockBg
+      panel: "calendar"; pad: root.framed ? (bg ? 12 : 8) : 14; fill: bg ? Theme.card : "transparent"; rest: root.framed ? Theme.third : Theme.fg; spacing: root.framed ? 4 : root.vertical ? 0 : 10
       SystemClock { id: time; precision: Cfg.o.bar.clock.includes("ss") ? SystemClock.Seconds : SystemClock.Minutes }
       Icon { visible: root.framed; name: "calendar_month"; size: root.ic - 2; color: ck.ink }
       Txt { visible: !root.vertical; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); color: ck.ink; weight: Font.Bold; font.features: ({ tnum: 1 }) }
@@ -416,8 +417,9 @@ Item {
     id: status
     Pill {
       id: st
-      panel: "controls"; pad: 12
-      fill: root.vivid && !root.framed ? Theme.secondC : Theme.card; rest: root.framed ? Theme.second : root.vivid ? Theme.secondInk : Theme.fg
+      readonly property bool bg: Cfg.o.status.background
+      panel: "controls"; pad: bg ? 12 : root.framed ? 4 : 8
+      fill: !bg ? "transparent" : root.vivid && !root.framed ? Theme.secondC : Theme.card; rest: root.framed ? Theme.second : root.vivid && bg ? Theme.secondInk : Theme.fg
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
       Rectangle {
