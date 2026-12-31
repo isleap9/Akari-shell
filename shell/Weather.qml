@@ -14,7 +14,7 @@ Singleton {
   property string place: ""
   property var now: null          // { t, feels, wet, wind, code, day }
   property var hours: []          // [{ h, t, code, day, rain }]
-  property var days: []           // [{ d, hi, lo, code, rain }]
+  property var days: []           // [{ d, hi, lo, code, rain, rise, set }]
   property string error: ""
   readonly property bool ok: c.on && now !== null
   readonly property string unit: c.unit === "f" ? "°F" : "°C"
@@ -48,13 +48,13 @@ Singleton {
       const p = g.results?.[0]
       if (!p) { root.now = null; root.error = "No place called " + root.wanted; return }
       root.place = p.name
-      get(api + "/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude + "&timezone=auto&forecast_days=6"
-        + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+      get(api + "/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude + "&timezone=auto&forecast_days=7"
+        + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day,precipitation_probability&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
         + (c.unit === "f" ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : ""), (w) => {
         const r = Math.round, u = w.current, h = w.hourly, d = w.daily
         const from = Math.max(0, h.time.findIndex((t) => t >= u.time.slice(0, 13)))
         root.hours = h.time.slice(from, from + 24).map((t, i) => ({ h: t.slice(11, 16), t: r(h.temperature_2m[from + i]), code: h.weather_code[from + i], day: !!h.is_day[from + i], rain: h.precipitation_probability[from + i] ?? 0 }))
-        root.days = d.time.map((t, i) => ({ d: t, hi: r(d.temperature_2m_max[i]), lo: r(d.temperature_2m_min[i]), code: d.weather_code[i], rain: d.precipitation_probability_max[i] ?? 0 }))
+        root.days = d.time.map((t, i) => ({ d: t, rise: (d.sunrise?.[i] ?? "").slice(11, 16), set: (d.sunset?.[i] ?? "").slice(11, 16), hi: r(d.temperature_2m_max[i]), lo: r(d.temperature_2m_min[i]), code: d.weather_code[i], rain: d.precipitation_probability_max[i] ?? 0 }))
         root.now = { t: r(u.temperature_2m), feels: r(u.apparent_temperature), wet: u.relative_humidity_2m, wind: r(u.wind_speed_10m), code: u.weather_code, day: !!u.is_day }
       })
     })

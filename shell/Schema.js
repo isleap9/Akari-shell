@@ -151,7 +151,7 @@ var PAGES = [
       pk("bar.screens", "Show on", "all", SCREENS),
       pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]) ] },
     { n: "Widgets", rows: [
-      pk("bar.spaces", "Workspaces as", "dots", [["icons", "App icons"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
+      pk("bar.spaces", "Workspaces as", "dots", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
       rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces"),
       pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
       pk("bar.date", "Date", "ddd d MMM", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
@@ -284,7 +284,7 @@ var EXTRA = {
 // One-click layouts for Settings > Bar. Whatever you had before is kept as "Before".
 var PRESETS = {
   live: ["Live", { "bar.style": "live", "bar.edge": "top", "bar.size": 46, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["stats", "weather", "updates", "shelf", "tray", "status"], "bar.spaces": "dots", "bar.minSpaces": 5, "bar.date": "ddd d MMM", "bar.controls": "sidebar" }],
-  frame: ["Frame", { "bar.style": "frame", "bar.edge": "left", "bar.size": 60, "bar.radius": 25, "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"], "bar.spaces": "symbols", "bar.minSpaces": 5, "bar.date": "", "bar.controls": "sidebar" }],
+  frame: ["Frame", { "bar.style": "frame", "bar.edge": "left", "bar.size": 60, "bar.radius": 25, "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"], "bar.spaces": "shapes", "bar.minSpaces": 5, "bar.date": "", "bar.controls": "sidebar" }],
   hug: ["Hug", { "bar.style": "hug", "bar.edge": "top", "bar.size": 44, "bar.radius": 24, "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "weather", "utils"], "bar.end": ["updates", "tray", "status"], "bar.spaces": "icons", "bar.minSpaces": 10, "bar.date": "ddd, dd/MM", "bar.controls": "sidebar" }],
   island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["clock"], "bar.end": ["media", "updates", "tray", "status"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "panel" }]
 }

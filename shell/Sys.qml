@@ -106,6 +106,8 @@ Singleton {
 
   // ---- idle and lock ----
   property bool awake: false
+  property date awakeAt: new Date()
+  onAwakeChanged: if (awake) awakeAt = new Date()
   Process { id: idle; running: Cfg.ready && !root.awake && idleFile.done; command: ["hypridle", "-c", Cfg.dir + "/hypridle.conf"] }
   property bool locked: false           // the shell's own lock screen is up (Lock.qml)
   property bool canLock: false          // it loaded, so it can be used

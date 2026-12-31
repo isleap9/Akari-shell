@@ -14,44 +14,31 @@ Item {
   required property var bar
   required property string kind
   readonly property var kinds: ({ net, blue, sound, battery, layout, window, levels, notices, tools })
-  implicitWidth: ld.implicitWidth + 32; implicitHeight: ld.implicitHeight + 32
-  Loader { id: ld; x: 16; y: 16; sourceComponent: root.kinds[root.kind] ?? null }
+  // Beside the frame's thin edges the content sits closer to the edge.
+  readonly property bool rimmed: kind === "levels" || kind === "notices" || kind === "tools"
+  readonly property int lead: kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
+  implicitWidth: ld.implicitWidth + (rimmed ? 22 : 32); implicitHeight: ld.implicitHeight + (rimmed && kind !== "levels" ? 22 : 32)
+  Loader { id: ld; x: root.kind === "notices" && Cfg.o.notif.pos.endsWith("left") ? 6 : 16; y: root.lead; sourceComponent: root.kinds[root.kind] ?? null }
   function page(id) { bar.close(); Sys.sh("qs -c akari ipc call shell page " + id) }
 
-  component Head: Txt { Layout.fillWidth: true; weight: Font.Bold; step: 1 }
-  component Sub: Txt { Layout.fillWidth: true; step: -2; color: Theme.dim }
-  // A row to press, highlighted while it is the one in use.
-  component Pickable: Rectangle {
-    id: pk
-    property string icon
-    property string label
-    property bool on: false
-    property bool busy: false
-    signal picked()
-    Layout.fillWidth: true; implicitHeight: 42; radius: on ? 14 : 21
-    color: on ? Theme.secondC : "transparent"
-    Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
-    Ripple { area: pm; ink: Theme.fg }
-    Icon { id: pi; x: 12; anchors.verticalCenter: parent.verticalCenter; name: pk.icon; on: pk.on; size: 20; color: pk.on ? Theme.secondInk : Theme.fg }
-    Txt { anchors { left: pi.right; right: parent.right; leftMargin: 10; rightMargin: 12; verticalCenter: parent.verticalCenter } text: pk.label; step: -1; opacity: pk.busy ? 0.5 : 1; weight: pk.on ? Font.Bold : Font.Normal; color: pk.on ? Theme.secondInk : Theme.fg }
-    MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pk.picked() }
-  }
-  component More: Btn { property string to; Layout.fillWidth: true; Layout.topMargin: 4; h: 38; icon: "settings"; text: "Settings"; onClicked: root.page(to) }
+  component Head: Say { Layout.fillWidth: true; pt: 14; weight: Font.Medium }
+  component Sub: Say { Layout.fillWidth: true; color: Theme.dim }
+  component More: Pad { property string to; Layout.fillWidth: true; Layout.topMargin: 12; pad: 4; size: 22; tone: "tonal"; toggle: true; fill: Theme.primaryC; ink: Theme.primaryInk; icon: "settings"; text: "Open settings"; onClicked: root.page(to) }
 
   Component {
     id: net
     ColumnLayout {
-      spacing: 4; width: 280
-      RowLayout {
-        Head { text: Net.wifi ? "Wi-Fi" : "Network" }
-        Toggle { visible: !!Net.wifi; on: Networking.wifiEnabled; onToggled: Networking.wifiEnabled = !Networking.wifiEnabled }
-      }
-      Sub { text: Net.label }
+      id: nt
+      readonly property var found: Net.wifi && Networking.wifiEnabled ? Net.wifi.networks.values.filter((n) => n.name) : []
+      spacing: 8; width: 320
+      Head { text: Net.wifi ? "Wireless" : "Ethernet" }
+      FrameSwitch { visible: !!Net.wifi; label: "Enabled"; on: Networking.wifiEnabled; onToggled: Networking.wifiEnabled = !Networking.wifiEnabled }
+      Sub { Layout.topMargin: 8; text: !Net.wifi ? Net.label : nt.found.length + (nt.found.length === 1 ? " network available" : " networks available") }
       Repeater {
-        model: ScriptModel { values: Net.wifi && Networking.wifiEnabled ? Net.wifi.networks.values.filter((n) => n.name).sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength)).slice(0, 6) : [] }
-        Pickable {
+        model: ScriptModel { values: nt.found.slice().sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength)).slice(0, 8) }
+        FrameLink {
           required property var modelData
-          icon: Net.bars(modelData.signalStrength); label: modelData.name; on: modelData.connected; busy: modelData.stateChanging
+          icon: Net.bars(modelData.signalStrength); label: modelData.name; on: modelData.connected; busy: modelData.stateChanging; lock: !modelData.known
           // New secured networks need a password, which the settings page asks for.
           onPicked: modelData.connected ? modelData.disconnect() : modelData.known ? modelData.connect() : root.page("network")
         }
@@ -62,16 +49,21 @@ Item {
   Component {
     id: blue
     ColumnLayout {
+      id: bl
       readonly property var a: Bluetooth.defaultAdapter
-      spacing: 4; width: 280
-      RowLayout { Head { text: "Bluetooth" } Toggle { visible: !!a; on: a?.enabled ?? false; onToggled: a.enabled = !a.enabled } }
-      Sub { text: !a ? "No adapter found" : !a.enabled ? "Off" : (Bluetooth.devices.values.filter((d) => d.connected).length || "Nothing") + " connected" }
+      readonly property var all: a?.enabled ? Bluetooth.devices.values.filter((d) => d.name) : []
+      readonly property int linked: all.filter((d) => d.connected).length
+      spacing: 8; width: 320
+      Head { text: "Bluetooth" }
+      FrameSwitch { visible: !!bl.a; label: "Enabled"; on: bl.a?.enabled ?? false; onToggled: bl.a.enabled = !bl.a.enabled }
+      FrameSwitch { visible: bl.a?.enabled ?? false; label: "Discovering"; on: bl.a?.discovering ?? false; onToggled: bl.a.discovering = !bl.a.discovering }
+      Sub { Layout.topMargin: 8; text: !bl.a ? "No adapter found" : bl.all.length + (bl.all.length === 1 ? " device available" : " devices available") + (bl.linked ? " (" + bl.linked + " connected)" : "") }
       Repeater {
-        model: ScriptModel { values: a?.enabled ? Bluetooth.devices.values.filter((d) => d.name && (d.paired || d.connected)).sort((x, y) => y.connected - x.connected).slice(0, 6) : [] }
-        Pickable {
+        model: ScriptModel { values: bl.all.slice().sort((x, y) => (y.connected - x.connected) || (y.paired - x.paired)).slice(0, 5) }
+        FrameLink {
           required property var modelData
-          icon: modelData.connected ? "bluetooth_connected" : "bluetooth"; label: modelData.name + (modelData.batteryAvailable ? "  " + Math.round(modelData.battery * 100) + "%" : ""); on: modelData.connected
-          onPicked: modelData.connected ? modelData.disconnect() : modelData.connect()
+          icon: modelData.connected ? "bluetooth_connected" : "bluetooth"; label: modelData.name; tail: modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "%" : ""; on: modelData.connected
+          onPicked: modelData.connected ? modelData.disconnect() : modelData.paired ? modelData.connect() : root.page("bluetooth")
         }
       }
       More { to: "bluetooth" }
@@ -80,11 +72,13 @@ Item {
   Component {
     id: sound
     ColumnLayout {
-      spacing: 4; width: 300
-      Head { text: "Output" }
-      Repeater { model: ScriptModel { values: Sys.sinks } Pickable { required property var modelData; icon: "speaker"; label: Sys.nodeName(modelData); on: modelData === Sys.sink; onPicked: Sys.useSink(modelData) } }
-      Slide { Layout.fillWidth: true; Layout.topMargin: 6; h: 38; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume; onMoved: (v) => Sys.setVolume(v) }
-      Slide { Layout.fillWidth: true; h: 38; visible: !!Sys.mic?.audio; icon: Sys.mic?.audio?.muted ? "mic_off" : "mic"; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
+      spacing: 12; width: 320
+      Head { text: "Output device" }
+      Repeater { model: ScriptModel { values: Sys.sinks } FrameRadio { required property var modelData; label: Sys.nodeName(modelData); on: modelData === Sys.sink; onPicked: Sys.useSink(modelData) } }
+      Head { Layout.topMargin: 12; text: Sys.muted ? "Volume (muted)" : "Volume (" + Math.round(Sys.volume * 100) + "%)" }
+      Swell { Layout.fillWidth: true; h: 36; value: Sys.volume / Sys.maxVolume; onMoved: (v) => Sys.setVolume(v * Sys.maxVolume) }
+      Head { visible: !!Sys.mic?.audio; Layout.topMargin: 12; text: Sys.mic?.audio?.muted ? "Microphone (muted)" : "Microphone (" + Math.round((Sys.mic?.audio?.volume ?? 0) * 100) + "%)" }
+      Swell { visible: !!Sys.mic?.audio; Layout.fillWidth: true; h: 36; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
       More { to: "sound" }
     }
   }
@@ -94,21 +88,32 @@ Item {
       id: bt
       readonly property var d: UPower.displayDevice
       readonly property int mins: Math.round((UPower.onBattery ? d?.timeToEmpty : d?.timeToFull) / 60) || 0
-      spacing: 6; width: 300
-      Head { text: Math.round((bt.d?.percentage ?? 0) * 100) + "%" }
-      Sub { text: (bt.mins ? Math.floor(bt.mins / 60) + "h " + bt.mins % 60 + "m " + (UPower.onBattery ? "left" : "until full") : UPower.onBattery ? "On battery" : "Plugged in") }
-      Seg { options: [[PowerProfile.PowerSaver, "Saver"], [PowerProfile.Balanced, "Balanced"], [PowerProfile.Performance, "Fast"]].filter((x) => x[0] !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile); value: PowerProfiles.profile; onPicked: (v) => PowerProfiles.profile = v }
+      readonly property var kinds: [[PowerProfile.PowerSaver, "energy_savings_leaf"], [PowerProfile.Balanced, "balance"], [PowerProfile.Performance, "rocket_launch"]]
+      spacing: 12; width: 250
+      Say { text: "Remaining: " + Math.round((bt.d?.percentage ?? 0) * 100) + "%" }
+      Say { Layout.fillWidth: true; wrapMode: Text.Wrap; text: bt.mins ? (UPower.onBattery ? "Time remaining: " : "Time until charged: ") + Math.floor(bt.mins / 60) + "h " + bt.mins % 60 + "m" : UPower.onBattery ? "On battery" : "Plugged in" }
+      Rectangle {
+        Layout.alignment: Qt.AlignHCenter; implicitWidth: 160; implicitHeight: 40; radius: 20; color: Theme.card
+        Rectangle { x: 4 + 60 * Math.max(0, bt.kinds.findIndex((k) => k[0] === PowerProfiles.profile)); y: 4; width: 32; height: 32; radius: 16; color: Theme.accent; Behavior on x { Move { base: 440 } } }
+        Repeater {
+          model: bt.kinds
+          Icon {
+            required property var modelData
+            required property int index
+            x: 10 + 60 * index; y: 10; size: 20; name: modelData[1]; color: modelData[0] === PowerProfiles.profile ? Theme.ink : Theme.fg
+            opacity: index < 2 || PowerProfiles.hasPerformanceProfile ? 1 : 0.38
+            MouseArea { anchors { fill: parent; margins: -8 } cursorShape: Qt.PointingHandCursor; enabled: parent.opacity === 1; onClicked: PowerProfiles.profile = parent.modelData[0] }
+          }
+        }
+      }
     }
   }
   Component {
     id: layout
     ColumnLayout {
-      spacing: 4; width: 220
-      Head { text: "Keyboard" }
-      Repeater {
-        model: Sys.layouts
-        Pickable { required property string modelData; required property int index; icon: "keyboard"; label: Sys.options("layouts").find((l) => l[0] === modelData)?.[1] ?? modelData.toUpperCase(); on: index === Sys.layoutNow; onPicked: Sys.sh("hyprctl switchxkblayout all " + index) }
-      }
+      spacing: 12; width: 320
+      Head { text: "Keyboard layouts" }
+      Repeater { model: Sys.layouts; FrameRadio { required property string modelData; required property int index; label: Sys.options("layouts").find((l) => l[0] === modelData)?.[1] ?? modelData.toUpperCase(); on: index === Sys.layoutNow; onPicked: Sys.sh("hyprctl switchxkblayout all " + index) } }
       More { to: "keyboard" }
     }
   }
@@ -118,16 +123,16 @@ Item {
     ColumnLayout {
       id: wn
       readonly property var act: ToplevelManager.activeToplevel
-      spacing: 10; width: 400
+      spacing: 12; width: 400
       RowLayout {
-        spacing: 10
-        AppIcon { size: 32; icon: Sys.iconFor(wn.act?.appId ?? "") }
-        ColumnLayout { spacing: 0; Txt { Layout.fillWidth: true; text: wn.act?.title || "Desktop"; weight: Font.Bold } Sub { visible: text; text: wn.act?.appId ?? "" } }
+        spacing: 12
+        AppIcon { size: 44; icon: Sys.iconFor(wn.act?.appId ?? "") }
+        ColumnLayout { spacing: 0; Say { Layout.fillWidth: true; text: wn.act?.title || "Desktop"; pt: 14 } Sub { visible: text; text: wn.act?.appId ?? "" } }
         Btn { visible: !!wn.act; h: 34; flat: true; icon: "close"; onClicked: { wn.act.close(); root.bar.close() } }
       }
       ClippingRectangle {
         visible: shot.hasContent
-        Layout.fillWidth: true; radius: 16; color: Theme.card
+        Layout.fillWidth: true; radius: 12; color: Theme.card
         implicitHeight: shot.sourceSize.width > 0 ? Math.min(420, 400 * shot.sourceSize.height / shot.sourceSize.width) : 225
         ScreencopyView {
           id: shot
@@ -157,14 +162,14 @@ Item {
       id: list
       property real kept: 80                // so it doesn't collapse while it closes
       onContentHeightChanged: if (Notifs.popups.length && contentHeight > 0) kept = contentHeight
-      implicitWidth: Cfg.o.notif.width; implicitHeight: kept
+      implicitWidth: 408; implicitHeight: kept
       width: implicitWidth; height: implicitHeight
-      spacing: 8; interactive: false
+      spacing: 12; interactive: false
       model: ScriptModel { values: Notifs.popups }
       delegate: FrameNotif {
         id: card
         required property var modelData
-        n: modelData; width: ListView.view.width
+        list: [modelData]; width: ListView.view.width
         onClosed: Notifs.hide(modelData)
         HoverHandler { id: hov }
         Timer { running: !hov.hovered && !card.critical && !card.wide; interval: Cfg.o.notif.time * 1000; onTriggered: Notifs.hide(card.modelData) }
@@ -174,5 +179,5 @@ Item {
     }
   }
   // The bottom corner: keep awake, recording and toggles.
-  Component { id: tools; FrameTools { bar: root.bar; width: 400 } }
+  Component { id: tools; FrameTools { bar: root.bar; width: 408 } }
 }

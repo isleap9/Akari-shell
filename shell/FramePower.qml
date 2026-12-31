@@ -6,11 +6,11 @@ Item {
   readonly property var items: [
     ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff")],
     ["lock", "Lock", () => Sys.lock()], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")], ["cached", "Restart", () => Sys.sh("systemctl reboot")]]
-  implicitWidth: 80 + 26; implicitHeight: items.length * 92 - 12 + 32
+  implicitWidth: 16 + 80 + 6; implicitHeight: items.length * 96 - 16 + 32
   Column {
     id: list
     property int cur: 0
-    x: 16; y: 16; spacing: 12; focus: true
+    x: 16; y: 16; spacing: 16; focus: true
     Component.onCompleted: forceActiveFocus()
     function go(i) { root.bar.close(); root.items[i][2]() }
     Keys.onUpPressed: cur = Math.max(0, cur - 1)
@@ -23,12 +23,12 @@ Item {
         required property var modelData
         required property int index
         readonly property bool sel: list.cur === index
-        width: 80; height: 80; radius: bm.pressed ? 14 : sel ? 30 : 22; color: sel ? Theme.secondC : Theme.card
+        width: 80; height: 80; radius: bm.pressed ? 12 : sel ? 28 : 20; color: sel ? Theme.secondC : Theme.card
         Accessible.role: Accessible.Button; Accessible.name: modelData[1]
-        Behavior on radius { Move { base: 260 } }
-        Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
-        Ripple { area: bm; ink: Theme.fg }
-        Icon { anchors.centerIn: parent; name: b.modelData[0]; size: 36; color: b.sel ? Theme.secondInk : Theme.fg }
+        Behavior on radius { NumberAnimation { duration: Theme.ms(200); easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: Theme.ms(200) } }
+        Ripple { area: bm; ink: b.sel ? Theme.secondInk : Theme.fg }
+        Icon { anchors.centerIn: parent; name: b.modelData[0]; on: true; size: 41; color: b.sel ? Theme.secondInk : Theme.fg }
         MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: list.cur = b.index; onClicked: list.go(b.index) }
       }
     }

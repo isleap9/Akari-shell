@@ -85,6 +85,7 @@ Item {
       id: ws
       readonly property string kind: Cfg.o.bar.spaces
       readonly property bool slotted: kind === "icons" || kind === "symbols"
+      readonly property bool shapes: kind === "shapes"
       readonly property var mon: root.bar.hyprMonitor
       onSlottedChanged: if (slotted) Hyprland.refreshToplevels()      // the slots need to know each window's app
       readonly property int current: mon?.activeWorkspace?.id ?? 1
@@ -95,9 +96,10 @@ Item {
         return ids.sort((a, b) => a - b)
       }
       spacing: kind === "dots" ? 7 : 5
-      scrolls: true; fill: Theme.card; pad: kind === "dots" ? 13 : slotted ? 4 : 6
+      scrolls: true; fill: Theme.card; pad: kind === "dots" ? 13 : slotted || shapes ? 4 : 6
       function go(id) { root.bar.dispatch("hl.dsp.focus({ workspace = " + JSON.stringify(String(id)) + " })", "workspace " + id) }
       onWheel: (d) => go(d > 0 ? "m-1" : "m+1")
+      Loader { active: ws.shapes; visible: active; sourceComponent: SpaceShapes { list: ws.list; current: ws.current; vertical: root.vertical; cell: root.cell - 8; onPicked: (id) => ws.go(id) } }
       // App icons or symbols: the marker stretches as it moves, and used workspaces share a background behind app icons.
       Item {
         id: slots
@@ -150,7 +152,7 @@ Item {
         }
       }
       Repeater {
-        model: ScriptModel { values: ws.slotted ? [] : ws.list }
+        model: ScriptModel { values: ws.slotted || ws.shapes ? [] : ws.list }
         Rectangle {
           id: one
           required property int modelData
@@ -208,7 +210,7 @@ Item {
       Item {
         visible: root.framed
         implicitWidth: root.vertical ? turned.height : turned.width; implicitHeight: root.vertical ? turned.width : turned.height
-        Txt { id: turned; anchors.centerIn: parent; rotation: root.vertical ? 90 : 0; text: tt.win?.title || "Desktop"; width: Math.min(implicitWidth, tt.room - root.ic - 28); color: Theme.accent; weight: Font.Medium }
+        Txt { id: turned; anchors.centerIn: parent; rotation: root.vertical ? 90 : 0; text: tt.win?.title || "Desktop"; width: Math.min(implicitWidth, tt.room - root.ic - 28); color: Theme.accent; font.letterSpacing: 1.4; font.pixelSize: Theme.size + 1 }
       }
       Column {
         id: inline
@@ -347,7 +349,7 @@ Item {
         AppIcon {
           id: it
           required property var modelData
-          size: root.ic; source: modelData.icon
+          size: root.framed ? 24 : root.ic; source: modelData.icon
           QsMenuOpener { menu: it.modelData.menu }     // keeps the menu loaded; some apps take seconds to send it
           HoverHandler { margin: 4; onHoveredChanged: if (!hovered) root.bar.unpoint(); else if (it.modelData.hasMenu) root.bar.pointTray(it.modelData, it) }
           MouseArea {
@@ -369,7 +371,7 @@ Item {
     Pill {
       id: st
       panel: "controls"; pad: 12
-      fill: root.vivid && !root.framed ? Theme.secondC : Theme.card; rest: root.vivid ? Theme.secondInk : Theme.fg
+      fill: root.vivid && !root.framed ? Theme.secondC : Theme.card; rest: root.framed ? Theme.second : root.vivid ? Theme.secondInk : Theme.fg
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
       Rectangle {

@@ -4,45 +4,74 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 
-// A notification on the frame: one line until you unfold it. Middle click or flick it sideways to dismiss it.
+// Notifications on the frame: one card per app, a line each until you unfold it. A click or a pull down unfolds it,
+// a flick sideways or the middle button puts it away.
 Rectangle {
   id: root
-  required property var n
-  property bool wide: critical
-  readonly property bool critical: n?.urgency === NotificationUrgency.Critical
-  readonly property string pic: !n ? "" : n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "")
-  readonly property color ink: critical ? Theme.badInk : Theme.fg
-  readonly property string body: (n?.body || "").replace(/<[^>]+>/g, "")
-  readonly property date came: new Date()
-  property string ago: "now"
+  property var list: []            // newest first
+  readonly property var n: list[0] ?? null
+  readonly property bool one: list.length < 2
+  readonly property bool critical: list.some((x) => x?.urgency === NotificationUrgency.Critical)
+  property bool wide: false
   signal closed()
-  implicitHeight: col.implicitHeight + 24
-  radius: 18; color: critical ? Theme.badC : Theme.card
-  clip: true
-  Behavior on implicitHeight { Move { base: 340 } }
-  Timer { interval: 60000; repeat: true; running: true; onTriggered: root.ago = Math.round((new Date() - root.came) / 60000) + "m" }
-  opacity: 1 - Math.min(0.8, Math.abs(x) / width)
-  Behavior on x { enabled: !flick.active; Move { base: 300 } }
+  function drop() { for (const x of list.slice()) x?.dismiss() }
+  function plain(s) { return (s || "").replace(/<[^>]+>/g, "") }
+  implicitHeight: Math.max(42, col.implicitHeight) + 24
+  radius: 16; color: critical && (one || !wide) ? Theme.secondC : Theme.card; clip: true
+  Behavior on implicitHeight { Move { base: 440 } }
+  opacity: 1 - Math.min(0.8, Math.abs(x) / Math.max(1, width))
+  Behavior on x { enabled: !flick.active; Move { base: 440 } }
   DragHandler { id: flick; yAxis.enabled: false; onActiveChanged: if (!active) { if (Math.abs(root.x) > root.width * 0.3) root.closed(); else root.x = 0 } }
   TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: root.closed() }
   TapHandler { onTapped: root.wide = !root.wide }
 
-  ClippingRectangle {
-    x: 12; y: 12; width: 42; height: 42; radius: 21; color: root.critical ? Theme.bad : Theme.secondC
-    Icon { visible: !root.pic; anchors.centerIn: parent; name: root.critical ? "priority_high" : "info"; on: true; size: 22; color: root.critical ? Theme.badC : Theme.secondInk }
-    Image { visible: root.pic; anchors.fill: parent; source: root.pic; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(84, 84); asynchronous: true }
-  }
+  // When each one came, kept with the notification's own list.
+  readonly property date came: new Date()
+  property string ago: "now"
+  Timer { interval: 30000; repeat: true; running: true; onTriggered: { const m = Math.floor((new Date() - root.came) / 60000); root.ago = m < 1 ? "now" : m < 60 ? m + "m" : Math.floor(m / 60) + "h" } }
+
+  FrameFace { x: 12; y: 12 + (root.wide && !root.one ? 28 : 0); n: root.n; Behavior on y { Move { base: 440 } } }
   Column {
     id: col
-    x: 66; y: 12; width: parent.width - 66 - 44; spacing: 3
-    Txt { visible: root.wide && !!text; width: parent.width; text: (root.n?.appName ?? "") + "  •  " + root.ago; step: -2; color: root.critical ? root.ink : Theme.dim }
-    Txt { width: parent.width; text: (root.n?.summary || root.n?.appName || "") + (root.wide ? "" : "  •  " + root.ago); weight: Font.Medium; color: root.ink }
-    Txt { visible: !!text; width: parent.width; text: root.wide ? root.body : root.body.replace(/\n/g, " "); step: -1; color: root.critical ? root.ink : Theme.dim; wrapMode: root.wide ? Text.Wrap : Text.NoWrap; maximumLineCount: root.wide ? 8 : 1 }
-    Flow {
-      visible: root.wide; width: parent.width; spacing: 6; topPadding: 6
-      Btn { h: 32; icon: "close"; Accessible.name: "Dismiss"; onClicked: { root.closed(); root.n?.dismiss() } }
-      Repeater { model: root.n?.actions ?? []; Btn { required property var modelData; h: 32; text: modelData.text; onClicked: modelData.invoke() } }
+    x: 66; y: 12; width: parent.width - 78; spacing: root.wide ? 4 : 0
+    Item {
+      width: parent.width; height: 24
+      Say { visible: !root.one || root.wide; anchors.verticalCenter: parent.verticalCenter; width: when.x - 8; text: root.n?.appName ?? ""; color: Theme.dim }
+      Say { visible: root.one && !root.wide; anchors.verticalCenter: parent.verticalCenter; width: when.x - 8; text: root.n?.summary || root.n?.appName || ""; color: root.critical ? Theme.secondInk : Theme.fg }
+      Say { id: when; anchors { right: pill.left; rightMargin: 8; verticalCenter: parent.verticalCenter } text: root.ago; opacity: root.wide && !root.one ? 0 : 1; color: root.critical ? Theme.second : Theme.line }
+      Rectangle {
+        id: pill
+        readonly property color ink: root.critical && !root.one ? Theme.ink : Theme.dim
+        anchors.right: parent.right; width: root.one ? 24 : pr.implicitWidth + 16; height: 24; radius: 12; color: root.one ? "transparent" : root.critical ? Theme.accent : Theme.high
+        Ripple { area: pm; ink: pill.ink }
+        Row { id: pr; anchors.centerIn: parent; spacing: 4; Say { visible: !root.one; text: root.list.length; color: pill.ink } Icon { name: "expand_more"; size: 20; color: pill.ink; rotation: root.wide ? 180 : 0; Behavior on rotation { Move { base: 440 } } } }
+        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.wide = !root.wide }
+      }
+    }
+    Repeater {
+      model: root.wide ? root.list : root.list.slice(0, 3)
+      Rectangle {
+        id: it
+        required property var modelData
+        required property int index
+        readonly property bool hot: modelData?.urgency === NotificationUrgency.Critical
+        readonly property real pad: root.wide && !root.one ? 12 : 0
+        width: col.width; height: root.wide ? Math.max(root.one ? 0 : 50, full.implicitHeight + pad * 2) : 20; radius: 12
+        color: root.wide && !root.one ? (hot ? Theme.secondC : Theme.high) : "transparent"
+        FrameFace { visible: root.wide && it.index > 0; x: -54; y: 4; n: it.modelData }
+        Row {
+          visible: !root.wide; spacing: 8
+          Say { id: t1; visible: !root.one; width: Math.min(implicitWidth, it.width * 0.6); text: it.modelData?.summary ?? ""; color: it.hot ? Theme.secondInk : Theme.fg }
+          Say { width: it.width - (t1.visible ? t1.width + 8 : 0); text: root.plain(it.modelData?.body).replace(/\n/g, " "); color: it.hot ? Theme.second : Theme.dim }
+        }
+        ColumnLayout {
+          id: full
+          visible: root.wide; x: it.pad; y: it.pad; width: it.width - it.pad * 2; spacing: 4
+          Say { Layout.fillWidth: true; text: it.modelData?.summary ?? ""; wrapMode: Text.Wrap; color: it.hot ? Theme.secondInk : Theme.fg }
+          Say { Layout.fillWidth: true; visible: !!text; text: root.plain(it.modelData?.body); wrapMode: Text.Wrap; maximumLineCount: 12; color: it.hot ? Theme.second : Theme.dim }
+          FrameKeys { Layout.fillWidth: true; Layout.topMargin: 8; n: it.modelData; onDropped: if (root.one) root.closed() }
+        }
+      }
     }
   }
-  Btn { anchors { right: parent.right; top: parent.top; margins: 8 } h: 30; flat: true; ink: root.ink; icon: root.wide ? "expand_less" : "expand_more"; onClicked: root.wide = !root.wide }
 }

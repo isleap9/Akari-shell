@@ -29,7 +29,7 @@ Item {
   Timer { id: drop; interval: Theme.ms(500); onTriggered: root.name = "" }
 
   Component { id: launcher; Launcher { bar: root.bar } }
-  Component { id: controls; Loader { sourceComponent: Cfg.o.bar.controls === "sidebar" ? side : panel; Component { id: side; Sidebar { bar: root.bar } } Component { id: panel; Controls { bar: root.bar } } } }
+  Component { id: controls; Loader { sourceComponent: Cfg.o.bar.controls !== "sidebar" ? panel : root.bar.framed ? slim : side; Component { id: slim; FrameSide { bar: root.bar } } Component { id: side; Sidebar { bar: root.bar } } Component { id: panel; Controls { bar: root.bar } } } }
 
   Component {
     id: tray
