@@ -142,6 +142,8 @@ var PAGES = [
       rg("bar.radius", "Roundness", 24, 0, 48, " px", "Not used by full and hug"),
       sw("bar.join", "Panels grow out of the bar", true, "Off floats them next to it"),
       rg("bar.rim", "Frame thickness", 10, 4, 30, " px", "Only for the frame shape"),
+      sw("bar.hover", "Open by pointing", true, "Frame only: its edges and icons react to the pointer"),
+      sw("bar.shadow", "Shadow along the frame", true, "Off in game mode"),
       sw("bar.shelf", "Catch files dragged onto the bar", true, "They wait on the shelf until you drag them out"),
       sw("bar.compact", "Island shrinks to its centre", false, "Point at it to see the rest"),
       sw("bar.tall", "Side bars widen into panels", true, "Left and right edges only"),
@@ -159,7 +161,7 @@ var PAGES = [
       rg("island.wide", "Longest song title", 200, 60, 500, " px", "", { when: "island.media" }),
       sw("island.timer", "Show the focus timer", true),
       sw("island.flash", "Show volume, brightness and other changes", true),
-      sw("notif.island", "Open for notifications", true, "Needs the live shape") ] },
+      sw("notif.island", "Open for notifications", true, "Live and frame shapes") ] },
     { n: "Your own widget", rows: [
       tx("bar.cmd", "Show the output of", "", "A command. Add the Command widget to the bar to see it"),
       tx("bar.cmdIcon", "Icon", "terminal", "A name from fonts.google.com/icons"),

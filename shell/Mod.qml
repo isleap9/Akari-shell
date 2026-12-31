@@ -46,6 +46,7 @@ Item {
     property alias spacing: grid.spacing
     signal clicked(var e)
     signal wheel(int dir)
+    property bool scrolls: false               // does something of its own when scrolled on the frame bar
     Component.onCompleted: if (panel) root.bar.homes[panel] = pill
     Component.onDestruction: if (panel && root.bar.homes[panel] === pill) delete root.bar.homes[panel]
     implicitWidth: root.vertical ? root.cell : Math.max(root.cell, grid.implicitWidth + pad * 2)
@@ -63,7 +64,7 @@ Item {
       anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       cursorShape: Qt.PointingHandCursor
       onClicked: (e) => { if (pill.panel && e.button === Qt.LeftButton) root.bar.toggle(pill.panel, pill); else pill.clicked(e) }
-      onWheel: (e) => pill.wheel(e.angleDelta.y > 0 ? 1 : -1)
+      onWheel: (e) => { const d = e.angleDelta.y > 0 ? 1 : -1; if (root.framed && !pill.scrolls) { const p = mapToItem(null, e.x, e.y); root.bar.scroll(root.vertical ? p.y : p.x, d) } else pill.wheel(d) }
     }
     Grid {
       id: grid
@@ -94,7 +95,7 @@ Item {
         return ids.sort((a, b) => a - b)
       }
       spacing: kind === "dots" ? 7 : 5
-      fill: Theme.card; pad: kind === "dots" ? 13 : slotted ? 4 : 6
+      scrolls: true; fill: Theme.card; pad: kind === "dots" ? 13 : slotted ? 4 : 6
       function go(id) { root.bar.dispatch("hl.dsp.focus({ workspace = " + JSON.stringify(String(id)) + " })", "workspace " + id) }
       onWheel: (d) => go(d > 0 ? "m-1" : "m+1")
       // App icons or symbols: the marker stretches as it moves, and used workspaces share a background behind app icons.
@@ -201,7 +202,8 @@ Item {
       implicitWidth: root.vertical ? root.cell : root.framed ? room : Math.max(root.cell, inline.implicitWidth + pad * 2)
       implicitHeight: root.vertical ? room : root.cell
       spacing: 8
-      onClicked: (e) => { if (e.button === Qt.MiddleButton) win?.close() }
+      onClicked: (e) => { if (e.button === Qt.MiddleButton) win?.close(); else if (root.framed) root.bar.toggle("window", tt) }
+      Spot { bar: root.bar; to: "window" }
       Icon { visible: root.framed; name: tt.win ? Sys.symbolFor(tt.win.appId) : "desktop_windows"; size: root.ic - 2; color: Theme.accent }
       Item {
         visible: root.framed
@@ -238,7 +240,7 @@ Item {
     Pill {
       id: md
       readonly property var p: Media.player
-      panel: "media"; shown: !!p || (root.flat && !root.vertical); pad: root.flat ? 8 : 6; spacing: 8
+      panel: "media"; scrolls: true; shown: !!p || (root.flat && !root.vertical); pad: root.flat ? 8 : 6; spacing: 8
       fill: root.vivid && !root.flat ? Theme.thirdC : Theme.card; rest: root.vivid && !root.flat ? Theme.thirdInk : Theme.fg
       onClicked: (e) => { if (e.button === Qt.MiddleButton) p?.togglePlaying() }
       onWheel: (d) => d > 0 ? p?.next() : p?.previous()
@@ -347,6 +349,7 @@ Item {
           required property var modelData
           size: root.ic; source: modelData.icon
           QsMenuOpener { menu: it.modelData.menu }     // keeps the menu loaded; some apps take seconds to send it
+          HoverHandler { margin: 4; onHoveredChanged: if (!hovered) root.bar.unpoint(); else if (it.modelData.hasMenu) root.bar.pointTray(it.modelData, it) }
           MouseArea {
             anchors.fill: parent; anchors.margins: -4; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
             onClicked: (e) => {
@@ -378,11 +381,11 @@ Item {
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
       }
-      Txt { visible: Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink }
-      Icon { name: Net.icon; size: root.ic - 2; color: st.ink }
-      Icon { visible: (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink }
-      Icon { name: Sys.volumeIcon; size: root.ic - 2; color: st.ink }
-      Txt { visible: st.bat?.isLaptopBattery ?? false; text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; weight: Font.Bold; color: st.ink }
+      Txt { visible: Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink; Spot { bar: root.bar; to: "layout" } }
+      Icon { name: Net.icon; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "net" } }
+      Icon { visible: (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "blue" } }
+      Icon { name: Sys.volumeIcon; size: root.ic - 2; color: st.ink; Spot { bar: root.bar; to: "sound" } }
+      Txt { visible: st.bat?.isLaptopBattery ?? false; text: Math.round((st.bat?.percentage ?? 0) * 100) + "%"; step: -2; weight: Font.Bold; color: st.ink; Spot { bar: root.bar; to: "battery" } }
       Icon {
         name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; size: root.ic - 2; color: st.ink; on: Notifs.count > 0
         Rectangle { visible: Notifs.count > 0 && !Cfg.o.notif.dnd; width: 7; height: 7; radius: 4; color: st.active ? Theme.ink : Theme.accent; anchors { right: parent.right; top: parent.top } }

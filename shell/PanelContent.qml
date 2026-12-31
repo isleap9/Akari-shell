@@ -13,7 +13,8 @@ Item {
   required property var bar
   property string name
   property real rise: 0
-  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, notice, shelf, mirror, ai })
+  property bool live: bar.panel !== ""
+  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray, notice, shelf, mirror, ai, net, blue, sound, battery, layout, window, levels, notices, tools })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -23,11 +24,8 @@ Item {
     sourceComponent: root.parts[root.name] ?? null
     focus: true
   }
-  Connections {
-    target: root.bar
-    // Let the closing animation finish, then free the panel.
-    function onPanelChanged() { if (root.bar.panel) drop.stop(); else drop.restart() }
-  }
+  // Let the closing animation finish, then free the panel.
+  onLiveChanged: if (live) drop.stop(); else drop.restart()
   Timer { id: drop; interval: Theme.ms(500); onTriggered: root.name = "" }
 
   Component { id: launcher; Launcher { bar: root.bar } }
@@ -74,6 +72,15 @@ Item {
       Timer { running: !!nt.n && !hov.hovered && !card.critical; interval: Cfg.o.notif.time * 1000; onTriggered: Notifs.hide(nt.n) }
     }
   }
+  Component { id: net; Peeks { bar: root.bar; kind: "net" } }
+  Component { id: blue; Peeks { bar: root.bar; kind: "blue" } }
+  Component { id: sound; Peeks { bar: root.bar; kind: "sound" } }
+  Component { id: battery; Peeks { bar: root.bar; kind: "battery" } }
+  Component { id: layout; Peeks { bar: root.bar; kind: "layout" } }
+  Component { id: window; Peeks { bar: root.bar; kind: "window" } }
+  Component { id: levels; Peeks { bar: root.bar; kind: "levels" } }
+  Component { id: notices; Peeks { bar: root.bar; kind: "notices" } }
+  Component { id: tools; Peeks { bar: root.bar; kind: "tools" } }
   Component { id: keys; Binds { bar: root.bar } }
 
   Component {
@@ -120,9 +127,11 @@ Item {
   component Choices: Item {
     id: ch
     property var items: []        // [icon, label, function]
-    implicitWidth: items.length * 88 + 20; implicitHeight: 148
-    Row {
+    property bool tall: false      // stacked, for the side of the frame
+    implicitWidth: tall ? 110 : items.length * 88 + 20; implicitHeight: tall ? items.length * 110 + 22 : 148
+    Grid {
       id: row
+      columns: ch.tall ? 1 : 99
       anchors.centerIn: parent
       spacing: 10
       focus: true
@@ -130,6 +139,8 @@ Item {
       Component.onCompleted: forceActiveFocus()
       Keys.onLeftPressed: cur = Math.max(0, cur - 1)
       Keys.onRightPressed: cur = Math.min(ch.items.length - 1, cur + 1)
+      Keys.onUpPressed: cur = Math.max(0, cur - 1)
+      Keys.onDownPressed: cur = Math.min(ch.items.length - 1, cur + 1)
       Keys.onReturnPressed: go(cur)
       function go(i) { root.bar.close(); ch.items[i][2]() }
       Repeater {
@@ -157,7 +168,7 @@ Item {
   }
   Component {
     id: session
-    Choices { items: [
+    Choices { tall: root.bar.framed; items: [
       ["lock", "Lock", () => Sys.lock()], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")],
       ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")],     // a clean exit, so SDDM comes back
       ["restart_alt", "Restart", () => Sys.sh("systemctl reboot")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff"), true] ] }

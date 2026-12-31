@@ -21,14 +21,15 @@ PanelWindow {
     function onVolumeChanged() { win.pop() }
     function onMutedChanged() { win.pop() }
   }
-  // The live island shows levels itself.
+  // The live island and the frame show levels themselves.
+  readonly property bool framed: Cfg.o.bar.style === "frame" && Cfg.o.bar.join && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false) && Quickshell.screens.some((s) => s.name === Hyprland.focusedMonitor?.name && Sys.shows(Cfg.o.bar.screens, s))
   readonly property bool island: Cfg.o.island.flash && !Cfg.o.bar.hide && Cfg.o.bar.start.concat(Cfg.o.bar.center, Cfg.o.bar.end).includes("island") && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false)
   property bool sun: false          // showing brightness instead of volume
   property real level: 0
   Connections { target: Bright; function onShown(v) { win.level = v; win.pop(); win.sun = true } }
   Timer { id: arm; interval: 2500; running: true }     // ignore the first readings after login
   Timer { id: hide; interval: 1300; onTriggered: win.on = false }
-  function pop() { if (!Cfg.o.sound.osd || arm.running || island) return; sun = false; on = true; hide.restart() }
+  function pop() { if (!Cfg.o.sound.osd || arm.running || island || framed) return; sun = false; on = true; hide.restart() }
   Rectangle {
     id: box
     anchors.horizontalCenter: parent.horizontalCenter

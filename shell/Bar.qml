@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -7,7 +8,10 @@ import Quickshell.Hyprland
 //   live (three pieces, the middle one is the live island), frame (runs around the whole screen), hug (full, with curved
 //   corners), full, floating, split and island. All of them are the same three segments, so switching shape or edge just
 //   animates where the segments sit.
-// Panels open in one of three ways: `merges` (the piece you pressed grows into the panel), `flush` (the panel pours out
+// The frame has drawers (Spill.qml) of its own on every edge: the dashboard at the top, search at the bottom, power, levels
+// and the sidebar on the right, notifications and tools in the corners. Pointing at an edge or a bar icon opens some of
+// them for as long as the pointer stays (`airy`).
+// Other panels open in one of three ways: `merges` (the piece you pressed grows into the panel), `flush` (the panel pours out
 // of the bar's edge) or floating next to the bar, when Settings > Bar > "Panels grow out of the bar" is off.
 PanelWindow {
   id: win
@@ -19,6 +23,12 @@ PanelWindow {
   readonly property int t: c.size
   readonly property bool flat: style === "full" || style === "hug" || style === "frame"
   readonly property int rim: style === "frame" ? c.rim : 0      // the frame's thickness on the other three edges
+  readonly property bool ringed: style === "frame"
+  readonly property bool framed: ringed && c.join               // with its drawers
+  property real thick: ringed && away ? rim : t                 // a hidden bar shrinks into the frame
+  Behavior on thick { Move { base: 400 } }
+  function inset(e) { return edge === e ? thick : rim }          // how far the frame reaches in from an edge
+  function dist(e, x, y) { return e === "left" ? x : e === "right" ? width - x : e === "top" ? y : height - y }
   readonly property int m: flat ? 0 : c.gap
   readonly property real r: flat ? 0 : Math.min(c.radius, t / 2)
   readonly property real len: vertical ? height : width
@@ -30,18 +40,30 @@ PanelWindow {
   onPanelChanged: Notifs.listed = panel === "controls"
   property bool hovering: hover.hovered || panel !== ""
   readonly property bool shrunk: style === "island" && c.compact && !hovering
-  readonly property bool away: c.hide && !hovering && !peek.running
+  readonly property bool away: c.hide && !peek.running && (ringed ? !pinned && !nearBar && !boxed : !hovering)
   signal settings()
 
   function dispatch(lua, plain) { Hyprland.dispatch(Hyprland.usingLua ? lua : plain) }
   property string mode: ""             // what the launcher starts in: clipboard, emoji or nothing
-  function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; content.name = "" } if (same) { box.shut(); return } mode = m; open("launcher", null) }
+  function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; content.name = ""; finder.clear() } if (same) { close(); return } mode = m; open("launcher", null) }
   // The dashboard, on one of its tabs: today, perf or media.
-  function dash(tab, item) { if (panel === "calendar" && Cfg.o.dash === tab) { close(); return } if (tab) Cfg.set("dash", tab); if (panel !== "calendar") open("calendar", item) }
-  function toggle(name, item) { panel === name ? close() : open(name, item) }
+  function dash(tab, item) { if (panel === "calendar" && Cfg.o.dash === tab) { airy ? airy = false : close(); return } if (tab) Cfg.set("dash", tab); if (panel !== "calendar") open("calendar", item) }
+  function toggle(name, item) { panel !== name ? open(name, item) : airy ? airy = false : close() }      // a press keeps what pointing opened
   property var trayItem: null          // whose menu the "tray" panel shows
-  function trayMenu(i, item) { if (panel === "tray" && trayItem === i) { close(); return } trayItem = i; open("tray", item) }
-  function open(name, item) {
+  function trayMenu(i, item, air) { if (panel === "tray" && trayItem === i) { if (airy) airy = !!air; else if (!air) close(); return } trayItem = i; open("tray", item, air) }
+  // The frame's drawer for a panel. Panels without one use `box`.
+  function spill(name) { return !framed ? null : ({ calendar: dashboard, launcher: finder, session: power, tools: tools, controls: c.controls === "sidebar" ? sidebar : null })[name] ?? null }
+  readonly property bool boxed: panel !== "" && !spill(panel)
+  function open(name, item, air) {
+    airy = !!air
+    const fresh = !boxed
+    if (spill(name)) {
+      if (boxed) box.shut()
+      stage.forceActiveFocus()
+      if (name === "controls") Notifs.popups = []
+      panel = name
+      return
+    }
     let i = item ?? homes[name] ?? null
     if (i && !i.visible) i = null
     if (name === "launcher" && !vertical) i = null               // centred, like a search bar
@@ -52,7 +74,7 @@ PanelWindow {
       box.host = i && at >= 0 ? at : 1
     }
     content.name = name
-    if (!panel) {
+    if (fresh) {
       box.snap = true
       box.side = sidebar && !cells
       if (merges) { const b = stage.plan.bg[box.host], x = far ? across - m - t : m; box.x = vertical ? x : b[0]; box.y = vertical ? b[0] : x; box.width = vertical ? t : b[1]; box.height = vertical ? b[1] : t; box.radius = win.r }
@@ -80,23 +102,68 @@ PanelWindow {
   readonly property bool overBar: cells && !vertical && content.name === "launcher"      // the search takes the island's place
   readonly property real spare: cells && !vertical ? len - 2 * Math.max(stage.plan.bg[0][1], stage.plan.bg[2][1]) - 2 * m - 24 : len - 160
   readonly property bool flush: c.join && !merges && (flat || style === "floating")
-  function close() { panel = ""; mode = ""; soft = false; box.shut() }
+  function close() { if (boxed) box.shut(); panel = ""; mode = ""; soft = false; airy = false }
+
+  // ---- the frame follows the pointer ----
+  property bool airy: false            // opened by pointing, so it closes when the pointer leaves
+  property bool pinned: false          // a hidden bar that was dragged out
+  property bool nearBar: false
+  property bool nearLevels: false
+  property bool pointed: false         // the pointer is on a bar icon that has something to show
+  onNearBarChanged: if (!nearBar) peek.restart()
+  readonly property bool lively: framed && c.hover
+  function point(name, item) { if (!lively || (panel && !airy) || rims.pressed) return; pointed = true; drift.stop(); if (panel !== name || box.from !== item) { box.from = item; open(name, item, true) } }
+  function pointTray(i, item) { if (!lively || (panel && !airy)) return; pointed = true; drift.stop(); trayMenu(i, item, true) }
+  function unpoint() { pointed = false; if (airy && boxed) drift.restart() }
+  Timer { id: drift; interval: 300; onTriggered: if (win.airy && win.boxed && !win.pointed) win.close() }
+  function track() {
+    if (!ringed) return
+    const on = hover.hovered, x = hover.point.position.x, y = hover.point.position.y
+    nearBar = on && dist(edge, x, y) <= thick
+    if (!lively || rims.pressed) return
+    nearLevels = on && (levels.touches(x, y) || levels.holds(x, y))
+    if (panel && !airy) {
+      // A shortcut opened it; once pointed at, it goes when the pointer does.
+      if (on && (panel === "calendar" || panel === "tools") && spill(panel).holds(x, y)) airy = true
+      return
+    }
+    if (!on) { if (airy) close(); return }
+    const at = dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
+    if (at) { if (panel !== at) open(at, null, true); return }
+    if (!airy) return
+    if (!boxed) { if (!spill(panel).holds(x, y)) close(); return }
+    const g = 14
+    if (x >= box.x - g && x <= box.x + box.width + g && y >= box.y - g && y <= box.y + box.height + g) drift.stop()
+    else if (!nearBar) close()
+    else if (!pointed && !drift.running) drift.restart()
+  }
+  // Scrolling on the bar: volume on its first half, brightness on the other.
+  function scroll(at, d) { if (at < len / 2) Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100); else Bright.step(d * 0.05, screen?.name) }
+
+  // The levels show for a moment when they change.
+  property bool showLevels: false
+  function popLevels() { if (!framed || !Cfg.o.sound.osd || settle.running || Hyprland.focusedMonitor?.name !== screen?.name) return; showLevels = true; fade.restart() }
+  Timer { id: settle; interval: 2500; running: true }      // ignore the first readings after login
+  Timer { id: fade; interval: 1800; onTriggered: win.showLevels = false }
+  Connections { target: Sys; function onVolumeChanged() { win.popLevels() } function onMutedChanged() { win.popLevels() } }
+  Connections { target: Bright; function onShown(v) { win.popLevels() } }
 
   Connections { target: Sys; function onLockedChanged() { if (Sys.locked && win.panel) win.close() } }
 
   // `soft` panels leave the keyboard and the rest of the screen alone: notifications, and files being dragged.
   property bool soft: false
-  readonly property bool passive: soft || panel === "notice"
+  readonly property bool passive: soft || airy || panel === "notice"
 
   // Notifications on the live island. Toasts.qml shows them wherever the island can't.
   readonly property bool covered: hyprMonitor?.activeWorkspace?.hasFullscreen ?? false
-  readonly property bool greets: style === "live" && cells && Cfg.o.notif.island && !covered && !c.hide && (c.start.concat(c.center, c.end)).includes("island")
-  readonly property bool host: greets && (!panel || panel === "notice") && (Notifs.on === screen?.name || !Notifs.on)
+  readonly property bool greets: Cfg.o.notif.island && !covered && framed || style === "live" && cells && Cfg.o.notif.island && !covered && !c.hide && (c.start.concat(c.center, c.end)).includes("island")
+  readonly property bool host: greets && (framed || !panel || panel === "notice") && (Notifs.on === screen?.name || !Notifs.on)
   onHostChanged: Notifs.claim(screen?.name, host)
   Component.onDestruction: Notifs.claim(screen?.name, false)
   Connections {
     target: Notifs
     function onPopupsChanged() {
+      if (win.framed) return
       if (Notifs.popups.length && win.host && !win.panel) win.open("notice", null)
       else if (!Notifs.popups.length && win.panel === "notice") win.close()
     }
@@ -104,13 +171,25 @@ PanelWindow {
 
   WlrLayershell.namespace: "akari-bar"
   WlrLayershell.layer: WlrLayer.Top
-  WlrLayershell.keyboardFocus: panel && !passive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+  WlrLayershell.keyboardFocus: panel && !passive ? WlrKeyboardFocus.Exclusive : airy ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   exclusionMode: ExclusionMode.Ignore
   anchors { top: true; bottom: true; left: true; right: true }
   color: "transparent"
   mask: Region {
     width: win.panel && !win.passive ? win.width : 0; height: win.panel && !win.passive ? win.height : 0
-    Region { x: box.x; y: box.y; width: win.panel ? box.width : 0; height: win.panel ? box.height : 0 }
+    Region { x: box.x; y: box.y; width: win.boxed ? box.width : 0; height: win.boxed ? box.height : 0 }
+    Region { x: dashboard.x; y: dashboard.y; width: dashboard.open ? dashboard.width : 0; height: dashboard.open ? dashboard.height : 0 }
+    Region { x: finder.x; y: finder.y; width: finder.open ? finder.width : 0; height: finder.open ? finder.height : 0 }
+    Region { x: power.x; y: power.y; width: power.open ? power.width : 0; height: power.open ? power.height : 0 }
+    Region { x: levels.x; y: levels.y; width: levels.open ? levels.width : 0; height: levels.open ? levels.height : 0 }
+    Region { x: sidebar.x; y: sidebar.y; width: sidebar.open ? sidebar.width : 0; height: sidebar.open ? sidebar.height : 0 }
+    Region { x: tools.x; y: tools.y; width: tools.open ? tools.width : 0; height: tools.open ? tools.height : 0 }
+    Region { x: notices.x; y: notices.y; width: notices.open ? notices.width : 0; height: notices.open ? notices.height : 0 }
+    // The frame itself listens for the pointer.
+    Region { width: win.ringed ? win.width : 0; height: win.rim }
+    Region { y: win.height - win.rim; width: win.ringed ? win.width : 0; height: win.rim }
+    Region { width: win.rim; height: win.ringed ? win.height : 0 }
+    Region { x: win.width - win.rim; width: win.rim; height: win.ringed ? win.height : 0 }
     Region { x: seg0.x; y: seg0.y; width: win.away ? 0 : seg0.width; height: win.away ? 0 : seg0.height }
     Region { x: seg1.x; y: seg1.y; width: win.away ? 0 : seg1.width; height: win.away ? 0 : seg1.height }
     Region { x: seg2.x; y: seg2.y; width: win.away ? 0 : seg2.width; height: win.away ? 0 : seg2.height }
@@ -123,7 +202,7 @@ PanelWindow {
     WlrLayershell.namespace: "akari-reserve"
     anchors { top: win.edge !== "bottom"; bottom: win.edge !== "top"; left: win.edge !== "right"; right: win.edge !== "left" }
     implicitWidth: 1; implicitHeight: 1
-    exclusiveZone: win.c.hide ? 0 : win.t + win.m
+    exclusiveZone: win.c.hide && !win.pinned ? win.rim : win.t + win.m
     color: "transparent"
     mask: Region {}
   }
@@ -149,16 +228,41 @@ PanelWindow {
     x: win.edge === "right" ? win.width - s : 0; y: win.edge === "bottom" ? win.height - s : 0
     width: win.vertical ? s : win.width; height: win.vertical ? win.height : s
   }
+  // Drags that start on the frame pull its drawers out, or a hidden bar.
+  MouseArea {
+    id: rims
+    property point from
+    property string side
+    anchors.fill: parent; enabled: win.ringed
+    onPressed: (e) => { from = Qt.point(e.x, e.y); side = win.dist(win.edge, e.x, e.y) <= win.thick ? "bar" : ["right", "top", "bottom"].find((s) => win.dist(s, e.x, e.y) <= win.rim) ?? "" }
+    onPositionChanged: (e) => {
+      const dx = e.x - from.x, dy = e.y - from.y, put = (n) => { if (win.panel !== n) win.open(n, null) }
+      if (side === "bar") {
+        const d = win.dist(win.edge, e.x, e.y) - win.dist(win.edge, from.x, from.y)
+        if (Math.abs(d) > 20) win.pinned = d > 0
+      }
+      if (!win.framed) return
+      if (side === "top" && dy > 50) put("calendar")
+      if (side === "bottom" && dy < -50) put("launcher")
+      if (side === "right") {
+        const mid = power.touches(from.x, from.y)
+        if (dx < (mid ? -200 : -40)) put("controls")
+        else if (mid && dx < -30) { if (win.panel !== "controls") put("session") }
+      }
+    }
+    onReleased: win.track()
+    onWheel: (e) => { if (win.dist(win.edge, e.x, e.y) <= win.thick) win.scroll(win.vertical ? e.y : e.x, e.angleDelta.y > 0 ? 1 : -1) }
+  }
   MouseArea { anchors.fill: parent; enabled: win.panel && !win.passive; onClicked: win.close() }
   Timer { id: peek; interval: 500 }
-  HoverHandler { id: hover; onHoveredChanged: if (!hovered) peek.restart() }
+  HoverHandler { id: hover; onHoveredChanged: { if (!hovered) peek.restart(); win.track() } onPointChanged: win.track() }
 
   Item {
     id: stage
     anchors.fill: parent
     focus: true
     Keys.onEscapePressed: win.close()
-    property real slide: win.away ? -(win.t + win.m) : 0
+    property real slide: win.away && !win.ringed ? -(win.t + win.m) : 0
     Behavior on slide { Move { base: 360 } }
     transform: Translate { x: win.vertical ? (win.far ? -stage.slide : stage.slide) : 0; y: win.vertical ? 0 : (win.far ? -stage.slide : stage.slide) }
 
@@ -178,9 +282,9 @@ PanelWindow {
     component Seg: Rectangle {
       property int i
       readonly property var b: stage.plan.bg[i]
-      readonly property real cross: win.far ? win.across - win.m - win.t : win.m
+      readonly property real cross: win.far ? win.across - win.m - win.thick : win.m
       x: win.vertical ? cross : b[0]; y: win.vertical ? b[0] : cross
-      width: win.vertical ? win.t : b[1]; height: win.vertical ? b[1] : win.t
+      width: win.vertical ? win.thick : b[1]; height: win.vertical ? b[1] : win.thick
       radius: win.r; color: Theme.bg
       visible: b[1] > 0
       Behavior on x { Move { base: 480 } }
@@ -193,7 +297,10 @@ PanelWindow {
     Item {
     id: back
     anchors.fill: parent
-    layer.enabled: Theme.opacity < 1
+    readonly property bool shade: win.framed && win.c.shadow && !Sys.game
+    layer.enabled: Theme.opacity < 1 || shade
+    layer.effect: shade ? shadow : null
+    Component { id: shadow; MultiEffect { autoPaddingEnabled: false; shadowEnabled: true; blurMax: 16; shadowBlur: 1; shadowColor: "#000000"; shadowOpacity: 0.7 } }
     opacity: Theme.opacity
     // The frame's sides, then the curved pieces where the bar (and frame) meet the screen.
     Repeater {
@@ -211,9 +318,8 @@ PanelWindow {
         required property int modelData
         readonly property bool r: modelData === 1 || modelData === 2
         readonly property bool b: modelData > 1
-        function inset(e) { return win.edge === e ? win.t : win.rim }
         size: win.c.radius; turn: modelData
-        x: r ? win.width - size - inset("right") : inset("left"); y: b ? win.height - size - inset("bottom") : inset("top")
+        x: r ? win.width - size - win.inset("right") : win.inset("left"); y: b ? win.height - size - win.inset("bottom") : win.inset("top")
       }
     }
     Seg { id: seg0; i: 0 }
@@ -232,16 +338,34 @@ PanelWindow {
       y: box.side ? box.y + box.height - size : win.vertical ? box.y + box.height : win.far ? box.y + box.height - size : box.y
       turn: box.side ? 2 : win.vertical ? (win.far ? 1 : 0) : win.far ? 3 : 0 }
 
+    FrameSkin { s: dashboard }
+    FrameSkin { s: finder }
+    FrameSkin { s: power }
+    FrameSkin { s: levels }
+    FrameSkin { s: sidebar }
+    FrameSkin { s: tools }
+    FrameSkin { s: notices }
+
     // The panel's background. The panel itself is `box`, below.
     Rectangle { x: box.x; y: box.y; width: box.width; height: box.height; radius: box.radius; color: Theme.bg; opacity: box.opacity; visible: box.visible
       topLeftRadius: box.topLeftRadius; topRightRadius: box.topRightRadius; bottomRightRadius: box.bottomRightRadius; bottomLeftRadius: box.bottomLeftRadius }
     }
+
+    // The frame's drawers.
+    Spill { id: dashboard; bar: win; part: "calendar"; edge: "top"; reach: 880; open: win.framed && win.panel === "calendar" }
+    Spill { id: finder; bar: win; part: "launcher"; edge: "bottom"; open: win.framed && win.panel === "launcher" }
+    Spill { id: power; bar: win; part: "session"; edge: "right"; push: sidebar.depth; reach: 560; open: win.framed && win.panel === "session" }
+    Spill { id: levels; bar: win; part: "levels"; edge: "right"; push: sidebar.depth + power.depth; open: win.framed && !win.covered && (win.showLevels || win.nearLevels) }
+    Spill { id: sidebar; bar: win; part: "controls"; edge: "right"; align: "fill"; open: win.framed && win.panel === "controls" && win.c.controls === "sidebar" }
+    Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: "end"; reach: 432; open: win.framed && win.panel === "tools" }
+    Spill { id: notices; bar: win; part: "notices"; edge: Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: Cfg.o.notif.pos.endsWith("left") ? "start" : "end"; open: win.framed && win.host && Notifs.popups.length > 0 }
 
     // The panel.
     Rectangle {
       id: box
       property bool snap: false
       property real anchor: 0
+      property var from: null          // the bar icon it was opened from by pointing
       property int host: 1             // the segment that turns into the panel
       property bool side: false        // quick settings as a full-height sidebar
       readonly property var home: stage.plan.bg[win.cells ? host : 1]
@@ -261,7 +385,7 @@ PanelWindow {
         const near = win.m + (attach ? 0 : win.t + (win.flush ? 0 : 8)), own = home[1]
         const W = win.vertical ? w + lead : attach ? Math.max(w, own) : w
         const H = win.vertical ? (tall ? win.height - 2 * win.m : attach ? Math.max(h, own) : h) : high ? win.height - 2 * win.m : h + lead
-        const edge = win.flush ? win.m + win.r + 32 : 8
+        const edge = win.ringed && win.flush ? win.rim + win.c.radius + 26 : win.flush ? win.m + win.r + 32 : 8
         const along = (size) => tall ? win.m : !attach ? Math.max(edge, Math.min(anchor - size / 2, win.len - size - edge))
           : win.cells && host === 0 ? home[0] : win.cells && host === 2 ? home[0] + own - size : Math.max(8, Math.min(home[0] + own / 2 - size / 2, win.len - size - 8))
         width = W; height = H
@@ -289,16 +413,16 @@ PanelWindow {
       readonly property var square: !win.flush || side ? [] : ({ top: [0, 1], bottom: [2, 3], left: [0, 3], right: [1, 2] })[win.edge]
       topLeftRadius: square.includes(0) ? 0 : radius; topRightRadius: square.includes(1) ? 0 : radius
       bottomRightRadius: square.includes(2) ? 0 : radius; bottomLeftRadius: square.includes(3) ? 0 : radius
-      onWChanged: if (win.panel) place()
-      onHChanged: if (win.panel) place()
-      onLeadChanged: if (win.panel) place()
-      onHomeChanged: if (win.panel && attach) place()
+      onWChanged: if (win.boxed) place()
+      onHChanged: if (win.boxed) place()
+      onLeadChanged: if (win.boxed) place()
+      onHomeChanged: if (win.boxed && attach) place()
       color: "transparent"
       border.width: Cfg.o.look.border && !attach && !win.flush ? 1 : 0; border.color: Theme.faint
       clip: true
-      opacity: win.panel ? 1 : 0
+      opacity: win.boxed ? 1 : 0
       visible: opacity > 0
-      Behavior on opacity { NumberAnimation { duration: Theme.ms(win.panel ? 60 : win.flush ? 420 : 300); easing.type: Easing.InQuint } }
+      Behavior on opacity { NumberAnimation { duration: Theme.ms(win.boxed ? 60 : win.flush ? 420 : 300); easing.type: Easing.InQuint } }
       Behavior on x { enabled: !box.snap; Move { base: 440 } }
       Behavior on y { enabled: !box.snap; Move { base: 440 } }
       Behavior on width { enabled: !box.snap; Move { base: 440 } }
@@ -307,12 +431,12 @@ PanelWindow {
       MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (e) => e.accepted = true }
       PanelContent {
         id: content
-        bar: win
+        bar: win; live: win.boxed
         width: box.attach && !win.vertical ? Math.max(box.w, box.home[1]) : box.w     // use the whole island
         height: box.tall || box.side ? box.height : box.high ? win.height - 2 * win.m - box.lead : box.h
         x: win.vertical ? (win.far ? 0 : box.lead) : (box.width - width) / 2
         y: win.vertical ? (box.height - height) / 2 : win.far ? 0 : box.lead
-        opacity: win.panel ? 1 : 0
+        opacity: win.boxed ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
         NumberAnimation { id: swap; target: content; property: "rise"; from: 14; to: 0; duration: Theme.ms(380); easing.type: Easing.OutCubic }
       }
@@ -328,7 +452,7 @@ PanelWindow {
       readonly property bool any: (win.vertical ? grid.implicitHeight : grid.implicitWidth) > 0
       readonly property int pad: win.style === "island" && i === 1 && Cfg.o.bar.start.concat(Cfg.o.bar.end).length ? 2 : 6
       readonly property real at: stage.plan.at[i] + pad
-      readonly property real cross: win.far ? win.across - win.m - win.t : win.m
+      readonly property real cross: win.far ? win.across - win.m - win.thick : win.m + win.thick - win.t      // slides out with a hiding frame
       x: win.vertical ? cross : at; y: win.vertical ? at : cross
       width: win.vertical ? win.t : Math.max(0, len - pad * 2); height: win.vertical ? Math.max(0, len - pad * 2) : win.t
       opacity: gone ? 0 : 1
