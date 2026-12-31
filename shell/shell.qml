@@ -44,6 +44,10 @@ ShellRoot {
     target: "shell"
     function panel(name: string): void { root.bar()?.toggle(name, null) }
     function tray(id: string): void { const i = SystemTray.items.values.find((x) => x.id.toLowerCase() === id.toLowerCase()); if (i) root.bar()?.trayMenu(i, null) }
+    function dash(tab: string): void { root.bar()?.dash(tab, null) }
+    function record(what: string): void { Recorder.toggle(what === "area", Hyprland.focusedMonitor?.name) }
+    function grab(what: string): void { Sys.grab(what) }
+    function brightness(step: string): void { Bright.step(Number(step) / 100, Hyprland.focusedMonitor?.name) }
     function launch(mode: string): void { root.bar()?.launch(mode) }
     function settings(): void { prefs.toggle() }
     function page(id: string): void { prefs.show(); prefs.go(id) }
@@ -53,5 +57,5 @@ ShellRoot {
     function set(key: string, value: string): void { let v = value; try { v = JSON.parse(value) } catch (e) {} if (typeof v === typeof Cfg.get(key)) Cfg.set(key, v) }
     function get(key: string): string { return JSON.stringify(Cfg.get(key)) }
   }
-  Component.onCompleted: { Sys.game; Walls.files; Notifs.count }
+  Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Updates.count; Weather.now }
 }

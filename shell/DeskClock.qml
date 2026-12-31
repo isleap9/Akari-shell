@@ -8,8 +8,21 @@ Item {
   readonly property int s: c.size
   readonly property string where: c.pos
   visible: c.on
-  implicitWidth: c.style === "cookie" ? s : digits.implicitWidth
-  implicitHeight: c.style === "cookie" ? s : digits.implicitHeight
+  readonly property bool sky: c.weather && Weather.ok
+  implicitWidth: Math.max(c.style === "cookie" ? s : digits.implicitWidth, sky ? chip.width : 0)
+  implicitHeight: (c.style === "cookie" ? s : digits.implicitHeight) + (sky ? chip.height + 14 : 0)
+  Rectangle {
+    id: chip
+    visible: root.sky; anchors { bottom: parent.bottom; horizontalCenter: root.c.style === "cookie" ? parent.horizontalCenter : undefined }
+    width: sk.implicitWidth + 32; height: 44; radius: 22; color: Theme.secondC
+    Row {
+      id: sk
+      anchors.centerIn: parent; spacing: 8
+      Icon { name: Weather.icon; on: true; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+      Txt { text: root.sky ? Weather.now.t + "°" : ""; step: 2; weight: Font.Bold; color: Theme.secondInk; anchors.verticalCenter: parent.verticalCenter }
+      Txt { text: Weather.text; step: -1; color: Theme.secondInk; anchors.verticalCenter: parent.verticalCenter }
+    }
+  }
   SystemClock { id: t; enabled: root.c.on; precision: root.c.seconds && root.c.style === "cookie" ? SystemClock.Seconds : SystemClock.Minutes }
 
   component Hand: Item {
@@ -20,7 +33,7 @@ Item {
   }
   Item {
     visible: root.c.style === "cookie"
-    anchors.fill: parent
+    width: root.s; height: root.s; anchors.horizontalCenter: parent.horizontalCenter
     MShape { anchors.fill: parent; color: Theme.secondC }
     Repeater {
       model: root.c.marks ? 12 : 0

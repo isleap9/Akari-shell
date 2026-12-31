@@ -12,6 +12,10 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 |---|---|
 | ![Displays page](screenshots/settings-displays.png) | ![Bar page](screenshots/settings-bar.png) |
 
+| Dashboard | Performance |
+|---|---|
+| ![Dashboard](screenshots/dashboard.png) | ![Performance](screenshots/performance.png) |
+
 ## Install
 
 You need Quickshell 0.3 or newer and a Hyprland that uses Lua config (0.55 or newer).
@@ -28,6 +32,9 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 
 ## What it does
 
+- **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
+- **Capture:** screenshots, screen recording, text and QR codes from anywhere on the screen
+- **Search:** apps, open windows, shell actions, every setting, sums, clipboard with pictures, emoji
 - **Bar:** hug (full width with curved corners), full, floating, split or island, on any edge, and it animates between them. Switch between ready-made layouts, or drag widgets around, in Settings > Bar.
 - **Search and overview:** Super + Space or Super + Tab. Type to find apps, do sums, run commands, or look up clipboard history and emoji. Under it are your workspaces with their windows in place: click to go there, drag a window to move it, middle click to close it.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.

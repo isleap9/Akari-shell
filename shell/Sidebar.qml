@@ -8,6 +8,7 @@ Item {
   id: root
   required property var bar
   implicitWidth: 440; implicitHeight: 900
+  Component.onCompleted: Bright.look()
   function page(id) { bar.close(); Sys.sh("qs -c akari ipc call shell page " + id) }
   property string up: ""
   FileView { path: "/proc/uptime"; onLoaded: { const m = Math.floor(parseFloat(text()) / 60), h = Math.floor(m / 60); root.up = "Up " + (h >= 24 ? Math.floor(h / 24) + "d " : "") + (h ? h % 24 + "h " : "") + m % 60 + "m" } }
@@ -35,6 +36,17 @@ Item {
         spacing: 4
         Slide { Layout.fillWidth: true; h: 38; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume; onMoved: (v) => Sys.setVolume(v) }
         Slide { Layout.fillWidth: true; h: 38; visible: !!Sys.mic?.audio; icon: Sys.mic?.audio?.muted ? "mic_off" : "mic"; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
+        Repeater {
+          model: Bright.screens.length
+          RowLayout {
+            id: br
+            required property int index
+            readonly property var d: Bright.screens[index]
+            Layout.fillWidth: true; spacing: 10
+            Slide { Layout.fillWidth: true; h: 38; icon: "brightness_medium"; value: br.d.v; onMoved: (v) => Bright.set(br.d.id, v) }
+            Txt { visible: Bright.screens.length > 1; text: br.d.name; step: -3; color: Theme.dim; Layout.preferredWidth: 62 }
+          }
+        }
       }
     }
     Box {
@@ -42,7 +54,7 @@ Item {
       Tiles { id: tl; tileH: 60; anchors { left: parent.left; right: parent.right; margins: 10; verticalCenter: parent.verticalCenter } onPage: (id) => root.page(id) }
     }
     Box {
-      Layout.fillHeight: true; Layout.minimumHeight: 120
+      Layout.fillHeight: true; Layout.minimumHeight: 60
       ListView {
         id: list
         anchors { fill: parent; margins: 8; bottomMargin: 52 }
@@ -83,7 +95,7 @@ Item {
         Column {
           Layout.alignment: Qt.AlignVCenter; spacing: 6
           Repeater {
-            model: [["calendar", "calendar_month", "Calendar"], ["todo", "task_alt", "To do"], ["timer", "timer", "Timer"]]
+            model: [["calendar", "calendar_month", "Calendar"], ["todo", "task_alt", "To do"], ["timer", "timer", "Timer"], ["notes", "edit_note", "Notes"]]
             Item {
               id: tb
               required property var modelData
@@ -95,7 +107,28 @@ Item {
             }
           }
         }
-        Loader { Layout.fillWidth: true; Layout.fillHeight: true; sourceComponent: ({ calendar: calC, todo: todoC, timer: timerC })[tools.tab] }
+        Loader { Layout.fillWidth: true; Layout.fillHeight: true; sourceComponent: ({ calendar: calC, todo: todoC, timer: timerC, notes: notesC })[tools.tab] }
+      }
+    }
+  }
+  Component {
+    id: notesC
+    Rectangle {
+      radius: 14; color: Theme.high
+      Flickable {
+        id: nf
+        anchors { fill: parent; margins: 12 }
+        clip: true; contentHeight: note.height; boundsBehavior: Flickable.StopAtBounds
+        TextEdit {
+          id: note
+          width: nf.width; height: Math.max(implicitHeight, nf.height); wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
+          color: Theme.fg; selectionColor: Theme.accent; selectedTextColor: Theme.ink; selectByMouse: true
+          font.family: Theme.font; font.pixelSize: Theme.size - 1
+          Component.onCompleted: { text = Cfg.o.notes; cursorPosition = length; forceActiveFocus() }
+          onTextChanged: if (text !== Cfg.o.notes) Cfg.set("notes", text)
+          onCursorRectangleChanged: { const y = cursorRectangle.y, b = y + cursorRectangle.height; if (y < nf.contentY) nf.contentY = y; else if (b > nf.contentY + nf.height) nf.contentY = b - nf.height }
+        }
+        Txt { visible: !note.length; text: "Write anything. It saves by itself."; color: Theme.dim; step: -1 }
       }
     }
   }

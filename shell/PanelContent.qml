@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
-import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import "Schema.js" as Schema
 
@@ -14,7 +13,7 @@ Item {
   required property var bar
   property string name
   property real rise: 0
-  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, tray })
+  readonly property var parts: ({ launcher, controls, calendar, media, session, overview, capture, keys, tray })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -56,29 +55,8 @@ Item {
     }
   }
 
-  Component {
-    id: calendar
-    Item {
-      id: cal
-      implicitWidth: 380; implicitHeight: body.implicitHeight + 48
-      SystemClock { id: now; precision: SystemClock.Minutes }
-      ColumnLayout {
-        id: body
-        anchors { left: parent.left; right: parent.right; margins: 24; verticalCenter: parent.verticalCenter }
-        spacing: 14
-        ClippingRectangle {
-          Layout.fillWidth: true; implicitHeight: 104; radius: 24; color: Theme.primaryC
-          MShape { size: 150; color: Theme.tint(Theme.primaryInk, 0.08); anchors { right: parent.right; rightMargin: -26; verticalCenter: parent.verticalCenter } NumberAnimation on turn { running: Cfg.o.motion.speed > 0; from: 0; to: 360; duration: 60000; loops: Animation.Infinite } }
-          Column {
-            x: 20; anchors.verticalCenter: parent.verticalCenter
-            Txt { text: Qt.formatDateTime(now.date, Cfg.o.bar.clock.replace(":ss", "")); font.pixelSize: Theme.size * 3; weight: Font.Bold; color: Theme.primaryInk }
-            Txt { text: Qt.formatDate(now.date, "dddd d MMMM"); color: Theme.primaryInk }
-          }
-        }
-        Cal { Layout.fillWidth: true }
-      }
-    }
-  }
+  Component { id: calendar; Dash { bar: root.bar } }        // called calendar so existing shortcuts keep working
+  Component { id: keys; Binds { bar: root.bar } }
 
   Component {
     id: media
@@ -112,6 +90,8 @@ Item {
             Btn { h: 44; icon: "skip_previous"; enabled: md.p?.canGoPrevious ?? false; onClicked: md.p.previous() }
             Btn { h: 48; implicitWidth: 84; on: true; square: md.p?.isPlaying ?? false; icon: md.p?.isPlaying ? "pause" : "play_arrow"; enabled: md.p?.canTogglePlaying ?? false; onClicked: md.p.togglePlaying() }
             Btn { h: 44; icon: "skip_next"; enabled: md.p?.canGoNext ?? false; onClicked: md.p.next() }
+            Item { Layout.fillWidth: true }
+            Btn { h: 44; flat: true; icon: "lyrics"; Accessible.name: "Lyrics"; onClicked: root.bar.dash("media", null) }
           }
         }
       }
@@ -169,7 +149,9 @@ Item {
     Choices {
       function run(a) { Sys.sh("sleep 0.6; " + Schema.ACTIONS.find((x) => x.a === a).cmd) }      // after the panel has closed
       items: [["screenshot_region", "Area", () => run("shotArea")], ["select_window", "Window", () => run("shotWindow")],
-        ["screenshot_monitor", "Screen", () => run("shotScreen")], ["colorize", "Colour", () => run("colorPick")]]
+        ["screenshot_monitor", "Screen", () => run("shotScreen")], ["colorize", "Colour", () => run("colorPick")],
+        ["text_fields", "Text", () => Sys.grab("text")], ["qr_code_scanner", "QR code", () => Sys.grab("code")]].concat(Recorder.on ? [["stop_circle", "Stop", () => Recorder.stop(), true]]
+        : [["videocam", "Record", () => Recorder.start(false, root.bar.screen.name)], ["crop_free", "Record area", () => Recorder.start(true)]])
     }
   }
 

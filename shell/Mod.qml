@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -20,7 +21,7 @@ Item {
   readonly property int t: Cfg.o.bar.size
   readonly property int cell: Math.min(t - 10, 44)   // height of a widget inside the bar
   readonly property int ic: Math.round(cell * 0.55)
-  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils })
+  readonly property var parts: ({ launcher, workspaces, apps, title, clock, media, stats, tray, status, settings, session, utils, weather, updates, command })
   readonly property bool flat: Cfg.o.bar.style === "full" || Cfg.o.bar.style === "hug"
   readonly property bool vivid: Cfg.o.look.colorful
   readonly property bool shown: ld.item?.shown ?? true
@@ -239,7 +240,8 @@ Item {
     id: stats
     Pill {
       fill: Theme.card; pad: 12
-      onClicked: Sys.sh(Cfg.o.apps.terminal + " btop")
+      id: sp
+      onClicked: (e) => { if (e.button === Qt.LeftButton) root.bar.dash("perf", sp); else Sys.sh(Cfg.o.apps.terminal + " btop") }
       Repeater {
         model: [["memory_alt", 0], ["memory", 1]]
         Grid {
@@ -250,6 +252,42 @@ Item {
           Txt { text: Math.min(99, Math.round(v * 100)); width: Math.ceil(font.pixelSize * 1.25); horizontalAlignment: Text.AlignHCenter; step: -1; weight: Font.Medium }      // fixed width, or the bar re-centres on every change
         }
       }
+    }
+  }
+
+  Component {
+    id: weather
+    Pill {
+      id: wp
+      shown: Weather.ok; spacing: root.vertical ? 0 : 6; fill: root.flat ? Theme.card : "transparent"; pad: 10
+      onClicked: (e) => { if (e.button === Qt.LeftButton) root.bar.dash("today", wp); else Weather.refresh() }
+      Icon { name: Weather.icon; on: true; size: root.ic - 2; color: Theme.accent }
+      Txt { text: Weather.ok ? Weather.now.t + "°" : ""; step: -1; weight: Font.Medium; color: wp.ink }
+    }
+  }
+  Component {
+    id: updates
+    Pill {
+      id: up
+      shown: Updates.count > 0; spacing: root.vertical ? 0 : 6; pad: 10; fill: root.vivid ? Theme.thirdC : Theme.card; rest: root.vivid ? Theme.thirdInk : Theme.fg
+      onClicked: (e) => { if (e.button === Qt.LeftButton) Updates.install(); else Updates.check() }
+      Icon { name: "deployed_code_update"; size: root.ic - 2; color: up.ink }
+      Txt { text: Updates.count; step: -1; weight: Font.Bold; color: up.ink }
+    }
+  }
+  // The first line a command of yours prints.
+  Component {
+    id: command
+    Pill {
+      id: cp
+      property string out: ""
+      shown: Cfg.o.bar.cmd !== ""; spacing: 6; fill: root.flat ? Theme.card : "transparent"
+      onClicked: { if (Cfg.o.bar.cmdClick) Sys.sh(Cfg.o.bar.cmdClick); again.restart() }
+      Timer { id: again; interval: 400; onTriggered: cmdP.running = true }
+      Timer { interval: Cfg.o.bar.cmdEvery * 1000; repeat: true; triggeredOnStart: true; running: cp.shown; onTriggered: cmdP.running = true }
+      Process { id: cmdP; command: ["sh", "-c", Cfg.o.bar.cmd]; stdout: StdioCollector { onStreamFinished: cp.out = text.split("\n")[0].trim() } }
+      Icon { visible: name; name: Cfg.o.bar.cmdIcon; size: root.ic - 2; color: cp.ink }
+      Txt { visible: !root.vertical && text; text: cp.out; width: Math.min(implicitWidth, 240); step: -1; weight: Font.Medium; color: cp.ink }
     }
   }
 
@@ -299,6 +337,15 @@ Item {
       fill: root.vivid ? Theme.secondC : Theme.card; rest: root.vivid ? Theme.secondInk : Theme.fg
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
+      Rectangle {
+        visible: Recorder.on; width: root.vertical ? root.cell - 8 : 74; height: root.cell - 10; radius: height / 2; color: Theme.bad
+        Row {
+          anchors.centerIn: parent; spacing: 4
+          Icon { name: "stop"; on: true; size: 18; color: Theme.badC }
+          Txt { visible: !root.vertical; text: Recorder.time; step: -2; weight: Font.Bold; color: Theme.badC; font.features: ({ tnum: 1 }); anchors.verticalCenter: parent.verticalCenter }
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
+      }
       Txt { visible: Sys.layouts.length > 1; text: (Sys.layouts[Sys.layoutNow] ?? "").toUpperCase(); step: -2; weight: Font.Bold; color: st.ink }
       Icon { name: Net.icon; size: root.ic - 2; color: st.ink }
       Icon { visible: (Bluetooth.defaultAdapter?.enabled ?? false); name: Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; size: root.ic - 2; color: st.ink }

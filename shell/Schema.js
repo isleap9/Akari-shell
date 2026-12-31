@@ -21,7 +21,8 @@ var PAGES = [
   { id: "displays", icon: "monitor", n: "Displays", hero: "displays", groups: [
     { n: "All displays", rows: [
       pk("displays.vrr", "Variable refresh rate", 2, [[0, "Off"], [1, "Always"], [2, "Fullscreen only"], [3, "Games and video"]]),
-      sw("displays.tearing", "Allow tearing in games", false, "Lower latency in fullscreen") ] },
+      sw("displays.tearing", "Allow tearing in games", false, "Lower latency in fullscreen"),
+      sw("displays.ddc", "Set monitor brightness", true, "External monitors, through ddcutil. The sliders are in the sidebar") ] },
     { n: "Night light", rows: [
       sw("night.on", "Night light", false),
       rg("night.temp", "Warmth", 4200, 2000, 6500, " K", "Lower is warmer", { step: 100 }),
@@ -32,7 +33,9 @@ var PAGES = [
     { n: "Behaviour", rows: [
       sw("sound.boost", "Allow above 100%", false, "Can distort"),
       rg("sound.step", "Volume key step", 5, 1, 20, "%"),
-      sw("sound.osd", "Show the level when it changes", true) ] } ] },
+      sw("sound.osd", "Show the level when it changes", true) ] },
+    { n: "Media", rows: [
+      sw("media.lyrics", "Synced lyrics", true, "Sends the song and artist to lrclib.net") ] } ] },
   { id: "pointer", icon: "mouse", n: "Mouse and pointer", hero: "pointer", groups: [
     { n: "Pointer", rows: [
       rg("pointer.size", "Size", 24, 16, 96, " px", "", { step: 4 }),
@@ -114,6 +117,7 @@ var PAGES = [
       sw("desk.marks", "Hour marks", true),
       sw("desk.date", "Date", true),
       sw("desk.seconds", "Seconds", false),
+      sw("desk.weather", "Weather", true),
       pk("desk.screens", "Show on", "main", SCREENS) ] } ] },
   { id: "login", icon: "login", n: "Login screen", hero: "login", groups: [
     { n: "Look", rows: [
@@ -136,7 +140,12 @@ var PAGES = [
       rg("bar.minSpaces", "Always show", 10, 1, 10, " workspaces"),
       pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
       pk("bar.date", "Date", "ddd, dd/MM", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
-      rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] } ] },
+      rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
+    { n: "Your own widget", rows: [
+      tx("bar.cmd", "Show the output of", "", "A command. Add the Command widget to the bar to see it"),
+      tx("bar.cmdIcon", "Icon", "terminal", "A name from fonts.google.com/icons"),
+      rg("bar.cmdEvery", "Refresh every", 30, 1, 600, " s"),
+      tx("bar.cmdClick", "When clicked, run", "") ] } ] },
   { id: "dock", icon: "dock_to_bottom", n: "Dock", hero: "dock", groups: [
     { n: "Dock", rows: [
       sw("dock.on", "Show the dock", true),
@@ -183,7 +192,23 @@ var PAGES = [
       pk("apps.editor", "Text editor", "", "editors"),
       tx("apps.terminal", "Terminal", "kitty", "The command that opens it") ] },
     { n: "At login", rows: [
-      tx("apps.startup", "Also start", "", "Commands separated by ;") ] } ] },
+      tx("apps.startup", "Also start", "", "Commands separated by ;") ] },
+    { n: "System updates", rows: [
+      sw("updates.on", "Look for updates", true, "Arch and AUR. The bar shows how many are waiting"),
+      rg("updates.every", "Every", 3, 1, 24, " h", "", { when: "updates.on" }),
+      tx("updates.cmd", "Update with", "", "Empty uses arch-update, yay, paru or pacman") ] } ] },
+  { id: "capture", icon: "screenshot_region", n: "Capture", groups: [
+    { n: "Screen recording", rows: [
+      tx("record.dir", "Folder", "~/Videos/Recordings"),
+      pk("record.fps", "Frame rate", 60, [[30, "30"], [60, "60"], [120, "120"], [144, "144"]]),
+      pk("record.sound", "Record sound from", "output", [["output", "The PC"], ["both", "PC and mic"], ["none", "Nothing"]]) ] },
+    { n: "Text from the screen", rows: [
+      tx("record.lang", "Language", "eng", "Tesseract codes, for example ita+eng") ] } ] },
+  { id: "weather", icon: "partly_cloudy_day", n: "Weather", groups: [
+    { n: "Weather", rows: [
+      sw("weather.on", "Show the weather", true, "From open-meteo.com"),
+      tx("weather.place", "Place", "", "Empty uses your time zone's city"),
+      pk("weather.unit", "Units", "c", [["c", "°C, km/h"], ["f", "°F, mph"]]) ] } ] },
   { id: "date", icon: "schedule", n: "Date and time", groups: [
     { n: "Focus timer", rows: [
       rg("focus.work", "Focus for", 25, 5, 90, " min", "The timer is in the sidebar", { step: 5 }),
@@ -198,8 +223,8 @@ var PAGES = [
 // Settings that have their own editors instead of a row.
 var EXTRA = {
   "bar.style": "hug", "bar.edge": "top",
-  "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "utils"], "bar.end": ["tray", "status"],
-  "look.preset": "hug", "saved": {}, "todo": [],
+  "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "weather", "utils"], "bar.end": ["updates", "tray", "status"],
+  "look.preset": "hug", "look.extras": false, "saved": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
   "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"],
@@ -223,19 +248,22 @@ var EXTRA = {
 
 // One-click layouts for Settings > Bar. Whatever you had before is kept as "Before".
 var PRESETS = {
-  hug: ["Hug", { "bar.style": "hug", "bar.edge": "top", "bar.size": 44, "bar.radius": 24, "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "utils"], "bar.end": ["tray", "status"], "bar.spaces": "icons", "bar.minSpaces": 10, "bar.date": "ddd, dd/MM", "bar.controls": "sidebar" }],
-  island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["clock"], "bar.end": ["media", "tray", "status"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "panel" }]
+  hug: ["Hug", { "bar.style": "hug", "bar.edge": "top", "bar.size": 44, "bar.radius": 24, "bar.start": ["launcher", "title"], "bar.center": ["stats", "media", "workspaces", "clock", "weather", "utils"], "bar.end": ["updates", "tray", "status"], "bar.spaces": "icons", "bar.minSpaces": 10, "bar.date": "ddd, dd/MM", "bar.controls": "sidebar" }],
+  island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["clock"], "bar.end": ["media", "updates", "tray", "status"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "panel" }]
 }
 var BAR_STYLES = [["hug", "Hug"], ["full", "Full"], ["floating", "Floating"], ["split", "Split"], ["island", "Island"]]
 var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces", "view_carousel"], ["apps", "Apps", "apps"],
-  ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["media", "Media", "music_note"], ["stats", "System load", "memory"], ["utils", "Quick tools", "construction"],
+  ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["weather", "Weather", "partly_cloudy_day"], ["updates", "Updates", "deployed_code_update"], ["command", "Command", "terminal"], ["media", "Media", "music_note"], ["stats", "System load", "memory"], ["utils", "Quick tools", "construction"],
   ["tray", "System tray", "widgets"], ["status", "Status", "tune"], ["settings", "Settings", "settings"], ["session", "Power", "power_settings_new"]]
 
 // Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.
 var ACTIONS = [
   { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
-  { a: "calendar", n: "Open calendar", ipc: "panel calendar" }, { a: "media", n: "Open media", ipc: "panel media" },
+  { a: "calendar", n: "Open dashboard", ipc: "panel calendar" }, { a: "media", n: "Open media", ipc: "panel media" },
   { a: "overview", n: "Workspace overview", ipc: "panel overview" }, { a: "capture", n: "Capture menu", ipc: "panel capture" },
+  { a: "cheatsheet", n: "Show all keybinds", ipc: "panel keys" }, { a: "performance", n: "Open performance", ipc: "dash perf" }, { a: "lyrics", n: "Open lyrics", ipc: "dash media" },
+  { a: "record", n: "Record the screen", ipc: "record screen" }, { a: "recordArea", n: "Record an area", ipc: "record area" },
+  { a: "brightUp", n: "Brightness up", ipc: "brightness 5" }, { a: "brightDown", n: "Brightness down", ipc: "brightness -5" },
   { a: "clipboard", n: "Clipboard history", ipc: "launch clipboard" }, { a: "emoji", n: "Emoji picker", ipc: "launch emoji" },
   { a: "settings", n: "Open settings", ipc: "settings" }, { a: "wallpapers", n: "Choose wallpaper", ipc: "page wallpaper" }, { a: "themes", n: "Choose theme", ipc: "page appearance" },
   { a: "session", n: "Power menu", ipc: "panel session" }, { a: "lock", n: "Lock", ipc: "lock" },
@@ -253,6 +281,7 @@ var ACTIONS = [
   { a: "shotArea", n: "Screenshot an area", cmd: "hyprshot -m region --output-folder ~/Pictures/Screenshots" },
   { a: "shotWindow", n: "Screenshot a window", cmd: "hyprshot -m window --output-folder ~/Pictures/Screenshots" },
   { a: "shotScreen", n: "Screenshot a screen", cmd: "hyprshot -m output --output-folder ~/Pictures/Screenshots" },
+  { a: "shotText", n: "Copy text from the screen", ipc: "grab text" }, { a: "shotCode", n: "Read a QR code", ipc: "grab code" },
   { a: "colorPick", n: "Pick a colour", cmd: "hyprpicker -a" },
   { a: "custom", n: "Run a command" }
 ]

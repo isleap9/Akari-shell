@@ -20,9 +20,12 @@ PanelWindow {
     function onVolumeChanged() { win.pop() }
     function onMutedChanged() { win.pop() }
   }
+  property bool sun: false          // showing brightness instead of volume
+  property real level: 0
+  Connections { target: Bright; function onShown(v) { win.level = v; win.pop(); win.sun = true } }
   Timer { id: arm; interval: 2500; running: true }     // ignore the first readings after login
   Timer { id: hide; interval: 1300; onTriggered: win.on = false }
-  function pop() { if (!Cfg.o.sound.osd || arm.running) return; on = true; hide.restart() }
+  function pop() { if (!Cfg.o.sound.osd || arm.running) return; sun = false; on = true; hide.restart() }
   Rectangle {
     id: box
     anchors.horizontalCenter: parent.horizontalCenter
@@ -31,7 +34,7 @@ PanelWindow {
     opacity: win.on ? 1 : 0
     Behavior on y { Move { base: 340 } }
     Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
-    Slide { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 232; h: 36; icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume }
-    Txt { anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } text: Math.round(Sys.volume * 100) + "%"; weight: Font.Bold; step: -1 }
+    Slide { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 232; h: 36; icon: win.sun ? "brightness_medium" : Sys.volumeIcon; to: win.sun ? 1 : Sys.maxVolume; value: win.sun ? win.level : Sys.muted ? 0 : Sys.volume }
+    Txt { anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } text: Math.round((win.sun ? win.level : Sys.volume) * 100) + "%"; weight: Font.Bold; step: -1 }
   }
 }

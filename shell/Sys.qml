@@ -12,6 +12,11 @@ Singleton {
   id: root
   readonly property var o: Cfg.o
   function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
+  // Drag over something on screen: its text, or what its QR code says, goes to the clipboard.
+  function grab(what) {
+    const tool = what === "code" ? "zbarimg" : "tesseract", read = what === "code" ? "zbarimg -q --raw -" : "tesseract - - -l " + q(Cfg.o.record.lang) + " 2>/dev/null"
+    sh("sleep 0.6; command -v " + tool + " >/dev/null || { notify-send -a Capture 'Install " + (what === "code" ? "zbar" : "tesseract and tesseract-data-eng") + " for this'; exit; }; area=$(slurp) || exit; t=$(grim -g \"$area\" - | " + read + "); [ -n \"$t\" ] && printf %s \"$t\" | wl-copy && notify-send -a Capture 'Copied' \"$t\" || notify-send -a Capture 'Nothing to read there'")
+  }
   function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
   function gset(key, value) { sh("gsettings set org.gnome.desktop.interface " + key + " " + q(value)) }
 

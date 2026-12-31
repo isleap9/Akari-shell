@@ -32,6 +32,8 @@ PanelWindow {
   function dispatch(lua, plain) { Hyprland.dispatch(Hyprland.usingLua ? lua : plain) }
   property string mode: ""             // what the launcher starts in: clipboard, emoji or nothing
   function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; content.name = "" } if (same) { box.shut(); return } mode = m; open("launcher", null) }
+  // The dashboard, on one of its tabs: today, perf or media.
+  function dash(tab, item) { if (panel === "calendar" && Cfg.o.dash === tab) { close(); return } if (tab) Cfg.set("dash", tab); if (panel !== "calendar") open("calendar", item) }
   function toggle(name, item) { panel === name ? close() : open(name, item) }
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item) { if (panel === "tray" && trayItem === i) { close(); return } trayItem = i; open("tray", item) }

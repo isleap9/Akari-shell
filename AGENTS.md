@@ -37,3 +37,8 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. The look and layou
 - Take every colour from `Theme` and every duration from `Theme.ms()`, so themes and the animation setting always apply.
 - Don't name a property `onSomething` with a capital after `on`: QML treats it as a signal handler.
 - `mask` regions must not depend on items under a moving `transform`; use plain numbers, as `Bar.qml` does.
+
+## Services added for the dashboard
+- `Weather`, `Lyrics`, `Cava`, `Perf`, `Bright`, `Recorder` and `Updates` are singletons without any looks, so a restyle never touches them.
+- `Perf.users`, `Cava.users` and `Lyrics.wanted` switch the work on. Whatever shows them raises the count and lowers it again, so nothing runs while panels are closed.
+- The dashboard panel is still called `calendar`, because saved shortcuts use that name.

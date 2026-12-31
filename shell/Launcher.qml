@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Widgets
 import "Schema.js" as Schema
 
-// Apps, sums and commands. Start with ">" to run a command, ";" for clipboard history, ":" for emoji.
+// Apps, open windows, shell actions, settings, sums and commands. Start with ">" to run a command, ";" for clipboard history, ":" for emoji.
 Item {
   id: root
   required property var bar
@@ -28,7 +30,11 @@ Item {
   readonly property string kind: q[0] === ";" ? "clipboard" : q[0] === ":" ? "emoji" : ""
   onKindChanged: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji" && !emoji.length) emojiP.running = true }
   Component.onCompleted: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji") emojiP.running = true }
-  Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: root.clips = text.split("\n").filter((l) => l) } }
+  Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: { root.clips = text.split("\n").filter((l) => l); const pics = root.clips.filter((l) => l.includes("[[ binary data")).slice(0, 40).map((l) => l.split("\t")[0]); if (pics.length) { thumbs.command = ["sh", "-c", "mkdir -p " + Sys.q(root.pics) + " && cd " + Sys.q(root.pics) + " && for i; do [ -s $i ] || cliphist decode $i > $i; done", "sh"].concat(pics); thumbs.running = true } } } }
+  // Pictures you copied, unpacked where only you can read them and gone after a restart.
+  readonly property string pics: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/akari-clips"
+  property bool unpacked: false
+  Process { id: thumbs; onExited: root.unpacked = true }
   Process {
     id: emojiP
     command: ["sed", "-n", "s/^.*; fully-qualified *# \\([^ ]*\\) E[0-9.]* \\(.*\\)$/\\1 \\2/p", "/usr/share/unicode/emoji/emoji-test.txt"]
@@ -53,7 +59,7 @@ Item {
       const f = t.slice(1).trim(), none = (m) => [{ name: m, icon: "info", run: () => {} }]
       if (kind === "clipboard") {
         const hits = clips.filter((l) => l.toLowerCase().includes(f)).slice(0, 200)
-        return hits.length ? hits.map((l) => { const i = l.indexOf("\t"), id = l.slice(0, i), pic = l.includes("[[ binary data"); return { name: pic ? "Picture" : l.slice(i + 1).trim(), sub: pic ? l.slice(i + 1).replace(/[\[\]]/g, "").trim() : "", icon: pic ? "image" : "content_paste", run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") } }) : none("Nothing copied yet")
+        return hits.length ? hits.map((l) => { const i = l.indexOf("\t"), id = l.slice(0, i), pic = l.includes("[[ binary data"); return { name: pic ? "Picture" : l.slice(i + 1).trim(), sub: pic ? l.slice(i + 1).replace(/[\[\]]/g, "").trim() : "", pic: pic && unpacked ? "file://" + pics + "/" + id : "", icon: pic ? "image" : "content_paste", drop: () => { Sys.sh("printf %s " + Sys.q(l) + " | cliphist delete"); clips = clips.filter((x) => x !== l) }, run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") } }) : none("Nothing copied yet")
       }
       const hits = emoji.filter((e) => f.split(" ").every((w) => e.n.toLowerCase().includes(w))).slice(0, 300)
       return hits.length ? hits.map((e) => ({ name: e.n, emoji: e.c, run: () => Quickshell.clipboardText = e.c })) : none("No matches")
@@ -62,7 +68,16 @@ Item {
     if (n !== null && n !== "") out.push({ name: String(n), sub: "Copy the result", icon: "calculate", run: () => Quickshell.clipboardText = String(n) })
     const apps = t ? all.map((a) => ({ a: a, r: Math.min(rank(a.name, t), 3 + rank(a.genericName + " " + a.keywords.join(" "), t)) })).filter((x) => x.r < 6).sort((x, y) => x.r - y.r).map((x) => x.a) : all
     for (const a of apps) out.push({ name: a.name, sub: a.genericName || a.comment, app: a.icon, run: () => a.execute() })
-    if (t) for (const p of Schema.PAGES) if (p.n.toLowerCase().includes(t)) out.push({ name: p.n, sub: "Settings", icon: p.icon, run: () => Sys.sh("qs -c akari ipc call shell page " + p.id) })
+    if (t.length > 1) {
+      const go = (id) => Sys.sh("qs -c akari ipc call shell page " + id), all = t.split(/\s+/), hit = (s) => { s = s.toLowerCase(); return all.every((w) => s.includes(w)) }
+      const wins = ToplevelManager.toplevels.values.filter((w) => hit(w.title + " " + w.appId)).slice(0, 5).map((w) => ({ name: w.title || w.appId, sub: "Open window", app: Sys.iconFor(w.appId), run: () => w.activate() }))
+      out.splice(n !== null && n !== "" ? 1 : 0, 0, ...wins)
+      for (const a of Schema.ACTIONS) if ((a.ipc || a.cmd) && a.a !== "launcher" && hit(a.n)) out.push({ name: a.n, sub: "Action", icon: "bolt", run: () => Sys.sh("sleep 0.4; " + (a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd)) })
+      for (const p of Schema.PAGES) {
+        if (hit(p.n)) out.push({ name: p.n, sub: "Settings", icon: p.icon, run: () => go(p.id) })
+        for (const g of p.groups) for (const r of g.rows) if (hit(r.n)) out.push({ name: r.n, sub: "Settings, " + p.n, icon: p.icon, run: () => go(p.id) })
+      }
+    }
     if (t && !out.length) out.push({ name: "Search the web for " + q, icon: "travel_explore", run: () => Qt.openUrlExternally("https://duckduckgo.com/?q=" + encodeURIComponent(q)) })
     return out
   }
@@ -99,7 +114,8 @@ Item {
           spacing: 14
           Text { visible: !!row.modelData.emoji; text: row.modelData.emoji ?? ""; font.pixelSize: 26; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignHCenter }
           AppIcon { visible: !row.modelData.icon && !row.modelData.emoji; size: 34; icon: row.modelData.app ?? "" }
-          Icon { visible: !!row.modelData.icon; name: row.modelData.icon ?? ""; size: 26; Layout.preferredWidth: 34; color: Theme.accent }
+          ClippingRectangle { visible: !!row.modelData.pic; implicitWidth: 84; implicitHeight: 50; radius: 10; color: Theme.high; Image { anchors.fill: parent; source: row.modelData.pic ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize.width: 168; asynchronous: true } }
+          Icon { visible: !!row.modelData.icon && !row.modelData.pic; name: row.modelData.icon ?? ""; size: 26; Layout.preferredWidth: 34; color: Theme.accent }
           ColumnLayout {
             spacing: 0; Layout.fillWidth: true
             Txt { Layout.fillWidth: true; text: row.modelData.name; weight: Font.Medium }
@@ -108,6 +124,7 @@ Item {
         }
         Ripple { area: rm; radius: 20; hover: 0 }
         MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: list.currentIndex = row.index; onClicked: root.run(row.modelData) }
+        Btn { visible: !!row.modelData.drop && list.currentIndex === row.index; h: 36; flat: true; icon: "delete"; Accessible.name: "Forget this"; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } onClicked: row.modelData.drop() }
       }
     }
   }
