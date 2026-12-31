@@ -363,8 +363,8 @@ Item {
       readonly property bool compact: Cfg.o.tray.compact
       property bool expanded: false
       readonly property bool open: !compact || expanded
-      // Passive icons stay hidden, and the list can name icons to leave out.
-      readonly property var list: SystemTray.items.values.filter((i) => i.status !== Status.Passive && !(Cfg.o.tray.hiddenIcons ?? []).includes(i.id))
+      // Passive icons show too: Spotify calls itself passive while it is running. The list can name icons to leave out.
+      readonly property var list: SystemTray.items.values.filter((i) => !(Cfg.o.tray.hiddenIcons ?? []).includes(i.id))
       shown: list.length > 0
       clip: true
       pad: bg ? 10 : 4
