@@ -45,6 +45,8 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 
 ## The bar and its panels
 - `Bar.qml` opens panels in one of three ways: `merges` (the pressed piece grows, `box.host` says which), `flush` (pours out of the edge, with `Join` corners) or floating. Check all three, on all four edges, after touching `box`.
+- The frame shape has its own drawers instead: each `Spill` in `Bar.qml` is one, `FrameSkin.qml` draws its background, and `spill(name)` says which panels use them. `track()` opens and closes them as the pointer moves (`airy`). `Peeks.qml` holds the small panels.
+- Hot reload can fail with "X is not a type" after adding an inline `component`. Put it in its own file.
 - `passive` panels (`notice`, and `shelf` while dragging) must not take the keyboard or cover the screen.
 - A bar whose island can show popups claims that in `Notifs.hosts`; `Toasts.qml` shows them only when nobody has.
 - `Lock.qml`, `VideoWall.qml` and `Mirror.qml` need optional Qt or Quickshell modules, so they are only ever loaded by file name. The shell has to start without them.
