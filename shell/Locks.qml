@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Caps lock and num lock, read from the keyboards' lights. Hyprland sends no event for them, so this looks twice a second,
+// Caps lock and num lock, read from the keyboards' lights. Hyprland sends no event for them, so this looks often,
 // and only while something shows them (`users`).
 Singleton {
   id: root
@@ -21,7 +21,7 @@ Singleton {
     FileView { required property string modelData; path: modelData + "/brightness"; printErrors: false; readonly property bool lit: Number(text()) > 0; readonly property bool caps: modelData.endsWith("capslock") }
   }
   Timer {
-    interval: 500; repeat: true; running: root.users > 0 && lights.model.length > 0
+    interval: 200; repeat: true; running: root.users > 0 && lights.model.length > 0
     onTriggered: {
       let c = false, n = false
       for (const f of lights.instances) { if (f.lit) f.caps ? c = true : n = true; f.reload() }
