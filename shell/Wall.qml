@@ -57,10 +57,12 @@ PanelWindow {
 
   // ---- visualiser ----
   // Like Caelestia, it is part of the wallpaper, not a box in the widget grid: full screen, under the frame.
+  readonly property var visItem: Desk.items.find((i) => i.t === "wave") ?? null
   DeskVis {
     anchors.fill: parent
     z: 1
-    visible: desk.on && Desk.items.some((i) => i.t === "wave")
+    barScale: Desk.wavePreview > 0 ? Desk.wavePreview : win.visItem?.s ?? 2.8
+    visible: desk.on && win.visItem !== null
   }
 
   // ---- widgets ----

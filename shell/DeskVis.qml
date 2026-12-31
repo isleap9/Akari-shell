@@ -3,6 +3,7 @@ import QtQuick
 // Each side is the same bars in reverse, so the loudest part meets in the middle, with a gap between.
 Item {
   id: root
+  property real barScale: 2.8
   readonly property bool live: Media.player?.isPlaying ?? false
   property bool counted: false
   function sync(on) { if (on !== counted) { Cava.users += on ? 1 : -1; counted = on } }
@@ -15,7 +16,8 @@ Item {
   readonly property real slot: sideWidth / count
   readonly property real spacing: 4
   readonly property real barWidth: Math.max(0, slot - spacing)
-  readonly property real maxBar: height * 0.4
+  readonly property real heightFactor: Math.max(0.08, Math.min(1.25, barScale / 2.8))
+  readonly property real maxBar: height * 0.4 * heightFactor
   readonly property real rounding: 12
   Repeater {
     model: root.count * 2

@@ -11,7 +11,8 @@ Item {
   readonly property bool edit: Desk.edit
   readonly property var parts: ({ clock, weather, media, system, calendar, todo, notes, wave, lyrics, photo })
   property real sizeNow: d.s
-  width: Math.round((ld.item?.implicitWidth ?? 0) * sizeNow); height: Math.round((ld.item?.implicitHeight ?? 0) * sizeNow)
+  readonly property real viewScale: d.t === "wave" ? 1 : sizeNow
+  width: Math.round((ld.item?.implicitWidth ?? 0) * viewScale); height: Math.round((ld.item?.implicitHeight ?? 0) * viewScale)
   readonly property real roomX: Math.max(1, parent.width - width)
   readonly property real roomY: Math.max(1, parent.height - height)
   x: Math.round(d.x * roomX); y: Math.round(d.y * roomY)
@@ -19,7 +20,7 @@ Item {
   Behavior on y { enabled: !mover.pressed; Move { base: 420 } }
   component Plate: Rectangle { radius: 28; color: Theme.card }
 
-  Loader { id: ld; sourceComponent: root.parts[root.d.t] ?? null; scale: root.sizeNow; transformOrigin: Item.TopLeft; visible: status === Loader.Ready; onLoaded: Qt.callLater(root.soften, item) }
+  Loader { id: ld; sourceComponent: root.parts[root.d.t] ?? null; scale: root.viewScale; transformOrigin: Item.TopLeft; visible: status === Loader.Ready; onLoaded: Qt.callLater(root.soften, item) }
   // Hinted text looks jagged once it is scaled. Icons stay hinted: their overlapping outlines show otherwise.
   function soften(i) { if (!i) return; if (i.renderType !== undefined && i.name === undefined) i.renderType = Text.QtRendering; for (const c of i.children) soften(c) }
 
@@ -39,17 +40,41 @@ Item {
   }
   Btn { visible: root.edit; h: 32; danger: true; icon: "close"; Accessible.name: "Remove"; anchors { right: parent.right; top: parent.top; margins: -20 } onClicked: Desk.drop(root.d.id) }
   Rectangle {
-    visible: root.edit && root.d.t !== "wave"; width: 28; height: 28; radius: 14; color: Theme.accent; anchors { right: parent.right; bottom: parent.bottom; margins: -18 }
+    visible: root.edit; width: 28; height: 28; radius: 14; color: Theme.accent; anchors { right: parent.right; bottom: parent.bottom; margins: -18 }
     Icon { anchors.centerIn: parent; name: "open_in_full"; size: 16; color: Theme.ink; rotation: 90 }
     MouseArea {
+      id: rz
       anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.SizeFDiagCursor; preventStealing: true
-      onPositionChanged: (e) => { if (!pressed) return; const p = mapToItem(root, e.x, e.y); root.sizeNow = Math.max(0.5, Math.min(3, Math.round(20 * p.x / Math.max(1, ld.item.implicitWidth)) / 20)) }
-      onReleased: { const s = root.sizeNow, gx = root.x / root.roomX, gy = root.y / root.roomY; Desk.put(root.d.id, { s: s, x: Math.min(1, gx), y: Math.min(1, gy) }) }
+      property point from
+      property real s0: 1
+      property real x0: 0
+      property real y0: 0
+      onPressed: (e) => { from = mapToItem(null, e.x, e.y); s0 = root.sizeNow; x0 = root.x; y0 = root.y }
+      onPositionChanged: (e) => {
+        if (!pressed) return
+        const p = mapToItem(null, e.x, e.y), d = (p.x - from.x + p.y - from.y) / 2
+        const base = Math.max(1, ld.item?.implicitWidth ?? 1)
+        const wave = root.d.t === "wave"
+        const maxS = wave ? 4 : Math.min(4, (root.parent.width - x0) / base, (root.parent.height - y0) / Math.max(1, ld.item?.implicitHeight ?? 1))
+        root.sizeNow = Math.max(0.35, Math.min(maxS, s0 + d / base))
+        if (!wave) { root.x = Math.max(0, x0); root.y = Math.max(0, y0) }
+        else Desk.wavePreview = root.sizeNow
+      }
+      onReleased: {
+        const s = Math.round(root.sizeNow * 100) / 100
+        const gx = Math.max(0, Math.min(1, root.x / Math.max(1, root.parent.width - root.width)))
+        const gy = Math.max(0, Math.min(1, root.y / Math.max(1, root.parent.height - root.height)))
+        root.x = Qt.binding(() => Math.round(root.d.x * root.roomX))
+        root.y = Qt.binding(() => Math.round(root.d.y * root.roomY))
+        root.sizeNow = s
+        Desk.wavePreview = 0
+        Desk.put(root.d.id, { s: s, x: gx, y: gy })
+      }
     }
   }
   onDChanged: sizeNow = d.s
 
-  Component { id: clock; DeskClock { wallpaper: root.backdrop; itemScale: root.sizeNow } }
+  Component { id: clock; DeskClock { wallpaper: root.backdrop; itemScale: root.viewScale } }
 
   // Caelestia's dashboard weather card.
   Component {
@@ -206,8 +231,8 @@ Item {
     id: wave
     Item {
       visible: root.edit
-      implicitWidth: root.edit ? 220 / Math.max(0.5, root.sizeNow) : 0
-      implicitHeight: root.edit ? 76 / Math.max(0.5, root.sizeNow) : 0
+      implicitWidth: root.edit ? 220 : 0
+      implicitHeight: root.edit ? 76 : 0
       Rectangle {
         anchors.fill: parent; radius: 28; color: Theme.card
         Row {
@@ -216,7 +241,7 @@ Item {
           Column {
             anchors.verticalCenter: parent.verticalCenter; spacing: 2
             Say { text: "Visualiser"; pt: 14; weight: Font.Medium }
-            Say { text: "Full width, under the frame"; pt: 11; color: Theme.dim }
+            Say { text: "Full width, bars at " + Math.round(root.sizeNow / 2.8 * 100) + "% height"; pt: 11; color: Theme.dim }
           }
         }
       }
