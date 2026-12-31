@@ -49,7 +49,7 @@ Item {
   readonly property var used: Cfg.o.used      // how often you opened each app
   readonly property var toolModes: [["clipboard", "content_paste", "Clipboard", c.clipboard], ["emoji", "mood", "Emoji", c.emoji], ["translate", "translate", "Translate", c.translate]]
   readonly property var engines: ({ ddg: ["DuckDuckGo", "https://duckduckgo.com/?q="], google: ["Google", "https://www.google.com/search?q="], brave: ["Brave", "https://search.brave.com/search?q="], startpage: ["Startpage", "https://www.startpage.com/sp/search?query="], wikipedia: ["Wikipedia", "https://en.wikipedia.org/w/index.php?search="] })
-  property string q: { const m = ({ clipboard: ";", emoji: ":" })[bar.mode]; return m && root.c[bar.mode] ? m : "" }
+  property string q: { const m = ({ clipboard: ";", emoji: ":", translate: "@" })[bar.mode]; return m && root.c[bar.mode] ? m : "" }
   property var clips: []
   property var emoji: []
   readonly property string kind: q[0] === ";" && c.clipboard ? "clipboard" : q[0] === ":" && c.emoji ? "emoji" : q[0] === "@" && c.translate ? "translate" : ""

@@ -67,10 +67,12 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a levels -d "Brightness and volume"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a notices -d "Notifications drawer"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a tools -d "Quick tools"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from panel" -a wallpapers -d "Wallpaper switcher"
 
 # launcher
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from launcher" -a clipboard -d "Clipboard history"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from launcher" -a emoji -d "Emoji picker"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from launcher" -a translate -d "Translate"
 
 # dashboard
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from dashboard" -a today -d "Today"

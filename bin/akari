@@ -248,8 +248,9 @@ declare -A panel_help=(
   [levels]="Brightness and volume"
   [notices]="Notifications drawer"
   [tools]="Quick tools"
+  [wallpapers]="Wallpaper switcher"
 )
-panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery usage layout locks window levels notices tools)
+panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery usage layout locks window levels notices tools wallpapers)
 
 cmd_panel() {
   if (($# == 0)); then
@@ -280,11 +281,11 @@ cmd_close() {
 }
 
 cmd_launcher() {
-  if (($# > 1)); then usage_error "usage: akari launcher [clipboard|emoji]"; fi
+  if (($# > 1)); then usage_error "usage: akari launcher [clipboard|emoji|translate]"; fi
   case ${1:-} in
     "") shell_ipc panel launcher ;;
-    clipboard | emoji) shell_ipc launch "$1" ;;
-    *) usage_error "usage: akari launcher [clipboard|emoji]" ;;
+    clipboard | emoji | translate) shell_ipc launch "$1" ;;
+    *) usage_error "usage: akari launcher [clipboard|emoji|translate]" ;;
   esac
 }
 
@@ -1089,7 +1090,7 @@ SHELL
 PANELS
   panel [name]             Toggle a panel (list them without a name)
   close                    Close the open panel
-  launcher [mode]          Open the launcher (clipboard or emoji mode)
+  launcher [mode]          Open the launcher (clipboard, emoji or translate mode)
   dashboard [today|perf|media|weather|ai]  Open the dashboard, on a tab
   controls                 Toggle quick settings
   overview                 Toggle the workspace overview

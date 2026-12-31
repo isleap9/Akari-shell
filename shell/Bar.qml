@@ -78,7 +78,7 @@ PanelWindow {
   signal settings()
 
   function dispatch(lua, plain) { Hyprland.dispatch(Hyprland.usingLua ? lua : plain) }
-  property string mode: ""             // what the launcher starts in: clipboard, emoji or nothing
+  property string mode: ""             // what the launcher starts in: clipboard, emoji, translate or nothing
   function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; finder.clear() } if (same) { close(); return } mode = m; open("launcher", null) }
   // The dashboard, on one of its tabs: today, perf or media.
   function dashOk(tab) { return ({ today: Cfg.o.dashboard.showDashboard, media: Cfg.o.dashboard.showMedia, perf: Cfg.o.dashboard.showPerformance, weather: Cfg.o.dashboard.showWeather, ai: Cfg.o.dashboard.showAi })[tab] ?? true }
