@@ -344,12 +344,20 @@ Item {
     Pill {
       id: tr
       readonly property bool bg: Cfg.o.tray.background
+      readonly property bool compact: Cfg.o.tray.compact
+      property bool expanded: false
+      readonly property bool open: !compact || expanded
       // Passive icons stay hidden, and the list can name icons to leave out.
       readonly property var list: SystemTray.items.values.filter((i) => i.status !== Status.Passive && !(Cfg.o.tray.hiddenIcons ?? []).includes(i.id))
       shown: list.length > 0
+      clip: true
       pad: root.framed ? (bg ? 10 : 4) : (bg ? 14 : 10)
       spacing: root.framed ? (bg ? 10 : 8) : (bg ? 12 : 10)
       fill: bg ? Theme.card : "transparent"
+      Behavior on implicitWidth { enabled: tr.compact; Move { base: 320 } }
+      Behavior on implicitHeight { enabled: tr.compact; Move { base: 320 } }
+      HoverHandler { id: compactHover; margin: tr.pad; onHoveredChanged: if (tr.compact) tr.expanded = hovered }
+      onCompactChanged: if (tr.compact) tr.expanded = compactHover.hovered
       function url(p) { const s = String(p); if (s.startsWith("~")) return "file://" + Cfg.path(s); return s.includes("://") || s.startsWith("/") ? Qt.resolvedUrl(s) : s }
       // A per-app override, then icons that point at a file next to a theme icon.
       function iconFor(i) {
@@ -367,6 +375,7 @@ Item {
         AppIcon {
           id: it
           required property var modelData
+          visible: tr.open
           size: root.framed ? 24 : root.ic; source: tr.iconFor(modelData)
           tint: Cfg.o.tray.recolour ? Theme.second : "transparent"
           QsMenuOpener { menu: it.modelData.menu }     // keeps the menu loaded; some apps take seconds to send it
@@ -382,6 +391,22 @@ Item {
               else i.activate()
             }
           }
+        }
+      }
+      Item {
+        id: unfold
+        visible: tr.compact && tr.list.length > 0
+        implicitWidth: root.cell - 8; implicitHeight: root.cell - 8
+        Icon {
+          anchors.centerIn: parent
+          name: "expand_more"; size: root.ic; color: Theme.dim
+          rotation: root.vertical ? (tr.expanded ? 0 : 180) : (tr.expanded ? -90 : 90)
+          Behavior on rotation { Move { base: 260 } }
+        }
+        MouseArea {
+          anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+          Accessible.role: Accessible.Button; Accessible.name: tr.expanded ? "Collapse tray" : "Expand tray"
+          onClicked: tr.expanded = !tr.expanded
         }
       }
     }
