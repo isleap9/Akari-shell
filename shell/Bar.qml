@@ -106,7 +106,7 @@ PanelWindow {
   readonly property bool loose: panel !== "" && spill(panel) === popout
   function open(name, item, air) {
     if (name === "dashboard" && !Cfg.o.dashboard.enabled) return
-    airy = !!air; beside = false; deep = false
+    airy = !!air; beside = false; deep = !air && name === "dashboard" && chatTab
     const s = spill(name)
     let i = item ?? homes[name] ?? null
     if (i && !i.visible && !shrunk) i = null
@@ -126,7 +126,8 @@ PanelWindow {
   property bool nearBar: false
   property bool lured: false           // a hidden bar the pointer called out: it stays until the pointer has left the shell
   property bool beside: false          // the power menu stands next to the sidebar
-  property bool deep: false            // a tray submenu is open, which stays until it is used or clicked away
+  property bool deep: false            // a tray submenu or the AI chat is in use: it has the keyboard and stays until it is clicked away
+  readonly property bool chatTab: aiTab && Cfg.o.dash === "ai"
   property bool nearLevels: false
   property bool pointed: false         // the pointer is on a bar icon that has something to show
   onNearBarChanged: if (!nearBar) peek.restart()
@@ -225,7 +226,7 @@ PanelWindow {
   function followIsle(on, x, y) {
     const wantDwell = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover && nearBar && lively && panel !== "dashboard" && overHeart(x, y)
     if (wantDwell) { if (!dwell.running) dwell.start() } else dwell.stop()
-    if (!lively || pulling) return
+    if (!lively || pulling || deep && panel === "dashboard") return
     nearLevels = on && levels.open && levels.holds(x, y)
     if (panel && !airy) { if (on && panel === "dashboard" && dashboard.holds(x, y, 0)) airy = true; return }
     if (!on) { spot = null; pointed = false; if (airy) close(); return }
@@ -292,7 +293,7 @@ PanelWindow {
   Connections { target: Bright; function onShown(v) { win.popLevels() } }
 
   Connections { target: Sys; function onLockedChanged() { if (Sys.locked && win.panel) win.close() } }
-  Connections { target: Cfg; function onChanged(k) { if (k === "dashboard.enabled" && !Cfg.o.dashboard.enabled && win.panel === "dashboard") win.close() } }
+  Connections { target: Cfg; function onChanged(k) { if (k === "dash" && win.panel === "dashboard") win.deep = win.chatTab; if (k === "dashboard.enabled" && !Cfg.o.dashboard.enabled && win.panel === "dashboard") win.close() } }
 
   // `soft` panels leave the keyboard and the rest of the screen alone: notifications, and files being dragged.
   property bool soft: false

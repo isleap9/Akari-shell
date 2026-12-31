@@ -14,9 +14,10 @@ Item {
   // Pictures would be fetched from the web as soon as an answer names one, so they stay links.
   function safe(t) { return t.replace(/!\[/g, "[").replace(/<(?=[a-z\/!])/gi, "<\u200b") }
 
-  // A dashboard opened by pointing has no keyboard and leaves with the pointer. A click in here makes it stay. It lies on top
+  // A dashboard opened by pointing has no keyboard and leaves with the pointer. A click in here makes it stay (`deep`). It lies on top
   // because the text field and the buttons keep clicks to themselves, and is a PointHandler because a TapHandler would take them.
-  Item { z: 10; anchors.fill: parent; PointHandler { onActiveChanged: if (active) root.bar.airy = false } }
+  Item { z: 10; anchors.fill: parent; PointHandler { onActiveChanged: if (active && root.tab) root.bar.deep = true } }
+  Connections { target: root.bar; function onDeepChanged() { if (root.bar.deep) input.forceActiveFocus() } }
 
   ColumnLayout {
     anchors { fill: parent; margins: root.tab ? 0 : 16 }
