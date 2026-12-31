@@ -223,6 +223,315 @@ cmd_status() {
   return 1
 }
 
+# ---- doctor ----
+
+doctor_fail=0
+doc_section() { printf '\n%s\n' "$1"; }
+doc_ok() { printf '  ok    %s\n' "$1"; }
+doc_note() { printf '  note  %s\n' "$1"; }
+doc_bad() { doctor_fail=1; printf '  FAIL  %s\n' "$1"; }
+doc_fix() { printf '        fix: %s\n' "$1"; }
+
+# Reads only: nothing here writes, installs or changes a setting.
+cmd_doctor() {
+  if (($#)); then usage_error "usage: akari doctor"; fi
+  local repo; repo=$(repo_dir)
+  local entry name cmd pkg why total=0 missing=()
+  local -a needed=(
+    "quickshell|qs|quickshell|the shell runtime"
+    "Hyprland|hyprctl|hyprland|windows, monitors and shortcuts"
+    "hyprlock|hyprlock|hyprlock|the lock screen"
+    "hypridle|hypridle|hypridle|locking and sleeping when idle"
+    "PipeWire|pipewire|pipewire|sound and screen capture"
+    "WirePlumber|wpctl|wireplumber|volume and app volumes"
+    "wl-clipboard|wl-copy|wl-clipboard|clipboard"
+    "cliphist|cliphist|cliphist|clipboard history"
+    "grim|grim|grim|screenshots and grabbing from the screen"
+    "slurp|slurp|slurp|choosing an area on screen"
+    "hyprshot|hyprshot|hyprshot|screenshots from the bar"
+    "brightnessctl|brightnessctl|brightnessctl|screen brightness"
+    "playerctl|playerctl|playerctl|music controls"
+    "NetworkManager|nmcli|networkmanager|Wi-Fi and network settings"
+    "nm-connection-editor|nm-connection-editor|nm-connection-editor|advanced connections"
+    "bluez|bluetoothctl|bluez|Bluetooth settings"
+    "upower|upower|upower|battery"
+    "power-profiles-daemon|powerprofilesctl|power-profiles-daemon|power mode"
+    "kitty|kitty|kitty|the default terminal (or change Settings > Apps > Terminal)"
+    "pciutils|lspci|pciutils|graphics on the About page"
+    "curl|curl|curl|weather, wallpapers and updates"
+    "gtk3|gtk-launch|gtk3|opening apps from shortcuts"
+    "xdg-utils|xdg-open|xdg-utils|opening folders and files"
+    "jq|jq|jq|the akari command and AI panels"
+    "libnotify|notify-send|libnotify|notifications"
+    "fontconfig|fc-cache|fontconfig|fonts"
+  )
+  local -a optional=(
+    "hyprsunset|hyprsunset|hyprsunset|night light"
+    "hyprpicker|hyprpicker|hyprpicker|the colour picker"
+    "ddcutil|ddcutil|ddcutil|monitor brightness"
+    "cava|cava|cava|the music visualiser"
+    "gpu-screen-recorder|gpu-screen-recorder|gpu-screen-recorder|screen recording"
+    "tesseract|tesseract|tesseract tesseract-data-eng|reading text from the screen"
+    "zbar|zbarimg|zbar|reading QR codes"
+    "EasyEffects|easyeffects|easyeffects|the equaliser"
+    "translate-shell|trans|translate-shell|translating from the launcher"
+    "songrec|songrec|songrec|finding the song playing"
+    "btop|btop|btop|the btop theme"
+    "pacman-contrib|checkupdates|pacman-contrib|counting updates"
+    "ffmpeg|ffmpeg|ffmpeg|video wallpaper thumbnails"
+    "zenity|zenity|zenity|choosing pictures"
+  )
+
+  doc_section "Programs"
+  for entry in "${needed[@]}"; do
+    IFS='|' read -r name cmd pkg why <<<"$entry"
+    ((++total))
+    if ! command -v -- "$cmd" >/dev/null 2>&1; then missing+=("$entry"); fi
+  done
+  if ((${#missing[@]} == 0)); then
+    doc_ok "All $total needed programs are present."
+  else
+    for entry in "${missing[@]}"; do
+      IFS='|' read -r name cmd pkg why <<<"$entry"
+      doc_bad "missing $name ($cmd): $why"
+      doc_fix "sudo pacman -S --needed $pkg"
+    done
+  fi
+  local opt_missing=() opt_total=0
+  for entry in "${optional[@]}"; do
+    IFS='|' read -r name cmd pkg why <<<"$entry"
+    ((++opt_total))
+    if ! command -v -- "$cmd" >/dev/null 2>&1; then opt_missing+=("$entry"); fi
+  done
+  if ! command -v yay >/dev/null 2>&1 && ! command -v paru >/dev/null 2>&1; then
+    opt_missing+=("an AUR helper|yay|yay-bin|AUR updates and apps (or paru)")
+    ((++opt_total))
+  fi
+  if ((${#opt_missing[@]} == 0)); then
+    doc_ok "All $opt_total optional programs are present."
+  else
+    for entry in "${opt_missing[@]}"; do
+      IFS='|' read -r name cmd pkg why <<<"$entry"
+      doc_note "optional: $name ($cmd): $why"
+      doc_fix "sudo pacman -S --needed $pkg"
+    done
+  fi
+
+  doc_section "Hyprland"
+  if ! command -v hyprctl >/dev/null 2>&1; then
+    doc_note "skipped: hyprctl is missing."
+  elif ! hyprctl version >/dev/null 2>&1; then
+    doc_note "Hyprland isn't running, so its config can't be checked."
+  else
+    local ce
+    ce=$(timeout 5 hyprctl configerrors 2>&1 || true)
+    ce=$(printf '%s\n' "$ce" | sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' | sed '/^[[:space:]]*$/d')
+    if [[ -z $ce || $ce =~ ^[Nn]o[[:space:]]+errors? ]]; then
+      doc_ok "Hyprland reports no config errors."
+    else
+      doc_bad "Hyprland config errors:"
+      while IFS= read -r entry; do printf '        %s\n' "$entry"; done < <(printf '%s\n' "$ce" | head -n 8)
+      doc_fix "fix ~/.config/hypr, then run hyprctl reload and check again"
+    fi
+  fi
+
+  doc_section "Links"
+  local -a links=(
+    "$conf/quickshell/akari|$repo/shell"
+    "$conf/kitty/akari-look.conf|$repo/kitty/akari-look.conf"
+    "$HOME/.local/bin/akari|$repo/bin/akari"
+    "$HOME/.local/bin/xdg-terminal-exec|$repo/bin/xdg-terminal-exec"
+    "$conf/fastfetch/config.jsonc|$repo/fastfetch/config.jsonc"
+    "$conf/fish/akari.fish|$repo/fish/akari.fish"
+    "$conf/fish/completions/akari.fish|$repo/fish/completions/akari.fish"
+  )
+  local checked=0 broken=0 path target here
+  for entry in "${links[@]}"; do
+    path=${entry%%|*}; target=${entry#*|}
+    if [[ -L $path ]]; then
+      ((++checked))
+      if [[ ! -e $path ]]; then
+        doc_bad "broken link: $path -> $(readlink -- "$path")"
+        doc_fix "run ./install.sh from the repo (or ln -sfn $target $path)"
+        ((++broken))
+      elif [[ -e $target ]] && here=$(readlink -f -- "$path" 2>/dev/null) && [[ $here != "$(readlink -f -- "$target" 2>/dev/null)" ]]; then
+        doc_note "$path points to $here, not this repo"
+        doc_fix "run ./install.sh from this repo to point it at $target"
+      fi
+    elif [[ ! -e $path && ( $path == "$conf/quickshell/akari" || $path == "$HOME/.local/bin/akari" ) ]]; then
+      doc_note "$path isn't linked; run ./install.sh to link the shell into place"
+    fi
+  done
+  if ((broken == 0)); then
+    if ((checked)); then doc_ok "$checked install links are sound."
+    else doc_note "no install links found; run ./install.sh to link the shell into place."; fi
+  fi
+
+  doc_section "Settings"
+  local sf="$conf/akari/settings.json" err
+  if [[ ! -e $sf ]]; then
+    doc_note "no settings.json yet; the defaults are used."
+  elif [[ ! -r $sf ]]; then
+    doc_bad "can't read $sf"
+    doc_fix "check its permissions: ls -l $sf"
+  elif command -v jq >/dev/null 2>&1; then
+    if ! err=$(jq empty "$sf" 2>&1); then
+      doc_bad "settings.json isn't valid JSON."
+      printf '        %s\n' "$(printf '%s\n' "$err" | head -n 2)"
+      doc_fix "fix it by hand, or move it away to start from the defaults"
+    elif ! jq -e 'type == "object"' "$sf" >/dev/null 2>&1; then
+      doc_bad "settings.json has to be a JSON object."
+      doc_fix "fix it by hand, or move it away to start from the defaults"
+    else
+      doc_ok "settings.json is valid JSON."
+    fi
+  elif command -v python3 >/dev/null 2>&1; then
+    if err=$(python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); assert isinstance(v, dict)' "$sf" 2>&1); then
+      doc_ok "settings.json is valid JSON."
+    else
+      doc_bad "settings.json isn't a valid JSON object."
+      printf '        %s\n' "$(printf '%s\n' "$err" | tail -n 1)"
+      doc_fix "fix it by hand, or move it away to start from the defaults"
+    fi
+  elif command -v perl >/dev/null 2>&1; then
+    if err=$(perl -MJSON::PP -0777 -e 'my $v = decode_json(<>); die "not an object\n" unless ref($v) eq "HASH"' "$sf" 2>&1); then
+      doc_ok "settings.json is valid JSON."
+    else
+      doc_bad "settings.json isn't a valid JSON object."
+      printf '        %s\n' "$(printf '%s\n' "$err" | tail -n 1)"
+      doc_fix "fix it by hand, or move it away to start from the defaults"
+    fi
+  else
+    doc_note "couldn't check settings.json: install jq or python3."
+  fi
+
+  doc_section "Shell log"
+  if ! command -v qs >/dev/null 2>&1; then
+    doc_note "skipped: qs is missing."
+  elif ! shell_running; then
+    doc_note "the shell isn't running, so there is no log to read."
+  else
+    local log bad total_lines uniq_line
+    log=$(qs -c "$config" log 2>&1 || true)
+    log=$(printf '%s\n' "$log" | sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g')
+    bad=$(printf '%s\n' "$log" | grep -E '(^|[[:space:]])(ERROR|WARN)([[:space:]:]|$)' || true)
+    total_lines=$(printf '%s\n' "$bad" | grep -c . || true)
+    if ((total_lines == 0)); then
+      doc_ok "no errors or warnings in the shell log."
+    else
+      doc_bad "$total_lines errors or warnings in the shell log:"
+      uniq_line=$(printf '%s\n' "$bad" | sed -E 's/^[[:space:]]+//' | sort | uniq -c | sort -rn | sed -E 's/^[[:space:]]+//')
+      while IFS= read -r entry; do printf '        %s\n' "$entry"; done < <(printf '%s\n' "$uniq_line" | head -n 6)
+      doc_fix "run 'qs -c akari log' to read them all, then restart with 'akari restart'"
+    fi
+  fi
+
+  doc_section "Quickshell and Qt"
+  local qs_bin qt_ver need_qt qt_minor out
+  if ! command -v qs >/dev/null 2>&1; then
+    doc_note "skipped: qs is missing."
+  else
+    qs_bin=$(command -v qs)
+    if ! out=$("$qs_bin" --version 2>&1); then
+      doc_bad "Quickshell can't run: $(printf '%s\n' "$out" | head -n 1)"
+      doc_fix "reinstall it against your Qt: sudo pacman -Syu quickshell (or rebuild it from the AUR)"
+    fi
+    if command -v ldd >/dev/null 2>&1; then
+      out=$(ldd "$qs_bin" 2>/dev/null | grep 'not found' || true)
+      if [[ -n $out ]]; then
+        doc_bad "Quickshell is missing libraries:"
+        printf '        %s\n' "$(printf '%s\n' "$out" | head -n 3)"
+        doc_fix "reinstall quickshell and its dependencies: sudo pacman -Syu quickshell"
+      fi
+    fi
+    need_qt=$(grep -aoE 'Qt_[0-9]+\.[0-9]+' "$qs_bin" 2>/dev/null | sed 's/^Qt_//' | sort -Vu | tail -n 1)
+    qt_ver=""
+    if command -v qmake6 >/dev/null 2>&1; then qt_ver=$(qmake6 -query QT_VERSION 2>/dev/null || true); fi
+    if [[ -z $qt_ver ]]; then
+      local core; core=$(readlink -f /usr/lib/libQt6Core.so.6 2>/dev/null || true)
+      qt_ver=${core##*.so.}
+      [[ $core == *.so.* ]] || qt_ver=""
+    fi
+    if [[ -z $need_qt || -z $qt_ver ]]; then
+      doc_note "couldn't compare Quickshell's Qt version with the system's."
+    else
+      qt_minor=${qt_ver%.*}
+      if [[ $need_qt == "$qt_minor" ]]; then
+        doc_ok "Quickshell was built for Qt $need_qt, matching the system's Qt $qt_ver."
+      else
+        doc_bad "Quickshell was built for Qt $need_qt, but the system has Qt $qt_ver."
+        doc_fix "rebuild or reinstall Quickshell against the installed Qt: sudo pacman -Syu quickshell"
+      fi
+    fi
+  fi
+
+  doc_section "Login screen"
+  local theme=/usr/share/sddm/themes/akari
+  if ! command -v sddm >/dev/null 2>&1 && [[ ! -d $theme ]]; then
+    doc_note "SDDM isn't installed, so the login screen theme is skipped."
+  else
+    if [[ ! -d $theme ]]; then
+      doc_bad "the login screen theme isn't installed ($theme)"
+      doc_fix "run ./install.sh from the repo"
+    else
+      local lf old=() f
+      for f in Main.qml metadata.desktop theme.conf Forms.js; do
+        if [[ ! -r $theme/$f ]]; then
+          doc_bad "missing login screen file: $theme/$f"
+          doc_fix "run ./install.sh from the repo"
+        elif [[ -r $repo/sddm/$f && ! -L $repo/sddm/$f ]] && ! cmp -s "$theme/$f" "$repo/sddm/$f"; then
+          old+=("$f")
+        fi
+      done
+      if ((${#old[@]})); then
+        doc_note "login screen files differ from this repo: ${old[*]}"
+        doc_fix "run ./install.sh from this repo to update them"
+      fi
+      if [[ -L $theme/theme.conf.user ]]; then
+        if [[ ! -e $theme/theme.conf.user ]]; then
+          doc_bad "broken link: $theme/theme.conf.user -> $(readlink -- "$theme/theme.conf.user")"
+          doc_fix "run ./install.sh from the repo"
+        fi
+      elif [[ ! -e $theme/theme.conf.user ]]; then
+        doc_bad "missing $theme/theme.conf.user"
+        doc_fix "run ./install.sh from the repo"
+      fi
+      if [[ ! -r /etc/sddm.conf.d/zz-akari.conf ]]; then
+        doc_bad "missing /etc/sddm.conf.d/zz-akari.conf, so SDDM may not pick Akari"
+        doc_fix "run ./install.sh from the repo"
+      elif ! grep -qs '^Current=akari' /etc/sddm.conf.d/zz-akari.conf; then
+        doc_bad "/etc/sddm.conf.d/zz-akari.conf doesn't select the akari theme"
+        doc_fix "run ./install.sh from the repo"
+      fi
+      if [[ -r /etc/sddm.conf ]] && grep -qsE '^[[:space:]]*Current=' /etc/sddm.conf; then
+        doc_bad "/etc/sddm.conf sets its own theme and wins over the one in /etc/sddm.conf.d"
+        doc_fix "remove the Current= line from /etc/sddm.conf"
+      fi
+    fi
+    if [[ ! -d /var/lib/akari ]]; then
+      doc_bad "/var/lib/akari is missing, so the shell can't feed the login screen"
+      doc_fix "run ./install.sh from the repo"
+    elif [[ ! -w /var/lib/akari ]]; then
+      doc_bad "/var/lib/akari isn't writable by $(id -un)"
+      doc_fix "sudo chown $(id -un):$(id -gn) /var/lib/akari"
+    elif [[ ! -r /var/lib/akari/login.conf ]]; then
+      doc_note "login.conf hasn't been written yet; the shell writes it while running."
+    fi
+    local dm; dm=$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)")
+    if [[ -n $dm && $dm != sddm.service ]]; then
+      doc_note "the display manager is $dm, not sddm.service."
+      doc_fix "sudo systemctl enable --force sddm.service"
+    fi
+  fi
+
+  printf '\n'
+  if ((doctor_fail)); then
+    printf 'Problems found. Nothing was changed.\n'
+    return 1
+  fi
+  printf 'No problems found.\n'
+}
+
 # ---- panels ----
 
 declare -A panel_help=(
@@ -1087,6 +1396,7 @@ SHELL
   stop                     Stop the shell
   restart                  Restart the shell (picks up QML changes)
   status                   Show whether the shell is running
+  doctor                   Check programs, Hyprland, links, settings, log and login
 
 PANELS
   panel [name]             Toggle a panel (list them without a name)
@@ -1142,6 +1452,7 @@ main() {
     stop) cmd_stop "$@" ;;
     restart) cmd_restart "$@" ;;
     status) cmd_status "$@" ;;
+    doctor) cmd_doctor "$@" ;;
     panel) cmd_panel "$@" ;;
     close) cmd_close "$@" ;;
     launcher) cmd_launcher "$@" ;;

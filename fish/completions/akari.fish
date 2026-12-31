@@ -13,6 +13,7 @@ complete -c akari -n "__fish_use_subcommand" -a start -d "Start the shell in the
 complete -c akari -n "__fish_use_subcommand" -a stop -d "Stop the shell"
 complete -c akari -n "__fish_use_subcommand" -a restart -d "Restart the shell"
 complete -c akari -n "__fish_use_subcommand" -a status -d "Show whether the shell is running"
+complete -c akari -n "__fish_use_subcommand" -a doctor -d "Check the install and report problems"
 complete -c akari -n "__fish_use_subcommand" -a panel -d "Toggle a panel"
 complete -c akari -n "__fish_use_subcommand" -a close -d "Close the open panel"
 complete -c akari -n "__fish_use_subcommand" -a launcher -d "Open the launcher"

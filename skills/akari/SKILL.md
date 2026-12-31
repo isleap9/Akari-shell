@@ -40,8 +40,8 @@ Find the right setting with `akari describe` and a prefix (none lists everything
 
 ## When something is wrong
 
-1. `akari status` says whether the shell runs. `akari start` starts it.
-2. `qs -c akari log` prints what the shell reported. Look for `ERROR` and `WARN` near the end.
+1. `akari doctor` checks programs, Hyprland's config, the install links, settings, the shell log, Qt and the login screen without changing anything.
+2. `akari status` says whether the shell runs. `akari start` starts it. `qs -c akari log` prints what the shell reported; look for `ERROR` and `WARN` near the end.
 3. For screens, windows and shortcuts: `hyprctl configerrors`.
 4. If a panel or widget lacks its data, a helper program is often missing: `cava` for the visualiser, `ddcutil` for monitor brightness, `cliphist` for the clipboard, `gpu-screen-recorder` for recording.
 5. If the shell's code is at fault, explain what you found and offer to report it at https://github.com/isleap9/akari-shell. Don't patch it unasked.

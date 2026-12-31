@@ -9,6 +9,16 @@ ColumnLayout {
   property var facts: ({})
   property string note: ""
   property bool sure: false
+  property bool busy: false
+  property bool trouble: false
+  property string report: ""
+  Process {
+    id: doc
+    command: [Sys.tool, "doctor"]
+    stdout: StdioCollector { onStreamFinished: root.report = text.trim() }
+    stderr: StdioCollector { onStreamFinished: if (!root.report) root.report = text.trim() }
+    onExited: (code) => { root.busy = false; root.trouble = code !== 0 }
+  }
   Process {
     running: true
     command: ["sh", "-c", `. /etc/os-release; echo "Name|$(cat /etc/hostname 2>/dev/null || uname -n)"; echo "System|$PRETTY_NAME"; echo "Kernel|$(uname -r)"; echo "Processor|$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1)"; echo "Graphics|$(lspci 2>/dev/null | sed -n 's/.*\\(VGA\\|3D\\).*: //p' | paste -sd, | sed 's/,/, /g')"; echo "Memory|$(awk '/MemTotal/{printf "%.0f GB", $2/1048576}' /proc/meminfo)"; echo "Storage|$(df -h / | awk 'NR==2{print $4 " free of " $2}')"; echo "Up for|$(uptime -p | sed 's/^up //')"; echo "Hyprland|$(hyprctl version 2>/dev/null | head -1 | cut -d' ' -f2)"; echo "Quickshell|$(qs --version 2>/dev/null | sed -n 's/^[Qq]uickshell \\([0-9.]*\\).*/\\1/p' | head -1)"; echo "Qt|$(qmake6 -query QT_VERSION 2>/dev/null)"; echo "Shell|$(git -C "$1" log -1 --format='%h, %cs' 2>/dev/null)"`, "sh", Quickshell.shellDir]
@@ -42,6 +52,20 @@ ColumnLayout {
   Facts { names: ["Name", "System", "Kernel", "Processor", "Graphics", "Memory", "Storage", "Up for"] }
   SetHead { text: "Software" }
   Facts { names: ["Shell", "Hyprland", "Quickshell", "Qt"] }
+  SetHead { text: "Health" }
+  SetRow {
+    first: true; last: !root.report; icon: "troubleshoot"; bad: root.trouble
+    title: root.busy ? "Checking…" : "Doctor"
+    hint: root.busy ? "Looking at programs, links, settings and the log"
+      : !root.report ? "Checks programs, Hyprland, links, settings, the log and the login screen"
+      : root.trouble ? "Problems found. See below." : "No problems found."
+    SetTap { tone: "tonal"; text: root.busy ? "Checking…" : root.report ? "Check again" : "Run"; enabled: !root.busy; onClicked: { root.report = ""; root.trouble = false; root.busy = true; doc.running = true } }
+  }
+  SetBox {
+    visible: !!root.report; last: true; label: "Doctor results"
+    implicitHeight: out.implicitHeight + 40
+    Say { id: out; anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 20; rightMargin: 20; topMargin: 16 } wrapMode: Text.Wrap; pt: 11; color: root.trouble ? Theme.bad : Theme.dim; text: root.report }
+  }
   SetHead { text: "Your settings" }
   SetRow { first: true; icon: "save"; title: "Back up"; hint: root.note || "Saves a copy next to settings.json"; SetTap { tone: "tonal"; text: "Back up"; onClicked: { Sys.sh("cp " + Sys.q(Cfg.dir + "/settings.json") + " " + Sys.q(Cfg.dir + "/settings-") + "$(date +%F-%H%M%S).json"); root.note = "Saved in ~/.config/akari" } } }
   SetRow { icon: "edit_document"; title: "Edit by hand"; hint: "Changes show up when you save"; SetTap { tone: "tonal"; text: "Open file"; onClicked: Sys.sh("xdg-open " + Sys.q(Cfg.dir + "/settings.json")) } }
