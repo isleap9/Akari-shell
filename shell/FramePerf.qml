@@ -54,9 +54,86 @@ Item {
   readonly property bool topOn: cpuOn || gpuOn
   readonly property bool bottomOn: storageOn || networkOn || memoryOn
   readonly property bool any: topOn || bottomOn || batteryOn
+  readonly property int procRows: Math.max(1, Math.min(6, Perf.tasks.length))
+  readonly property int procH: 80 + procRows * 28
+  readonly property int leftH: (topOn ? 148 : 0) + (bottomOn ? 220 : 0) + procH + 12 * ((topOn ? 1 : 0) + (bottomOn ? 1 : 0))
   readonly property real mainWidth: 957
-  implicitWidth: !any ? 700 : topOn || bottomOn ? mainWidth + (batteryOn ? 162 : 0) : 150
-  implicitHeight: !any ? 180 : topOn && bottomOn ? 148 + 12 + 220 : topOn ? 148 : bottomOn ? 220 : 160
+  implicitWidth: mainWidth + (batteryOn ? 162 : 0)
+  implicitHeight: leftH
+  property int armedPid: 0
+  property string armedStart: ""
+  property bool armedForce: false
+  property real now: Date.now()
+  property var terms: ({})             // "pid:start" -> { at, phase: "term" | "kill" }
+  property string note: ""
+  function taskKey(t) { return t.pid + ":" + t.start }
+  function endTask(t, force) {
+    if (send.running) return
+    if (pf.armedPid === t.pid && pf.armedStart === t.start && pf.armedForce === force) {
+      pf.armedPid = 0; pf.armedStart = ""; pf.armedForce = false; armTimer.stop()
+      send.task = t; send.force = force
+      send.command = ["sh", "-c", send.endScript, "sh", String(t.pid), String(t.start), force ? "KILL" : "TERM"]
+      send.running = true
+    } else {
+      pf.armedPid = t.pid; pf.armedStart = t.start; pf.armedForce = force; pf.note = ""
+      armTimer.restart()
+    }
+  }
+  Timer { id: armTimer; interval: 3000; onTriggered: { pf.armedPid = 0; pf.armedStart = ""; pf.armedForce = false } }
+  Timer { interval: 250; repeat: true; running: Object.keys(pf.terms).length > 0; onTriggered: pf.now = Date.now() }
+  Connections {
+    target: Perf
+    function onTasksChanged() {
+      const alive = {}
+      for (const t of Perf.tasks) alive[pf.taskKey(t)] = true
+      const next = {}
+      let gone = false
+      for (const k in pf.terms) { if (alive[k]) next[k] = pf.terms[k]; else gone = true }
+      if (gone) pf.terms = next
+    }
+  }
+  Process {
+    id: send
+    property var task: null
+    property bool force: false
+    // Verify the PID still has the same start time and owner, then signal it.
+    readonly property string endScript: `
+pid=$1; start=$2; sig=$3
+case "$sig" in TERM|KILL) ;; *) exit 4 ;; esac
+[ -r "/proc/$pid/stat" ] || exit 2
+owner=$(stat -c %u "/proc/$pid" 2>/dev/null) || exit 2
+[ "$owner" = "$(id -u)" ] || exit 3
+comm=$(cat "/proc/$pid/comm" 2>/dev/null) || exit 2
+[ -n "$comm" ] || exit 2
+case "$comm" in
+  Hyprland|hyprland|.Hyprland-wrapp|start-hyprland|quickshell|qs|systemd|systemd*|'(sd-pam)'|dbus-daemon|dbus-daemon*|dbus-broker|dbus-broker*|pipewire|pipewire*|wireplumber|wireplumber*|Xwayland|hyprlock|hyprlock*|hypridle|hypridle*|hyprsunset|hyprsunset*|xdg-desktop-por*|xdg-document-po*|xdg-permission-*) exit 3 ;;
+esac
+line=$(cat "/proc/$pid/stat" 2>/dev/null) || exit 2
+rest=$(printf '%s\\n' "$line" | sed 's/^.*) //')
+[ "$rest" != "$line" ] || exit 2
+state=$(printf '%s\\n' "$rest" | cut -d' ' -f1)
+now=$(printf '%s\\n' "$rest" | cut -d' ' -f20)
+[ "$state" != Z ] || exit 2
+[ "$now" = "$start" ] || exit 2
+kill -s "$sig" "$pid" 2>/dev/null || exit 4
+exit 0
+`
+    command: []
+    onExited: (code) => {
+      const t = send.task
+      if (!t) return
+      send.task = null
+      if (code === 0) {
+        pf.note = ""
+        const next = Object.assign({}, pf.terms)
+        next[pf.taskKey(t)] = { at: Date.now(), phase: send.force ? "kill" : "term" }
+        pf.terms = next
+        pf.now = Date.now()
+      } else if (code === 2) pf.note = "That process is already gone or has changed."
+      else if (code === 3) pf.note = "That process is part of the session and can't be ended."
+      else pf.note = "Couldn't end " + t.name + "."
+    }
+  }
   Component.onCompleted: Perf.users++
   Component.onDestruction: Perf.users--
   property string chip: ""
@@ -78,11 +155,9 @@ Item {
     Mid { anchors.horizontalCenter: parent.horizontalCenter; text: "Enable widgets in the dashboard settings"; pt: 14; color: Theme.dim }
   }
   RowLayout {
-    visible: pf.any
     anchors.fill: parent
     spacing: 12
     ColumnLayout {
-      visible: pf.topOn || pf.bottomOn
       Layout.fillWidth: true; Layout.fillHeight: true
       Layout.preferredWidth: pf.mainWidth
       spacing: 12
@@ -156,6 +231,54 @@ Item {
               Column { anchors { centerIn: parent; verticalCenterOffset: 4 } Mid { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(ram.value * 100) + "%"; pt: 20; weight: Font.Medium; color: Theme.third } Mid { anchors.horizontalCenter: parent.horizontalCenter; text: "Used"; color: Theme.dim } }
             }
             Mid { anchors.horizontalCenter: parent.horizontalCenter; text: pf.pair(Perf.num("mem"), Math.max(1024, Perf.num("memt"))); pt: 14 }
+          }
+        }
+      }
+      Box {
+        id: procCard
+        Layout.fillWidth: true; Layout.preferredWidth: pf.mainWidth; Layout.preferredHeight: pf.procH
+        ColumnLayout {
+          anchors { fill: parent; margins: 14 } spacing: 4
+          RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            Icon { name: "list"; size: 24; color: Theme.accent }
+            Say { Layout.fillWidth: true; text: "Busiest processes"; pt: 16; weight: Font.Medium }
+          }
+          Say {
+            Layout.fillWidth: true; maximumLineCount: 1
+            text: pf.note || "Ending one asks it to quit first. Force ends only if it is still running."
+            pt: 11; color: pf.note ? Theme.bad : Theme.dim
+          }
+          Column {
+            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 2
+            Say { visible: !Perf.tasks.length; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Looking…"; color: Theme.dim }
+            Repeater {
+              model: Perf.tasks
+              RowLayout {
+                id: task
+                required property var modelData
+                required property int index
+                readonly property string key: modelData.pid + ":" + modelData.start
+                readonly property var state: pf.terms[key] ?? null
+                readonly property bool force: !!state && state.phase === "term" && pf.now >= state.at + 1000 && Perf.stamp >= state.at + 1000
+                readonly property bool busy: !!state && (state.phase === "kill" || (state.phase === "term" && !force))
+                readonly property bool armed: pf.armedPid === modelData.pid && pf.armedStart === modelData.start && pf.armedForce === force
+                width: parent.width; height: 26; spacing: 8
+                Say { Layout.fillWidth: true; text: task.modelData.name; pt: 12; maximumLineCount: 1 }
+                Say { text: "#" + task.modelData.pid; pt: 10; color: Theme.dim }
+                Say { text: Math.round(task.modelData.cpu) + "%"; pt: 11; color: Theme.accent; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 36 }
+                Say { text: pf.size(task.modelData.mem); pt: 10; color: Theme.dim; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 68 }
+                Pad {
+                  pt: 10; pad: 3; size: 16
+                  text: task.busy ? (task.state.phase === "kill" ? "Ending…" : "Stopping…") : task.armed ? "Confirm" : task.force ? "Force end" : "End"
+                  enabled: !task.busy && !send.running
+                  fill: task.armed || task.force ? Theme.badC : Theme.secondC
+                  ink: task.armed || task.force ? Theme.badInk : Theme.secondInk
+                  Accessible.name: (task.force ? "Force end " : "End ") + task.modelData.name
+                  onClicked: pf.endTask(task.modelData, task.force)
+                }
+              }
+            }
           }
         }
       }
