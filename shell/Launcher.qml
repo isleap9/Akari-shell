@@ -190,6 +190,8 @@ Item {
     }
     const out = [], n = c.calc && t ? sum(t) : null
     if (n !== null && n !== "") out.push({ name: String(n), sub: "Copy the result", icon: "calculate", run: () => Quickshell.clipboardText = String(n) })
+    const rem = t ? Reminders.parse(q) : null
+    if (rem) out.push({ name: "Remind me: " + rem.text, sub: rem.when, icon: "alarm_add", run: () => Reminders.add(rem.text, rem.at) })
     const apps = t ? all.map((a) => ({ a: a, r: Math.min(rank(a.name, t), 3 + rank(a.genericName + " " + a.keywords.join(" "), t)) })).filter((x) => x.r < 6).sort((x, y) => x.r - y.r).map((x) => x.a) : all
     for (const a of apps) out.push({ name: a.name, sub: a.genericName || a.comment, app: a.icon, entry: a, run: () => start(a) })
     if (t.length > 1) {

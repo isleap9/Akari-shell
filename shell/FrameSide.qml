@@ -18,7 +18,7 @@ Item {
         id: head
         x: 16; y: 12; width: parent.width - 24; height: 28; spacing: 0
         Say { Layout.fillWidth: true; text: root.past ? "Earlier" : Notifs.count ? Notifs.count + (Notifs.count === 1 ? " notification" : " notifications") : "Notifications"; pt: 14; weight: Font.Medium; color: Theme.line }
-        Pad { tone: "text"; icon: "event_note"; size: 20; pad: 5; ink: root.extras ? Theme.accent : Theme.line; Accessible.name: "Calendar, to-do, timer and notes"; onClicked: root.extras = !root.extras }
+        Pad { tone: "text"; icon: "event_note"; size: 20; pad: 5; ink: root.extras ? Theme.accent : Theme.line; Accessible.name: "Calendar, to-do, reminders, timer and notes"; onClicked: root.extras = !root.extras }
         Pad { tone: "text"; icon: "history"; size: 20; pad: 5; ink: root.past ? Theme.accent : Theme.line; Accessible.name: "Earlier notifications"; onClicked: root.past = !root.past }
       }
       ListView {

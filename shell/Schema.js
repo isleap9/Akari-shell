@@ -377,7 +377,7 @@ var EXTRA = {
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "extra": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "wall.part": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
-  "gamebar": { "pinned": [], "at": {} },
+  "gamebar": { "pinned": [], "at": {} }, "reminders": [],
   "dock.pinned": ["firefox", "kitty", "thunar", "steam"], "launcher.hidden": [],
   // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/modules.
   "keys": [

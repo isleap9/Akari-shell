@@ -9,14 +9,14 @@ Item {
     anchors.fill: parent
     spacing: 12
     Column {
-      Layout.alignment: Qt.AlignVCenter; spacing: 6
+      Layout.alignment: Qt.AlignVCenter; spacing: 4
       Repeater {
-        model: [["calendar", "calendar_month", "Calendar"], ["todo", "task_alt", "To do"], ["timer", "timer", "Timer"], ["notes", "edit_note", "Notes"]]
+        model: [["calendar", "calendar_month", "Calendar"], ["todo", "task_alt", "To do"], ["reminders", "notifications_active", "Reminders"], ["timer", "timer", "Timer"], ["notes", "edit_note", "Notes"]]
         Item {
           id: tb
           required property var modelData
           readonly property bool here: root.tab === modelData[0]
-          width: 60; height: 56
+          width: 60; height: 50
           Accessible.role: Accessible.PageTab
           Accessible.name: tb.modelData[2]
           Accessible.selected: tb.here
@@ -27,7 +27,7 @@ Item {
         }
       }
     }
-    Loader { Layout.fillWidth: true; Layout.fillHeight: true; sourceComponent: ({ calendar: calC, todo: todoC, timer: timerC, notes: notesC })[root.tab] }
+    Loader { Layout.fillWidth: true; Layout.fillHeight: true; sourceComponent: ({ calendar: calC, todo: todoC, reminders: remC, timer: timerC, notes: notesC })[root.tab] }
   }
   Component {
     id: notesC
@@ -77,6 +77,34 @@ Item {
         Txt { visible: !Cfg.o.todo.length; anchors.centerIn: parent; text: "Nothing to do"; color: Theme.dim }
       }
       Field { Layout.fillWidth: true; icon: "add"; hint: "Add a task"; input.Keys.onReturnPressed: { const t = text.trim(); if (t) { Cfg.set("todo", Cfg.o.todo.concat([{ t: t, done: false }])); text = "" } } }
+    }
+  }
+  Component {
+    id: remC
+    ColumnLayout {
+      spacing: 6
+      ListView {
+        Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 3
+        model: Reminders.sorted
+        delegate: Rectangle {
+          id: rem
+          required property var modelData
+          width: ListView.view.width; height: 44; radius: 12; color: Theme.high
+          RowLayout {
+            anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
+            spacing: 6
+            Icon { name: "notifications_active"; size: 20; color: Theme.accent; on: true }
+            ColumnLayout {
+              Layout.fillWidth: true; spacing: 0
+              Txt { Layout.fillWidth: true; text: rem.modelData.text; step: -1 }
+              Txt { Layout.fillWidth: true; text: Reminders.stamp(rem.modelData.at); step: -3; color: Theme.dim }
+            }
+            Btn { h: 32; flat: true; icon: "close"; Accessible.name: "Delete reminder"; onClicked: Reminders.remove(rem.modelData.id) }
+          }
+        }
+        Txt { visible: !Reminders.sorted.length; anchors.centerIn: parent; text: "No reminders"; color: Theme.dim }
+      }
+      Txt { Layout.fillWidth: true; visible: !Reminders.sorted.length; horizontalAlignment: Text.AlignHCenter; text: "Type in the launcher: tea in 10 min"; step: -3; color: Theme.dim }
     }
   }
   Component {

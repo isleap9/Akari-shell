@@ -87,12 +87,20 @@ Along {
     onTapped: root.bar.dash("today", root)
     Txt { visible: root.tall; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock.replace(":ss", "")).replace(/ ?[ap]m/i, "").replace(":", "\n"); step: 5; lineHeight: 0.92; weight: Font.Bold; horizontalAlignment: Text.AlignHCenter }
     Txt { visible: !root.tall; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); step: 1; weight: Font.Bold; font.features: ({ tnum: 1 }); anchors.verticalCenter: parent.verticalCenter }
-    Txt { visible: !root.tall && text && !root.song && !Timers.on; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+    Txt { visible: !root.tall && text && !root.song && !Timers.on && !Reminders.next; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
   }
   Part {
     on: Timers.on && !root.busy && root.c.timer
     onTapped: root.bar.toggle("controls", null)
     Ring { eased: false; size: root.cell - 10; icon: Timers.rest ? "coffee" : "timer"; value: Timers.left / Timers.total; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
     Txt { visible: !root.tall; text: Math.floor(Timers.left / 60) + ":" + String(Timers.left % 60).padStart(2, "0"); weight: Font.Bold; width: 44; font.features: ({ tnum: 1 }); anchors.verticalCenter: parent.verticalCenter }
+  }
+  Part {
+    on: !!Reminders.next && !root.busy
+    spacing: 6
+    onTapped: root.bar.toggle("controls", null)
+    Icon { name: "notifications_active"; on: true; size: Math.round(root.cell * 0.46); color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+    Txt { visible: !root.tall; text: Reminders.next ? Reminders.next.text : ""; step: -1; weight: Font.Medium; width: Math.min(implicitWidth, 120); anchors.verticalCenter: parent.verticalCenter }
+    Txt { visible: !root.tall; text: Reminders.next ? Reminders.stamp(Reminders.next.at) : ""; step: -2; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
   }
 }
