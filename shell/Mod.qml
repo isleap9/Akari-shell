@@ -38,7 +38,7 @@ Item {
     property color fill: "transparent"        // resting colour, and what sits on it
     property color rest: Theme.fg
     readonly property bool hovered: ma.containsMouse
-    readonly property bool active: panel && root.bar.panel === panel
+    property bool active: panel && root.bar.panel === panel
     default property alias content: grid.data
     property alias spacing: grid.spacing
     signal clicked(var e)
@@ -321,7 +321,7 @@ Item {
     }
   }
   Component { id: mirror; Pill { id: mp; panel: "mirror"; pad: 0; Icon { name: "photo_camera_front"; size: root.ic; color: mp.ink } } }
-  Component { id: ai; Pill { id: aip; panel: "ai"; pad: 0; Icon { name: "auto_awesome"; size: root.ic; color: aip.ink } } }
+  Component { id: ai; Pill { id: aip; panel: "ai"; active: root.bar.panel === "ai" || root.bar.panel === "calendar" && Cfg.o.dash === "ai"; pad: 0; Icon { name: "auto_awesome"; size: root.ic; color: aip.ink } } }
 
   // Small tools. Add your own: [icon, what it does].
   Component {

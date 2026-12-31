@@ -288,11 +288,11 @@ cmd_launcher() {
 }
 
 cmd_dashboard() {
-  if (($# > 1)); then usage_error "usage: akari dashboard [today|perf|media|weather]"; fi
+  if (($# > 1)); then usage_error "usage: akari dashboard [today|perf|media|weather|ai]"; fi
   case ${1:-} in
     "") shell_ipc panel calendar ;;
-    today | perf | media | weather) shell_ipc dash "$1" ;;
-    *) usage_error "usage: akari dashboard [today|perf|media|weather]" ;;
+    today | perf | media | weather | ai) shell_ipc dash "$1" ;;
+    *) usage_error "usage: akari dashboard [today|perf|media|weather|ai]" ;;
   esac
 }
 
@@ -835,12 +835,67 @@ cmd_skills() {
   esac
 }
 
+# One message of the shell's chat panel (Ai.qml), read from stdin. The answer comes out as JSON lines.
+# Nobody can approve anything there, so what isn't allowed here or in chat/*.md is refused.
+ai_chat() { # claude|opencode akari|talk [session]
+  if (($# < 2)); then usage_error "usage: akari ai chat claude|opencode akari|talk [session]"; fi
+  local agent=$1 may=$2 session=${3:-} name=akari-ask from args text
+  if [[ $may == akari ]]; then name=akari-chat; fi
+  from="$(repo_dir)/chat/$name.md"
+  if ! command -v "$agent" >/dev/null; then die "$agent isn't installed"; fi
+  mkdir -p "$themes_dir" "$looks_dir" "$bars_dir"
+  cd "$conf/akari"
+  if [[ $may == akari ]]; then cmd_skills install >/dev/null 2>&1 || true; fi
+  case $agent in
+    claude)
+      args=(-p --output-format stream-json --verbose --include-partial-messages --strict-mcp-config
+        --permission-mode manual --permission-prompts none
+        --append-system-prompt "$(sed '1,/^---$/{/^---$/!d}; /^---$/,/^---$/d' "$from")")
+      if [[ $may == akari ]]; then
+        args+=(--tools "Bash,Read,Edit,Write,Glob,Skill,WebSearch"
+          --allowedTools "Bash(akari *),Skill,WebSearch,Edit(./themes/**),Edit(./bars/**),Edit(./looks/**)" --disallowedTools "Read(./*.key),Bash(akari ai *)")
+      else
+        args+=(--tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch")
+      fi
+      if [[ -n $session ]]; then args+=(--resume "$session"); fi
+      exec claude "${args[@]}"
+      ;;
+    opencode)
+      text=$(cat)
+      mkdir -p .opencode/agents
+      if ! diff -q -- "$(dirname -- "$from")" .opencode/agents >/dev/null; then
+        cp -- "$(dirname -- "$from")"/*.md .opencode/agents/
+        # Its background service needs a moment to notice them.
+        sleep 1
+        for _ in {1..20}; do
+          if opencode debug agents 2>/dev/null | jq -e --arg n "$name" 'any(.[]; .id == $n)' >/dev/null; then break; fi
+          sleep 0.3
+        done
+      fi
+      args=(run --format json --agent "$name")
+      if [[ -n $session ]]; then args+=(--session "$session"); fi
+      exec opencode "${args[@]}" -- "$text" </dev/null
+      ;;
+    *) die "unknown agent '$agent' (claude or opencode)" ;;
+  esac
+}
+
 cmd_ai() {
   local agent="" skill="" ask
   case ${1:-} in
     agents)
       for agent in claude opencode; do if command -v "$agent" >/dev/null; then printf '%s\n' "$agent"; fi; done
       return 0
+      ;;
+    chat) shift; ai_chat "$@" ;;
+    resume)
+      if (($# != 3)); then usage_error "usage: akari ai resume claude|opencode <session>"; fi
+      cd "$conf/akari"
+      case $2 in
+        claude) exec claude --resume "$3" ;;
+        opencode) exec opencode --session "$3" ;;
+        *) die "unknown agent '$2' (claude or opencode)" ;;
+      esac
       ;;
     --with)
       if (($# < 2)); then usage_error "usage: akari ai [--with claude|opencode] [theme|look|bar|ask] [what you want]"; fi
@@ -909,7 +964,7 @@ PANELS
   panel [name]             Toggle a panel (list them without a name)
   close                    Close the open panel
   launcher [mode]          Open the launcher (clipboard or emoji mode)
-  dashboard [today|perf|media|weather]  Open the dashboard, on a tab
+  dashboard [today|perf|media|weather|ai]  Open the dashboard, on a tab
   controls                 Toggle quick settings
   overview                 Toggle the workspace overview
   settings [page|key]      Toggle Settings, or jump to a page or setting

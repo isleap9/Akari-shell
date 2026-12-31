@@ -76,7 +76,7 @@ var PAGES = [
   { id: "ai", cat: "ai", icon: "auto_awesome", n: "AI", s: "Themes, bars, skills, assistant", body: [
     { hero: "ai", n: "Coding agent", finds: [["Make a theme", "With Claude Code or OpenCode"], ["Make a whole look", "With Claude Code or OpenCode"], ["Make a bar", "With Claude Code or OpenCode"]] },
     { from: "assistant", g: "Coding agent", n: "", join: true },
-    { hero: "skills", n: "Skills", finds: [["Install the skills", "Teach Claude Code and OpenCode about this shell"]] }, { from: "assistant", g: "Chat", n: "Assistant" }, { from: "assistant", g: "Translate" } ] },
+    { hero: "skills", n: "Skills", finds: [["Install the skills", "Teach Claude Code and OpenCode about this shell"]] }, { from: "assistant", g: "Chat" }, { from: "assistant", g: "Translate" } ] },
 
   { id: "about", cat: "about", icon: "info", n: "About", s: "This PC, backup, reset", body: [
     { hero: "about", finds: [["System information", "Kernel, processor, graphics, memory, storage"], ["Back up your settings", "Saves a copy next to settings.json"], ["Edit settings by hand", "Opens settings.json"], ["Reset everything", "Puts every setting back to how it came"]] } ] }

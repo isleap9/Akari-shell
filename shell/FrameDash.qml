@@ -8,7 +8,8 @@ Item {
     ["today", "dashboard", "Dashboard", Cfg.o.dashboard.showDashboard],
     ["media", "queue_music", "Media", Cfg.o.dashboard.showMedia],
     ["perf", "speed", "Performance", Cfg.o.dashboard.showPerformance],
-    ["weather", "cloud", "Weather", Cfg.o.dashboard.showWeather]
+    ["weather", "cloud", "Weather", Cfg.o.dashboard.showWeather],
+    ["ai", "auto_awesome", "AI", Cfg.o.dashboard.showAi]
   ]
   readonly property var tabs: all.filter((t) => t[3])
   readonly property int want: tabs.findIndex((t) => t[0] === Cfg.o.dash)
@@ -54,7 +55,7 @@ Item {
     id: page
     active: root.tabs.length > 0
     anchors.horizontalCenter: parent.horizontalCenter; y: 80
-    sourceComponent: ({ today: today, media: media, perf: perf, weather: sky })[root.current] ?? null
+    sourceComponent: ({ today: today, media: media, perf: perf, weather: sky, ai: ai })[root.current] ?? null
     property string was: ""
     transform: Translate { id: slide }
     onLoaded: {
@@ -74,4 +75,5 @@ Item {
   Component { id: media; FrameMedia { bar: root.bar } }
   Component { id: perf; FramePerf { bar: root.bar } }
   Component { id: sky; FrameSky { bar: root.bar } }
+  Component { id: ai; Chat { bar: root.bar; tab: true } }
 }

@@ -43,6 +43,8 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 ## Services added for the dashboard
 - `Weather`, `Lyrics`, `Cava`, `Perf`, `Bright`, `Recorder` and `Updates` are singletons without any looks, so a restyle never touches them.
 - `Perf.users`, `Cava.users` and `Lyrics.wants` switch the work on. Whatever shows them raises the count and lowers it again, so nothing runs while panels are closed.
+- The AI chat (`Chat.qml`) is the dashboard's `ai` tab. `panel ai` leads there, or to a panel of its own when the tab is off. `Ai.qml` holds one conversation per assistant: `AiTalk` runs Claude Code and OpenCode through `akari ai chat`, `AiServer` talks to a model server.
+- Nobody can approve anything in the chat, so what the agents may do is fixed: `ai_chat` in `bin/akari` for Claude Code, `chat/*.md` for OpenCode, whose default agent may do everything. Keep the two alike. After a change, test that chained commands, redirects (`akari version > file`) and writes outside `themes`, `bars` and `looks` are refused, by both.
 - The dashboard panel is still called `calendar`, because saved shortcuts use that name.
 
 ## Themes, generated bars and skills

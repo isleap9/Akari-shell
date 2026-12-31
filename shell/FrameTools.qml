@@ -90,6 +90,7 @@ ColumnLayout {
           { icon: "wifi", on: Networking.wifiEnabled && !!Net.wifi, off: !Net.wifi, page: "network", go: () => Networking.wifiEnabled = !Networking.wifiEnabled },
           { icon: "bluetooth", on: Bluetooth.defaultAdapter?.enabled ?? false, off: !Bluetooth.defaultAdapter, page: "bluetooth", go: () => Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled },
           { icon: "mic", on: !!Sys.mic?.audio && !Sys.mic.audio.muted, off: !Sys.mic?.audio, page: "sound", go: () => Sys.mic.audio.muted = !Sys.mic.audio.muted },
+          { icon: "auto_awesome", on: false, page: "ai.chat", go: () => root.bar.toggle("ai", null) },
           { icon: "settings", on: false, page: "bar", go: () => root.page("bar") },
           { icon: "gamepad", on: Sys.game, page: "windows", go: () => Sys.game = !Sys.game },
           { icon: "bedtime", on: Cfg.o.night.on, page: "displays", go: () => Cfg.toggle("night.on") },

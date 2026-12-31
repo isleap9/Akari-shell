@@ -221,7 +221,8 @@ var PAGES = [
       sw("dashboard.showDashboard", "Dashboard", true),
       sw("dashboard.showMedia", "Media", true),
       sw("dashboard.showPerformance", "Performance", true),
-      sw("dashboard.showWeather", "Weather", true) ] },
+      sw("dashboard.showWeather", "Weather", true),
+      sw("dashboard.showAi", "AI", true, "Chat with Claude Code or OpenCode") ] },
     { n: "Performance widgets", rows: [
       sw("dashboard.performance.showBattery", "Battery", true),
       sw("dashboard.performance.showGpu", "GPU", true),
@@ -302,6 +303,8 @@ var PAGES = [
     { n: "Coding agent", rows: [
       pk("ai.agent", "Ask", "auto", [["auto", "Whichever is installed"], ["claude", "Claude Code"], ["opencode", "OpenCode"]], "For themes, looks and changes to the shell") ] },
     { n: "Chat", rows: [
+      pk("ai.chat", "Talk to", "auto", [["auto", "Whichever is installed"], ["claude", "Claude Code"], ["opencode", "OpenCode"], ["server", "A model server"]], "You can also switch in the chat"),
+      pk("ai.may", "Claude Code and OpenCode may", "akari", [["akari", "Change this desktop"], ["talk", "Only talk"]], "In the chat. With the first they can use the akari command and write themes, bars and looks"),
       tx("ai.url", "Server", "http://localhost:11434/v1", "Anything that speaks the OpenAI format. This one is Ollama on this PC"),
       tx("ai.model", "Model", "llama3.2", "A key, if the server needs one, goes in ~/.config/akari/ai.key") ] },
     { n: "Translate", rows: [ tx("translate.to", "Translate to", "en", "Two letters. Type @ in the search to translate") ] } ] },

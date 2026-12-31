@@ -23,6 +23,7 @@ Item {
         Txt { Layout.fillWidth: true; text: Quickshell.env("USER") ?? ""; step: 2; weight: Font.Bold }
         Txt { Layout.fillWidth: true; text: Qt.formatDate(new Date(), "dddd d MMMM"); step: -2; color: Theme.dim }
       }
+      Btn { h: 44; icon: "auto_awesome"; Accessible.name: "AI chat"; onClicked: root.bar.toggle("ai", null) }
       Btn { h: 44; icon: "settings"; onClicked: root.page("bar") }
       Btn { h: 44; icon: "lock"; onClicked: { root.bar.close(); Sys.lock() } }
       Btn { h: 44; danger: true; icon: "power_settings_new"; onClicked: root.bar.open("session", null) }

@@ -46,7 +46,8 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Notifications:** grouped by app, with a history.
 - **Video wallpapers:** they pause in fullscreen and game mode. Colours come from one frame.
 - **Saved looks:** save a look, share the file, load someone else's. Personal things stay out of it.
-- **Also new:** an equaliser (EasyEffects), notes on calendar days, translating from the search (`@it good morning`), finding out what song is playing, a webcam mirror, and an assistant that talks to Ollama or any OpenAI-style server.
+- **Also new:** an equaliser (EasyEffects), notes on calendar days, translating from the search (`@it good morning`), finding out what song is playing, and a webcam mirror.
+- **AI chat:** a tab of the dashboard, with a button in the quick toggles. Switch between Claude Code, OpenCode and Ollama or any OpenAI-style server. The first two can also change the desktop with the `akari` command and make themes, bars and looks. Everything else is refused, or you continue in a terminal and approve it there. Settings > AI limits them to talking.
 - **AI:** ask Claude Code or OpenCode for a theme, a bar, a whole look or any other change, from Settings > AI or a terminal. See [Skills](#skills-for-claude-code-and-opencode).
 - **Launcher:** Super + Space. It grows out of the bar with your apps, most used first, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.

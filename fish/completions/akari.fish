@@ -76,6 +76,7 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from dashb
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from dashboard" -a perf -d "Performance"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from dashboard" -a media -d "Media and lyrics"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from dashboard" -a weather -d "Weather"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from dashboard" -a ai -d "AI chat"
 
 # settings pages
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a style -d "Wallpaper & style"

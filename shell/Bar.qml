@@ -81,14 +81,15 @@ PanelWindow {
   property string mode: ""             // what the launcher starts in: clipboard, emoji or nothing
   function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; finder.clear() } if (same) { close(); return } mode = m; open("launcher", null) }
   // The dashboard, on one of its tabs: today, perf or media.
-  function dashOk(tab) { return ({ today: Cfg.o.dashboard.showDashboard, media: Cfg.o.dashboard.showMedia, perf: Cfg.o.dashboard.showPerformance, weather: Cfg.o.dashboard.showWeather })[tab] ?? true }
+  function dashOk(tab) { return ({ today: Cfg.o.dashboard.showDashboard, media: Cfg.o.dashboard.showMedia, perf: Cfg.o.dashboard.showPerformance, weather: Cfg.o.dashboard.showWeather, ai: Cfg.o.dashboard.showAi })[tab] ?? true }
   function dash(tab, item) {
     if (!Cfg.o.dashboard.enabled || (tab && !dashOk(tab))) return
     if (panel === "calendar" && Cfg.o.dash === tab) { airy && !glance(panel) ? airy = false : close(); return }
     if (tab) Cfg.set("dash", tab)
     if (panel !== "calendar") open("calendar", item)
   }
-  function toggle(name, item) { panel !== name ? open(name, item) : airy && !glance(name) ? airy = false : close() }      // a press keeps what pointing opened
+  readonly property bool aiTab: Cfg.o.dashboard.enabled && Cfg.o.dashboard.showAi      // the chat is a tab of the dashboard
+  function toggle(name, item) { if (name === "ai" && aiTab) { dash("ai", item); return } panel !== name ? open(name, item) : airy && !glance(name) ? airy = false : close() }      // a press keeps what pointing opened
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item, air) { if (panel === "tray" && trayItem === i) { if (airy) airy = !!air; else if (!air) close(); return } trayItem = i; open("tray", item, air) }
   // A widget's place along the bar. Taken from where its row is going, so it is right while the island still unfolds.
