@@ -31,6 +31,62 @@ else
   echo "pacman isn't here, so install these yourself: ${want[*]}"
 fi
 
+# --- apps and driver --- (optional: what the default shortcuts and dock open, and NVIDIA)
+get=()
+offer() {   # offer "Name" package...: asks only about what is missing
+  local name="$1" miss yes; shift
+  mapfile -t miss < <(pacman -T "$@" || true)
+  if ((${#miss[@]} == 0)); then return; fi
+  echo "$name: ${miss[*]}"
+  read -rp "Install these too? [y/N] " yes || yes=n
+  if [[ "$yes" == [yY]* ]]; then get+=("${miss[@]}"); fi
+}
+multilib() { grep -q '^\[multilib\]' /etc/pacman.conf; }
+has_nvidia() {
+  local d
+  for d in /sys/bus/pci/devices/*; do
+    if [[ "$(cat "$d/vendor")" == 0x10de && "$(cat "$d/class")" == 0x03* ]]; then return 0; fi
+  done
+  return 1
+}
+# RTX 50 cards need the open modules. nvidia-open fits only the stock kernel, any other one builds them with DKMS.
+driver() {
+  local kernels
+  kernels="$(cat /usr/lib/modules/*/pkgbase 2>/dev/null | sort -u || true)"
+  if [ "${kernels:-linux}" = linux ]; then echo nvidia-open; else echo nvidia-open-dkms; sed 's/$/-headers/' <<<"$kernels"; fi
+  printf '%s\n' nvidia-utils nvidia-settings libva-nvidia-driver
+  if multilib; then echo lib32-nvidia-utils; fi
+}
+if command -v pacman >/dev/null; then
+  if ! multilib && grep -q '^#\[multilib\]' /etc/pacman.conf; then
+    read -rp "Turn on the multilib repository? Steam needs it. [y/N] " yes || yes=n
+    if [[ "$yes" == [yY]* ]]; then
+      sudo cp /etc/pacman.conf "/etc/pacman.conf.bak-$stamp"
+      sudo sed -i '/^#\[multilib\]/,/^#Include/s/^#//' /etc/pacman.conf
+      echo "Kept the old file as /etc/pacman.conf.bak-$stamp"
+    fi
+  fi
+  apps=(google-chrome visual-studio-code-bin discord spotify dolphin firefox)
+  if multilib; then apps+=(steam); else echo "Steam is left out, because multilib is off."; fi
+  offer "Apps" "${apps[@]}"
+  if has_nvidia && [ -n "$(pacman -T NVIDIA-MODULE || true)" ]; then   # a driver that is already there stays
+    mapfile -t drv < <(driver)
+    offer "NVIDIA driver" "${drv[@]}"
+  fi
+  if ((${#get[@]})); then
+    echo "This updates the whole system too, and some apps come from the AUR."
+    if ! command -v yay >/dev/null; then
+      echo "Installing yay, for the AUR"
+      tmp="$(mktemp -d)"
+      if ! { sudo pacman -Syu --needed git base-devel && git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" && (cd "$tmp/yay-bin" && makepkg -si); }; then echo "Couldn't install yay."; fi
+      rm -rf "$tmp"
+    fi
+    if ! command -v yay >/dev/null || ! yay -Syu --needed "${get[@]}"; then
+      echo "That didn't finish, so the rest goes on without it. Later: yay -Syu --needed ${get[*]}"
+    fi
+  fi
+fi
+
 # --- fonts ---
 fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/akari"
 mkdir -p "$fonts"
