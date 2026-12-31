@@ -48,7 +48,10 @@ var PAGES = [
   { id: "updates", cat: "system", icon: "update", n: "Updates", s: "System updates", body: [
     { hero: "updates", finds: [["Install updates", "What is waiting, from Arch and the AUR"], ["Check now", "Look for updates"]] }, { from: "apps", g: "System updates", n: "Behaviour" } ] },
 
-  { id: "panels", cat: "shell", icon: "dock_to_bottom", n: "Panels", s: "Bar, dock, launcher", body: [{ links: ["bar", "dock", "launcher"] }] },
+  { id: "panels", cat: "shell", icon: "dock_to_bottom", n: "Panels", s: "Dashboard, bar, dock, launcher", body: [{ links: ["dashboard", "bar", "dock", "launcher"] }] },
+  { id: "dashboard", up: "panels", icon: "dashboard", n: "Dashboard", s: "Tabs, widgets, opening", body: [
+    { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
+    { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Shape, edge, widgets", body: [
     { hero: "bar", finds: [["Ready-made layout", "Frame or Island"], ["Bar shape", "Frame or island"], ["Edge", "Which side of the screen the bar is on"], ["Bar widgets", "Drag them between the three parts"]] },
     { n: "Components", links: ["barLauncher", "barSpaces", "barTitle", "barTray", "barStatus", "barClock"] },

@@ -4,16 +4,26 @@ import QtQuick
 Item {
   id: root
   required property var bar
-  readonly property var tabs: [["today", "dashboard", "Dashboard"], ["media", "queue_music", "Media"], ["perf", "speed", "Performance"], ["weather", "cloud", "Weather"]]
-  readonly property int now: Math.max(0, tabs.findIndex((t) => t[0] === Cfg.o.dash))
-  function go(i) { if (tabs[i]) Cfg.set("dash", tabs[i][0]) }
-  implicitWidth: page.implicitWidth + 32; implicitHeight: page.y + page.implicitHeight + 16
+  readonly property var all: [
+    ["today", "dashboard", "Dashboard", Cfg.o.dashboard.showDashboard],
+    ["media", "queue_music", "Media", Cfg.o.dashboard.showMedia],
+    ["perf", "speed", "Performance", Cfg.o.dashboard.showPerformance],
+    ["weather", "cloud", "Weather", Cfg.o.dashboard.showWeather]
+  ]
+  readonly property var tabs: all.filter((t) => t[3])
+  readonly property int want: tabs.findIndex((t) => t[0] === Cfg.o.dash)
+  readonly property int now: want >= 0 ? want : 0
+  readonly property string current: tabs[now]?.[0] ?? ""
+  function go(i) { const t = tabs[i]; if (t) Cfg.set("dash", t[0]) }
+  implicitWidth: tabs.length ? page.implicitWidth + 32 : 0
+  implicitHeight: tabs.length ? page.y + page.implicitHeight + 16 : 0
 
   // ---- tabs ----
   Item {
     id: head
-    readonly property real each: width / root.tabs.length
-    x: 16; y: 11; width: parent.width - 32; height: 53
+    visible: root.tabs.length > 0
+    readonly property real each: root.tabs.length ? width / root.tabs.length : 0
+    x: 16; y: 11; width: Math.max(0, parent.width - 32); height: 53
     Repeater {
       id: heads
       model: root.tabs
@@ -42,11 +52,17 @@ Item {
   }
   Loader {
     id: page
+    active: root.tabs.length > 0
     anchors.horizontalCenter: parent.horizontalCenter; y: 80
-    sourceComponent: [today, media, perf, sky][root.now]
-    property int was: root.now
+    sourceComponent: ({ today: today, media: media, perf: perf, weather: sky })[root.current] ?? null
+    property string was: ""
     transform: Translate { id: slide }
-    onLoaded: { slide.x = root.now === was ? 0 : root.now > was ? 90 : -90; was = root.now; show.restart() }
+    onLoaded: {
+      const was = root.tabs.findIndex((t) => t[0] === page.was), now = root.tabs.findIndex((t) => t[0] === root.current)
+      slide.x = was < 0 || now === was ? 0 : now > was ? 90 : -90
+      page.was = root.current
+      show.restart()
+    }
     ParallelAnimation {
       id: show
       NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: Theme.ms(300); easing.type: Easing.OutCubic }

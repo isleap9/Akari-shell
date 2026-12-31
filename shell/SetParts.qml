@@ -15,6 +15,7 @@ Item {
     keybinds: Cfg.o.keys.length + " shortcuts",
     keyboard: Sys.layouts.map((l) => Schema.LAYOUTS.find((x) => x[0] === l)?.[1] ?? l).join(", "),
     bar: (Schema.BAR_STYLES.find((s) => s[0] === Cfg.o.bar.style)?.[1] ?? "") + ", " + (Schema.EDGES.find((e) => e[0] === Cfg.o.bar.edge)?.[1] ?? "").toLowerCase() + (Cfg.o.bar.hide ? ", hides itself" : ""),
+    dashboard: Cfg.o.dashboard.enabled ? "Enabled" : "Disabled",
     dock: Cfg.o.dock.on ? Cfg.o.dock.pinned.length + " pinned" + (Cfg.o.dock.hide ? ", hides itself" : "") : "Off",
     launcher: Cfg.o.launcher.columns + " by " + Cfg.o.launcher.rows,
     notifications: Cfg.o.notif.dnd ? "Do not disturb is on" : undefined

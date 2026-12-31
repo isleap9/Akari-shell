@@ -13,7 +13,7 @@ Item {
   component Mid: Say { horizontalAlignment: Text.AlignHCenter }
   id: td
   implicitWidth: 839; implicitHeight: 129 + month.height
-  SystemClock { id: time; precision: SystemClock.Minutes }
+  SystemClock { id: time; precision: Cfg.o.dashboard.showClockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
   Component.onCompleted: Perf.users++
   Component.onDestruction: Perf.users--
   property string up: ""
@@ -75,6 +75,8 @@ Item {
       Mid { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock.includes("AP") ? "hh AP" : "HH").slice(0, 2); pt: 28; weight: Font.DemiBold; color: Theme.second }
       Mid { anchors.horizontalCenter: parent.horizontalCenter; text: "•••"; pt: 25; color: Theme.accent }
       Mid { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(time.date, "mm"); pt: 28; weight: Font.DemiBold; color: Theme.second }
+      Mid { visible: Cfg.o.dashboard.showClockSeconds; anchors.horizontalCenter: parent.horizontalCenter; text: "•••"; pt: 25; color: Theme.accent }
+      Mid { visible: Cfg.o.dashboard.showClockSeconds; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(time.date, "ss"); pt: 28; weight: Font.DemiBold; color: Theme.second }
     }
   }
   // calendar

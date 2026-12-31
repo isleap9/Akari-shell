@@ -186,6 +186,25 @@ var PAGES = [
       tx("bar.cmdIcon", "Icon", "terminal", "A name from fonts.google.com/icons"),
       rg("bar.cmdEvery", "Refresh every", 30, 1, 600, " s"),
       tx("bar.cmdClick", "When clicked, run", "") ] } ] },
+  { id: "dashboard", icon: "dashboard", n: "Dashboard", groups: [
+    { n: "General", rows: [
+      sw("dashboard.enabled", "Enabled", true),
+      sw("dashboard.showOnHover", "Show on hover", true, "Reveal when the cursor reaches the screen edge"),
+      sw("dashboard.showClockSeconds", "Show clock seconds", false, "Display seconds for the clock in the main panel") ] },
+    { n: "Tabs", rows: [
+      sw("dashboard.showDashboard", "Dashboard", true),
+      sw("dashboard.showMedia", "Media", true),
+      sw("dashboard.showPerformance", "Performance", true),
+      sw("dashboard.showWeather", "Weather", true) ] },
+    { n: "Performance widgets", rows: [
+      sw("dashboard.performance.showBattery", "Battery", true),
+      sw("dashboard.performance.showGpu", "GPU", true),
+      sw("dashboard.performance.showCpu", "CPU", true),
+      sw("dashboard.performance.showMemory", "Memory", true),
+      sw("dashboard.performance.showStorage", "Storage", true),
+      sw("dashboard.performance.showNetwork", "Network", true) ] },
+    { n: "Behaviour", rows: [
+      rg("dashboard.dragThreshold", "Drag threshold", 50, 0, 200, "", "Pixels dragged before the dashboard opens", { step: 5, spin: true }) ] } ] },
   { id: "dock", icon: "dock_to_bottom", n: "Dock", hero: "dock", groups: [
     { n: "Dock", rows: [
       sw("dock.on", "Show the dock", true),

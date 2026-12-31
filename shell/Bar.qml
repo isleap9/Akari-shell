@@ -56,7 +56,13 @@ PanelWindow {
   property string mode: ""             // what the launcher starts in: clipboard, emoji or nothing
   function launch(m) { const same = panel === "launcher" && mode === m; if (panel === "launcher") { panel = ""; finder.clear() } if (same) { close(); return } mode = m; open("launcher", null) }
   // The dashboard, on one of its tabs: today, perf or media.
-  function dash(tab, item) { if (panel === "calendar" && Cfg.o.dash === tab) { airy ? airy = false : close(); return } if (tab) Cfg.set("dash", tab); if (panel !== "calendar") open("calendar", item) }
+  function dashOk(tab) { return ({ today: Cfg.o.dashboard.showDashboard, media: Cfg.o.dashboard.showMedia, perf: Cfg.o.dashboard.showPerformance, weather: Cfg.o.dashboard.showWeather })[tab] ?? true }
+  function dash(tab, item) {
+    if (!Cfg.o.dashboard.enabled || (tab && !dashOk(tab))) return
+    if (panel === "calendar" && Cfg.o.dash === tab) { airy ? airy = false : close(); return }
+    if (tab) Cfg.set("dash", tab)
+    if (panel !== "calendar") open("calendar", item)
+  }
   function toggle(name, item) { panel !== name ? open(name, item) : airy ? airy = false : close() }      // a press keeps what pointing opened
   property var trayItem: null          // whose menu the "tray" panel shows
   function trayMenu(i, item, air) { if (panel === "tray" && trayItem === i) { if (airy) airy = !!air; else if (!air) close(); return } trayItem = i; open("tray", item, air) }
@@ -73,6 +79,7 @@ PanelWindow {
   function spill(name) { return ({ calendar: dashboard, launcher: finder, session: power, tools: pod ? null : tools, controls: c.controls === "sidebar" ? sidebar : null })[name] ?? popout }
   readonly property bool loose: panel !== "" && spill(panel) === popout
   function open(name, item, air) {
+    if (name === "calendar" && !Cfg.o.dashboard.enabled) return
     airy = !!air
     const s = spill(name)
     let i = item ?? homes[name] ?? null
@@ -135,7 +142,7 @@ PanelWindow {
   function unpoint() { if (spot) return; pointed = false; if (airy && (loose || panel === "tray")) drift.restart() }
   Timer { id: drift; interval: 300; onTriggered: if (win.airy && (win.loose || win.panel === "tray") && !win.pointed) win.close() }
   // Resting on the clock or the live island opens the dashboard. It waits a moment, as you cross it to reach the rest.
-  Timer { id: dwell; interval: 220; onTriggered: if (win.lively && (!win.panel || win.airy) && win.nearBar) win.open("calendar", null, true) }
+  Timer { id: dwell; interval: 220; onTriggered: if (win.lively && (!win.panel || win.airy) && win.nearBar && Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover) win.open("calendar", null, true) }
   function overHeart(x, y) {
     const h = homes.heart ?? homes.calendar
     if (!h?.visible) return false
@@ -145,8 +152,8 @@ PanelWindow {
   function track() {
     const on = hover.hovered, x = hover.point.position.x, y = hover.point.position.y
     nearBar = on && dist(edge, x, y) <= inset(edge) && (!pod || (vertical ? y >= isle.y && y <= isle.y + isle.height : x >= isle.x && x <= isle.x + isle.width))
-    if (pod && (!nearBar || !lively || panel === "calendar" || !overHeart(x, y))) dwell.stop()
-    else if (pod && !dwell.running) dwell.start()
+    const wantDwell = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover && nearBar && lively && panel !== "calendar" && overHeart(x, y)
+    if (pod && wantDwell) { if (!dwell.running) dwell.start() } else if (pod) dwell.stop()
     if (!lively || rims.pressed) return
     nearLevels = on && (pod ? levels.open && levels.holds(x, y) : levels.touches(x, y) || levels.holds(x, y))
     if (panel && !airy) {
@@ -155,7 +162,8 @@ PanelWindow {
       return
     }
     if (!on) { spot = null; pointed = false; if (airy) close(); return }
-    const at = pod || nearBar && widget(x, y) ? "" : dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
+    const dashHover = Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover
+    const at = pod || nearBar && widget(x, y) ? "" : dashHover && dashboard.touches(x, y) ? "calendar" : tools.touches(x, y) ? "tools" : ""
     if (at) { if (panel !== at) open(at, null, true); return }
     look(nearBar ? spotAt(x, y) : null)
     if (!airy) return
@@ -177,6 +185,7 @@ PanelWindow {
   Connections { target: Bright; function onShown(v) { win.popLevels() } }
 
   Connections { target: Sys; function onLockedChanged() { if (Sys.locked && win.panel) win.close() } }
+  Connections { target: Cfg; function onChanged(k) { if (k === "dashboard.enabled" && !Cfg.o.dashboard.enabled && win.panel === "calendar") win.close() } }
 
   // `soft` panels leave the keyboard and the rest of the screen alone: notifications, and files being dragged.
   property bool soft: false
@@ -263,11 +272,16 @@ PanelWindow {
       const dx = e.x - from.x, dy = e.y - from.y, put = (n) => { if (win.panel !== n) win.open(n, null) }
       if (side === "bar") {
         const d = win.dist(win.edge, e.x, e.y) - win.dist(win.edge, from.x, from.y)
-        if (win.pod) { if (d > 30) put("calendar") }
-        else if (Math.abs(d) > 20) win.pinned = d > 0
+        if (win.pod) {
+          if (d > Cfg.o.dashboard.dragThreshold) put("calendar")
+          else if (d < -Cfg.o.dashboard.dragThreshold && win.panel === "calendar") win.close()
+        } else if (Math.abs(d) > 20) win.pinned = d > 0
       }
       if (win.pod) return
-      if (side === "top" && dy > 50) put("calendar")
+      if (side === "top") {
+        if (dy > Cfg.o.dashboard.dragThreshold) put("calendar")
+        else if (dy < -Cfg.o.dashboard.dragThreshold && win.panel === "calendar") win.close()
+      }
       if (side === "bottom" && dy < -50) put("launcher")
       if (side === win.drawerEdge) {
         const mid = power.touches(from.x, from.y), inward = side === "left" ? dx : -dx

@@ -93,6 +93,7 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from setti
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a lock -d "Lock and login"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a updates -d "Updates"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a panels -d "Panels"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a dashboard -d "Dashboard"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a bar -d "Bar"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a barLauncher -d "App launcher"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a barSpaces -d "Workspaces"
