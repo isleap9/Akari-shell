@@ -377,6 +377,7 @@ var EXTRA = {
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "extra": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "wall.part": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
+  "gamebar": { "pinned": [], "at": {} },
   "dock.pinned": ["firefox", "kitty", "thunar", "steam"], "launcher.hidden": [],
   // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/modules.
   "keys": [
@@ -424,6 +425,7 @@ var ACTIONS = [
   { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
   { a: "dashboard", n: "Open dashboard", ipc: "panel dashboard" }, { a: "media", n: "Open media", ipc: "panel media" },
   { a: "overview", n: "Workspace overview", ipc: "panel overview" }, { a: "capture", n: "Capture menu", ipc: "panel capture" },
+  { a: "gamebar", n: "Game bar", ipc: "gamebar" },
   { a: "cheatsheet", n: "Show all keybinds", ipc: "panel keys" }, { a: "performance", n: "Open performance", ipc: "dash perf" }, { a: "lyrics", n: "Open lyrics", ipc: "dash media" },
   { a: "assistant", n: "Open assistant", ipc: "panel ai" }, { a: "aiPage", n: "Make a theme with AI", ipc: "page ai" }, { a: "mirror", n: "Open mirror", ipc: "panel mirror" }, { a: "shelf", n: "Open file shelf", ipc: "panel shelf" }, { a: "arrange", n: "Arrange desktop widgets", ipc: "arrange" },
   { a: "record", n: "Record the screen", ipc: "record screen" }, { a: "recordArea", n: "Record an area", ipc: "record area" },

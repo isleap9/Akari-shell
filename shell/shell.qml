@@ -39,6 +39,7 @@ ShellRoot {
   Toasts { screen: root.screenFor(Cfg.o.notif.screen === "focused" ? Notifs.on : "") }
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
+  GameBar { id: gameBar }
   Loader { source: "Lock.qml" }        // stays empty if this Quickshell can't check passwords
   Loader { source: "Polkit.qml" }      // stays empty if this Quickshell has no polkit agent
 
@@ -50,6 +51,7 @@ ShellRoot {
     function tray(id: string): void { const i = SystemTray.items.values.find((x) => x.id.toLowerCase() === id.toLowerCase()); if (i) root.bar()?.trayMenu(i, null) }
     function dash(tab: string): void { root.bar()?.dash(tab, null) }
     function record(what: string): void { if (what === "stop") Recorder.stop(); else Recorder.toggle(what === "area", Hyprland.focusedMonitor?.name) }
+    function gamebar(): void { gameBar.toggle() }
     function grab(what: string): void { Sys.grab(what) }
     function brightness(step: string): void { Bright.step(Number(step) / 100, Hyprland.focusedMonitor?.name) }
     function looks(name: string): void { Presets.use(name) }
