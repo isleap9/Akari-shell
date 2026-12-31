@@ -147,6 +147,7 @@ Item {
       Component.onCompleted: Bright.look()
       spacing: 12
       Level { icon: Sys.volumeIcon; to: Sys.maxVolume; value: Sys.muted ? 0 : Sys.volume; onMoved: (v) => Sys.setVolume(v) }
+      Level { visible: !!Sys.mic?.audio; icon: Sys.mic?.audio?.muted ? "mic_off" : "mic"; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
       Level { visible: !!lv.screen; icon: "brightness_medium"; value: lv.screen?.v ?? 0; onMoved: (v) => Bright.set(lv.screen.id, v) }
     }
   }
@@ -160,30 +161,18 @@ Item {
       width: implicitWidth; height: implicitHeight
       spacing: 8; interactive: false
       model: ScriptModel { values: Notifs.popups }
-      delegate: Notif {
+      delegate: FrameNotif {
         id: card
         required property var modelData
-        n: modelData; popup: true; width: ListView.view.width; radius: 18
+        n: modelData; width: ListView.view.width
         onClosed: Notifs.hide(modelData)
         HoverHandler { id: hov }
-        Timer { running: !hov.hovered && !card.critical; interval: Cfg.o.notif.time * 1000; onTriggered: Notifs.hide(card.modelData) }
+        Timer { running: !hov.hovered && !card.critical && !card.wide; interval: Cfg.o.notif.time * 1000; onTriggered: Notifs.hide(card.modelData) }
       }
       add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(220) } }
       displaced: Transition { Move { property: "y"; base: 340 } NumberAnimation { property: "opacity"; to: 1; duration: Theme.ms(120) } }
     }
   }
-  // The bottom corner: toggles and recording.
-  Component {
-    id: tools
-    ColumnLayout {
-      spacing: 10; width: 400
-      Tiles { Layout.fillWidth: true; tileH: 60; onPage: (id) => root.page(id) }
-      RowLayout {
-        spacing: 8
-        Btn { Layout.fillWidth: true; h: 44; danger: Recorder.on; icon: Recorder.on ? "stop" : "videocam"; text: Recorder.on ? Recorder.time : "Record"; onClicked: { const on = Recorder.on; root.bar.close(); on ? Recorder.stop() : Recorder.start(false, root.bar.screen.name) } }
-        Btn { visible: !Recorder.on; Layout.fillWidth: true; h: 44; icon: "crop_free"; text: "Area"; onClicked: { root.bar.close(); Recorder.start(true) } }
-        Btn { Layout.fillWidth: true; h: 44; icon: "screenshot_region"; text: "Capture"; onClicked: root.bar.open("capture", null) }
-      }
-    }
-  }
+  // The bottom corner: keep awake, recording and toggles.
+  Component { id: tools; FrameTools { bar: root.bar; width: 400 } }
 }

@@ -32,6 +32,7 @@ Singleton {
   property color secondC: k.secondC
   property color secondInk: k.secondInk
   property color third: k.third
+  readonly property color second: mix(accent, fg, 0.45)      // a quieter accent
   property color thirdC: k.thirdC
   property color thirdInk: k.thirdInk
   property color badC: k.badC

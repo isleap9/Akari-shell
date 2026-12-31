@@ -18,7 +18,7 @@ Item {
     anchors { fill: parent; margins: 12 }
     spacing: 10
     RowLayout {
-      spacing: 10; Layout.leftMargin: 6
+      visible: !root.bar.framed; spacing: 10; Layout.leftMargin: 6
       MShape { size: 40; color: Theme.primaryC; Txt { anchors.centerIn: parent; text: (Quickshell.env("USER") ?? "?").charAt(0).toUpperCase(); step: 3; weight: Font.Bold; color: Theme.primaryInk } }
       Txt { Layout.fillWidth: true; text: root.up; color: Theme.dim; step: -1 }
       Row {
@@ -29,7 +29,7 @@ Item {
       }
     }
     Box {
-      implicitHeight: sl.implicitHeight + 20
+      visible: !root.bar.framed; implicitHeight: sl.implicitHeight + 20
       ColumnLayout {
         id: sl
         anchors { left: parent.left; right: parent.right; margins: 12; verticalCenter: parent.verticalCenter }
@@ -50,7 +50,7 @@ Item {
       }
     }
     Box {
-      implicitHeight: tl.implicitHeight + 20
+      visible: !root.bar.framed; implicitHeight: tl.implicitHeight + 20
       Tiles { id: tl; tileH: 60; anchors { left: parent.left; right: parent.right; margins: 10; verticalCenter: parent.verticalCenter } onPage: (id) => root.page(id) }
     }
     Box {
@@ -98,6 +98,7 @@ Item {
         Loader { Layout.fillWidth: true; Layout.fillHeight: true; sourceComponent: ({ calendar: calC, todo: todoC, timer: timerC, notes: notesC })[tools.tab] }
       }
     }
+    Loader { Layout.fillWidth: true; active: root.bar.framed; visible: active; sourceComponent: FrameTools { bar: root.bar } }
   }
   Component {
     id: notesC

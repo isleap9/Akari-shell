@@ -171,7 +171,7 @@ PanelWindow {
   Connections {
     target: Notifs
     function onPopupsChanged() {
-      if (win.framed) return
+      if (win.framed) { Notifs.claim(win.screen?.name, win.host); return }      // again, in case another bar let go of it
       if (Notifs.popups.length && win.host && !win.panel) win.open("notice", null)
       else if (!Notifs.popups.length && win.panel === "notice") win.close()
     }

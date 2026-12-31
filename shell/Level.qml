@@ -1,22 +1,21 @@
 import QtQuick
-// An upright level for the frame's edge: drag it or scroll on it.
+// An upright level for the frame's edge: a slim track with a round handle. Drag it or scroll on it.
 Item {
   id: root
   property real value: 0
   property real to: 1
   property string icon
   signal moved(real value)
-  implicitWidth: 44; implicitHeight: 176
+  implicitWidth: 32; implicitHeight: 158
   readonly property real part: Math.max(0, Math.min(1, value / to))
   property real shown: part
-  Behavior on shown { enabled: !ma.pressed; NumberAnimation { duration: Theme.ms(160); easing.type: Easing.OutCubic } }
-  Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.secondC }
+  Behavior on shown { enabled: !ma.pressed; NumberAnimation { duration: Theme.ms(200); easing.type: Easing.OutCubic } }
+  Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.card }
+  Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: root.width + (root.height - root.width) * root.shown; radius: width / 2; color: Theme.second }
   Rectangle {
-    readonly property real s: root.width
-    anchors.bottom: parent.bottom
-    width: s; height: s + (root.height - s) * root.shown; radius: s / 2; color: Theme.accent
-    Icon { visible: !ma.pressed; anchors.horizontalCenter: parent.horizontalCenter; y: (parent.s - size) / 2; name: root.icon; on: true; size: 22; color: Theme.ink }
-    Txt { visible: ma.pressed; anchors.horizontalCenter: parent.horizontalCenter; y: (parent.s - height) / 2; text: Math.round(root.value * 100); step: -1; weight: Font.Bold; color: Theme.ink }
+    y: (root.height - root.width) * (1 - root.shown); width: root.width; height: width; radius: width / 2; color: Theme.fg
+    Icon { visible: !ma.pressed; anchors.centerIn: parent; name: root.icon; on: true; size: 19; color: Theme.bg }
+    Txt { visible: ma.pressed; anchors.centerIn: parent; text: Math.round(root.value * 100); step: -2; weight: Font.Bold; color: Theme.bg }
   }
   MouseArea {
     id: ma

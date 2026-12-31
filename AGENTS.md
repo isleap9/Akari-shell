@@ -45,7 +45,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 
 ## The bar and its panels
 - `Bar.qml` opens panels in one of three ways: `merges` (the pressed piece grows, `box.host` says which), `flush` (pours out of the edge, with `Join` corners) or floating. Check all three, on all four edges, after touching `box`.
-- The frame shape has its own drawers instead: each `Spill` in `Bar.qml` is one, `Liquid.qml` draws them and the frame as one surface with `liquid.frag` (rebuild the `.qsb` after changing it, the command is in the file), and `spill(name)` says which panel uses which. Panels without a drawer of their own share `popout`. `track()` opens and closes them as the pointer moves (`airy`). `Peeks.qml` holds the small panels.
+- The frame shape has its own drawers instead: each `Spill` in `Bar.qml` is one, `Liquid.qml` draws them and the frame as one surface with `liquid.frag` (rebuild the `.qsb` after changing it, the command is in the file), and `spill(name)` says which panel uses which. Panels without a drawer of their own share `popout`. The frame has its own looks for the shared panels (`FrameDash`, `FramePower`, `FrameTools`, `FrameNotif`); the other shapes keep `Dash`, `Choices`, `Tiles` and `Notif`. `track()` opens and closes them as the pointer moves (`airy`). `Peeks.qml` holds the small panels.
 - Hot reload can fail with "X is not a type" after adding an inline `component`. Put it in its own file.
 - `passive` panels (`notice`, and `shelf` while dragging) must not take the keyboard or cover the screen.
 - A bar whose island can show popups claims that in `Notifs.hosts`; `Toasts.qml` shows them only when nobody has.

@@ -53,7 +53,7 @@ Item {
     }
   }
 
-  Component { id: calendar; Dash { bar: root.bar } }        // called calendar so existing shortcuts keep working
+  Component { id: calendar; Loader { sourceComponent: root.bar.framed ? drawer : plain; Component { id: drawer; FrameDash { bar: root.bar } } Component { id: plain; Dash { bar: root.bar } } } }
   Component { id: shelf; ShelfPanel { bar: root.bar } }
   Component { id: ai; Chat { bar: root.bar } }
   Component { id: mirror; Item { implicitWidth: 560; implicitHeight: 420; ClippingRectangle { anchors { fill: parent; margins: 14 } radius: 26; color: Theme.card; Loader { anchors.fill: parent; source: "Mirror.qml" } } } }
@@ -127,11 +127,9 @@ Item {
   component Choices: Item {
     id: ch
     property var items: []        // [icon, label, function]
-    property bool tall: false      // stacked, for the side of the frame
-    implicitWidth: tall ? 110 : items.length * 88 + 20; implicitHeight: tall ? items.length * 110 + 22 : 148
-    Grid {
+    implicitWidth: items.length * 88 + 20; implicitHeight: 148
+    Row {
       id: row
-      columns: ch.tall ? 1 : 99
       anchors.centerIn: parent
       spacing: 10
       focus: true
@@ -139,8 +137,6 @@ Item {
       Component.onCompleted: forceActiveFocus()
       Keys.onLeftPressed: cur = Math.max(0, cur - 1)
       Keys.onRightPressed: cur = Math.min(ch.items.length - 1, cur + 1)
-      Keys.onUpPressed: cur = Math.max(0, cur - 1)
-      Keys.onDownPressed: cur = Math.min(ch.items.length - 1, cur + 1)
       Keys.onReturnPressed: go(cur)
       function go(i) { root.bar.close(); ch.items[i][2]() }
       Repeater {
@@ -166,13 +162,10 @@ Item {
       }
     }
   }
-  Component {
-    id: session
-    Choices { tall: root.bar.framed; items: [
+  Component { id: session; Loader { focus: true; sourceComponent: root.bar.framed ? column : row; Component { id: column; FramePower { bar: root.bar } } Component { id: row; Choices { items: [
       ["lock", "Lock", () => Sys.lock()], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")],
       ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")],     // a clean exit, so SDDM comes back
-      ["restart_alt", "Restart", () => Sys.sh("systemctl reboot")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff"), true] ] }
-  }
+      ["restart_alt", "Restart", () => Sys.sh("systemctl reboot")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff"), true] ] } } } }
   Component {
     id: capture
     Choices {
