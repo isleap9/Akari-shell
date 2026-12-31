@@ -156,6 +156,9 @@ var PAGES = [
       pk("bar.clock", "Clock", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
       pk("bar.date", "Date", "ddd d MMM", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
+    { n: "System tray", rows: [
+      sw("tray.background", "Background", false, "Draw a pill behind the icons"),
+      sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent") ] },
     { n: "Live island", rows: [
       sw("island.media", "Show the song", true),
       rg("island.wide", "Longest song title", 200, 60, 500, " px", "", { when: "island.media" }),
@@ -259,6 +262,7 @@ var EXTRA = {
   "bar.style": "live", "bar.edge": "top",
   "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["stats", "weather", "updates", "shelf", "tray", "status"],
   "look.preset": "live", "look.live": false, "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "tray.hiddenIcons": [], "tray.iconSubs": [],
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},

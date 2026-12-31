@@ -343,15 +343,32 @@ Item {
     id: tray
     Pill {
       id: tr
-      // On the frame, icons that call themselves inactive stay hidden.
-      readonly property var list: SystemTray.items.values.filter((i) => !root.framed || i.status !== Status.Passive)
-      shown: list.length > 0; pad: root.framed ? 4 : 10; spacing: root.framed ? 8 : 10
+      readonly property bool bg: Cfg.o.tray.background
+      // Passive icons stay hidden, and the list can name icons to leave out.
+      readonly property var list: SystemTray.items.values.filter((i) => i.status !== Status.Passive && !(Cfg.o.tray.hiddenIcons ?? []).includes(i.id))
+      shown: list.length > 0
+      pad: root.framed ? (bg ? 10 : 4) : (bg ? 14 : 10)
+      spacing: root.framed ? (bg ? 10 : 8) : (bg ? 12 : 10)
+      fill: bg ? Theme.card : "transparent"
+      function url(p) { const s = String(p); if (s.startsWith("~")) return "file://" + Cfg.path(s); return s.includes("://") || s.startsWith("/") ? Qt.resolvedUrl(s) : s }
+      // A per-app override, then icons that point at a file next to a theme icon.
+      function iconFor(i) {
+        for (const s of Cfg.o.tray.iconSubs ?? []) if (s.id === i.id) { if (s.image) return url(s.image); if (s.icon) return Quickshell.iconPath(s.icon, true) }
+        let src = i.icon || ""
+        const at = src.indexOf("?path=")
+        if (at >= 0) {
+          const name = src.slice(0, at), path = src.slice(at + 6), file = name.slice(name.lastIndexOf("/") + 1)
+          src = Quickshell.iconPath(file, true) || url(path + "/" + file)
+        }
+        return src
+      }
       Repeater {
         model: ScriptModel { values: tr.list }
         AppIcon {
           id: it
           required property var modelData
-          size: root.framed ? 24 : root.ic; source: modelData.icon
+          size: root.framed ? 24 : root.ic; source: tr.iconFor(modelData)
+          tint: Cfg.o.tray.recolour ? Theme.second : "transparent"
           QsMenuOpener { menu: it.modelData.menu }     // keeps the menu loaded; some apps take seconds to send it
           HoverHandler { margin: 4; onHoveredChanged: if (!hovered) root.bar.unpoint(); else if (it.modelData.hasMenu) root.bar.pointTray(it.modelData, it) }
           MouseArea {

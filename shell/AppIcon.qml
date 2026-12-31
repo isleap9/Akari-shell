@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -8,12 +9,19 @@ Item {
   property string icon
   property string source
   property int size: 32
+  property color tint: "transparent"      // when opaque, draws the icon in this colour
   readonly property string name: icon || (/^image:\/\/icon\/([^?]+)$/.exec(source) ?? [])[1] || ""
   readonly property string themed: name ? Quickshell.iconPath(name, true) : source
   property string found: ""
   readonly property string src: themed || found
+  readonly property bool tinted: tint.a > 0
   implicitWidth: size; implicitHeight: size
-  IconImage { visible: root.src; implicitSize: root.size; source: root.src }
+  IconImage { visible: !root.tinted && root.src; implicitSize: root.size; source: root.src }
+  IconImage {
+    visible: root.tinted && root.src; anchors.centerIn: parent; implicitSize: root.size; source: root.src
+    layer.enabled: true
+    layer.effect: MultiEffect { colorization: 1; colorizationColor: root.tint }
+  }
   Icon { visible: !root.src; anchors.centerIn: parent; name: "deployed_code"; size: Math.round(root.size * 0.8); color: Theme.dim }
 
   // Qt doesn't see icons that were installed after the shell started, so look for the file itself.
