@@ -26,7 +26,7 @@ Singleton {
       if (x.readyState !== XMLHttpRequest.DONE || mine !== root.loaded) return
       try {
         const out = []
-        for (const l of (JSON.parse(x.responseText).syncedLyrics ?? "").split("\n")) { const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); if (m) out.push({ t: +m[1] * 60 + +m[2], s: m[3] || "♪" }) }
+        for (const l of (JSON.parse(x.responseText).syncedLyrics ?? "").split(/\r?\n/)) { const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); if (m) out.push({ t: +m[1] * 60 + +m[2], s: m[3] || "♪" }) }
         root.lines = out; root.state = out.length ? "" : "none"
       } catch (e) { root.state = "none"; if (x.status !== 404 && x.status !== 200) root.loaded = "" }
     }
