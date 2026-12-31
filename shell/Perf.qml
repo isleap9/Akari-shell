@@ -28,8 +28,8 @@ Singleton {
 awk '/^cpu /{print "stat|" $5+$6 "|" $2+$3+$4+$5+$6+$7+$8+$9}' /proc/stat
 awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{print "mem|" (t-a)*1024; print "memt|" t*1024}' /proc/meminfo
 for h in /sys/class/hwmon/hwmon*; do case "$(cat $h/name)" in k10temp|coretemp|zenpower) echo "ctemp|$(($(cat $h/temp1_input)/1000))"; break;; esac; done
-if command -v nvidia-smi >/dev/null; then nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw,name --format=csv,noheader,nounits | head -1 | awk -F', ' '{print "gpu|" $1 "\\ngtemp|" $2 "\\nvram|" $3*1048576 "\\nvramt|" $4*1048576 "\\nwatt|" $5 "\\ngname|" $6}'
-else for g in /sys/class/drm/card*/device; do [ -r $g/gpu_busy_percent ] && { echo "gpu|$(cat $g/gpu_busy_percent)"; echo "vram|$(cat $g/mem_info_vram_used)"; echo "vramt|$(cat $g/mem_info_vram_total)"; for t in $g/hwmon/hwmon*/temp1_input; do echo "gtemp|$(($(cat $t)/1000))"; done; echo "gname|AMD graphics"; break; }; done; fi
+if gpu_out=$(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw,name --format=csv,noheader,nounits 2>/dev/null) && [ -n "$gpu_out" ]; then printf '%s\\n' "$gpu_out" | head -1 | awk -F', ' '{print "gpu|" $1 "\\ngtemp|" $2 "\\nvram|" $3*1048576 "\\nvramt|" $4*1048576 "\\nwatt|" $5 "\\ngname|" $6}'
+else for g in /sys/class/drm/card*/device; do [ -r "$g/gpu_busy_percent" ] || continue; echo "gpu|$(cat "$g/gpu_busy_percent")"; [ -r "$g/mem_info_vram_used" ] && echo "vram|$(cat "$g/mem_info_vram_used")"; [ -r "$g/mem_info_vram_total" ] && echo "vramt|$(cat "$g/mem_info_vram_total")"; for t in "$g"/hwmon/hwmon*/temp1_input; do [ -r "$t" ] && echo "gtemp|$(($(cat "$t")/1000))"; done; case "$(cat "$g/vendor" 2>/dev/null)" in 0x10de) echo "gname|NVIDIA graphics";; 0x1002) echo "gname|AMD graphics";; 0x8086) echo "gname|Intel graphics";; *) echo "gname|Graphics";; esac; break; done; fi
 df -B1 --output=used,size / | awk 'NR==2{print "disk|" $1 "\\ndiskt|" $2}'
 awk 'NR>2{gsub(":"," "); if ($1!="lo" && $1 !~ /^(docker|veth|br-|virbr)/){r+=$2;t+=$10}}END{print "net|" r "|" t}' /proc/net/dev
 echo "me|$(id -u)"
