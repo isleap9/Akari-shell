@@ -16,7 +16,7 @@ SetRow {
     implicitWidth: 29; implicitHeight: 29
     readonly property bool lit: root.hovered || pop.visible
     Rectangle { visible: !pop.visible; anchors { fill: parent; margins: spot.lit ? -4 : 0 } radius: 12; color: spot.lit ? Theme.secondC : Theme.ctl; Behavior on anchors.margins { Move { base: 440 } } Behavior on color { ColorAnimation { duration: Theme.ms(300) } } }
-    Icon { anchors.centerIn: parent; z: 2; name: "apps"; size: 24; color: Theme.dim }
+    Icon { anchors.centerIn: parent; z: 2; name: root.icon || "apps"; size: 24; color: Theme.dim }
     Popup {
       id: pop
       property real grow: 0

@@ -64,7 +64,9 @@ var PAGES = [
   { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Background, colour, time and date", body: [{ from: "bar", g: "Widgets", n: "", keys: ["bar.clockBg", "bar.clockRecolour", "bar.clock", "bar.date"] }] },
   { id: "dock", up: "panels", icon: "dock_to_bottom", n: "Dock", s: "Pinned apps, edge, size", body: [
     { hero: "dock", n: "Pinned apps", finds: [["Pinned apps", "Add, move and remove them"]] }, { from: "dock", g: "Dock", n: "Behaviour" } ] },
-  { id: "launcher", up: "panels", icon: "apps", n: "App launcher", s: "Grid size, results", body: [{ from: "launcher", g: "Apps" }, { from: "launcher", g: "Results" }] },
+  { id: "launcher", up: "panels", icon: "apps", n: "App launcher", s: "Grid, search, tools, results", body: [
+    { from: "launcher", g: "Apps" }, { from: "launcher", g: "Search" }, { from: "launcher", g: "Tools" }, { from: "launcher", g: "Results" },
+    { hero: "launcher", n: "Hidden apps", finds: [["Hidden apps", "Keep apps out of the launcher"]] } ] },
   { id: "windows", cat: "shell", icon: "select_window", n: "Windows", s: "Tiling, gaps, blur, animation", body: [{ from: "windows", g: "Tiling" }, { from: "windows", g: "Look" }, { from: "windows", g: "Animation" }] },
   { id: "apps", cat: "shell", icon: "apps", n: "Apps", s: "Default apps, what starts at login", body: [{ from: "apps", g: "Open with", n: "Default applications" }, { from: "apps", g: "At login" }] },
   { id: "services", cat: "shell", icon: "build", n: "Services", s: "Notifications, recording", body: [

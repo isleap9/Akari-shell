@@ -16,7 +16,7 @@ akari settings bar           # open that page of Settings for the user
 akari help                   # everything else
 ```
 
-Find the right setting with `akari describe` and a prefix (none lists everything, so filter it), and stay inside the ranges it shows. Some settings have no description because they have their own editor: `akari keys` lists every key, and `akari get --json <key>` shows its form.
+Find the right setting with `akari describe` and a prefix (none lists everything, so filter it), and stay inside the ranges it shows. Some settings have no description because they have their own editor: `akari keys` lists every key, and `akari get --json <key>` shows its form. The lists are `dock.pinned` and `launcher.hidden`, desktop app ids such as `firefox`; change them with `akari set` and a JSON list.
 
 ## Files
 

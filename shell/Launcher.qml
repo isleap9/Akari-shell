@@ -14,29 +14,38 @@ Item {
   required property var bar
   readonly property var c: Cfg.o.launcher
   readonly property int fieldH: 60
-  readonly property int tile: c.size + 56
+  readonly property int tile: c.size + (c.names ? 56 : 30)
   readonly property int inner: Math.max(560, c.columns * (c.size + 60))
+  readonly property int stripH: !q && !c.groups ? 0 : 40
   readonly property bool listing: q.trim() !== "" && kind !== "emoji"
   implicitWidth: inner + 32
-  implicitHeight: fieldH + 76 + (listing ? Math.max(!c.preview ? 120 : 250 + 40 * extras, Math.min(c.rows * tile, results.length * 58 + 8))
+  implicitHeight: fieldH + stripH + 36 + (listing ? Math.max(!c.preview ? 120 : 250 + 40 * extras, Math.min(c.rows * tile, results.length * 58 + 8))
     : kind === "emoji" ? Math.min(6, Math.max(2, Math.ceil(results.length / Math.floor(inner / 56)))) * 56 + 8 : Math.max(1, Math.min(c.rows, Math.ceil(shownApps.length / c.columns))) * tile)
   readonly property int extras: Math.min(3, results[list.currentIndex]?.entry?.actions.length ?? 0)      // the chosen app's own shortcuts
+  onCChanged: if (!c.groups) group = ""
 
   // ---- groups ----
   property string group: ""
   readonly property var groups: [["", "All", []], ["games", "Games", ["Game"]], ["web", "Internet", ["Network"]], ["code", "Code", ["Development"]], ["media", "Media", ["AudioVideo", "Audio", "Video", "Graphics"]], ["office", "Office", ["Office"]], ["system", "System", ["System", "Settings", "Utility"]]]
     .filter((g) => !g[0] || all.some((a) => a.categories.some((x) => g[2].includes(x))))
-  readonly property var shownApps: { const g = groups.find((x) => x[0] === group); return g && g[0] ? all.filter((a) => a.categories.some((x) => g[2].includes(x))) : all }
+  readonly property var shownApps: { const g = c.groups ? groups.find((x) => x[0] === group) : null; return g && g[0] ? all.filter((a) => a.categories.some((x) => g[2].includes(x))) : all }
   function start(a) { const u = Object.assign({}, used); u[a.id] = (u[a.id] ?? 0) + 1; Cfg.set("used", u); a.execute() }
   function pinned(a) { return Cfg.o.dock.pinned.includes(a.id) }
   function pin(a) { Cfg.set("dock.pinned", pinned(a) ? Cfg.o.dock.pinned.filter((x) => x !== a.id) : Cfg.o.dock.pinned.concat([a.id])) }
 
-  readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay).sort((a, b) => (used[b.id] ?? 0) - (used[a.id] ?? 0) || a.name.localeCompare(b.name))
+  readonly property var all: DesktopEntries.applications.values.filter((a) => !a.noDisplay && !(c.hidden ?? []).includes(a.id)).sort((a, b) => {
+    if (c.dockFirst) { const p = (x) => Cfg.o.dock.pinned.includes(x.id) ? 0 : 1, d = p(a) - p(b); if (d) return d }
+    if (c.sort === "az") return a.name.localeCompare(b.name)
+    if (c.sort === "za") return b.name.localeCompare(a.name)
+    return (used[b.id] ?? 0) - (used[a.id] ?? 0) || a.name.localeCompare(b.name)
+  })
   readonly property var used: Cfg.o.used      // how often you opened each app
-  property string q: ({ clipboard: ";", emoji: ":" })[bar.mode] ?? ""
+  readonly property var toolModes: [["clipboard", "content_paste", "Clipboard", c.clipboard], ["emoji", "mood", "Emoji", c.emoji], ["translate", "translate", "Translate", c.translate]]
+  readonly property var engines: ({ ddg: ["DuckDuckGo", "https://duckduckgo.com/?q="], google: ["Google", "https://www.google.com/search?q="], brave: ["Brave", "https://search.brave.com/search?q="], startpage: ["Startpage", "https://www.startpage.com/sp/search?query="], wikipedia: ["Wikipedia", "https://en.wikipedia.org/w/index.php?search="] })
+  property string q: { const m = ({ clipboard: ";", emoji: ":" })[bar.mode]; return m && root.c[bar.mode] ? m : "" }
   property var clips: []
   property var emoji: []
-  readonly property string kind: q[0] === ";" ? "clipboard" : q[0] === ":" ? "emoji" : q[0] === "@" ? "translate" : ""
+  readonly property string kind: q[0] === ";" && c.clipboard ? "clipboard" : q[0] === ":" && c.emoji ? "emoji" : q[0] === "@" && c.translate ? "translate" : ""
   // "@it good morning" turns into Italian; "@good morning" uses the language in Settings.
   property string turned: ""
   readonly property var ask: { const m = q.match(/^@(?:([a-z]{2}) )?(.+)$/i); return m && kind === "translate" ? [m[1] ?? Cfg.o.translate.to, m[2].trim()] : null }
@@ -80,25 +89,30 @@ Item {
       const hits = emoji.filter((e) => f.split(" ").every((w) => e.n.toLowerCase().includes(w))).slice(0, 300)
       return hits.length ? hits.map((e) => ({ name: e.n, emoji: e.c, run: () => Quickshell.clipboardText = e.c })) : none("No matches")
     }
-    const out = [], n = t && sum(t)
+    const out = [], n = c.calc && t ? sum(t) : null
     if (n !== null && n !== "") out.push({ name: String(n), sub: "Copy the result", icon: "calculate", run: () => Quickshell.clipboardText = String(n) })
     const apps = t ? all.map((a) => ({ a: a, r: Math.min(rank(a.name, t), 3 + rank(a.genericName + " " + a.keywords.join(" "), t)) })).filter((x) => x.r < 6).sort((x, y) => x.r - y.r).map((x) => x.a) : all
     for (const a of apps) out.push({ name: a.name, sub: a.genericName || a.comment, app: a.icon, entry: a, run: () => start(a) })
     if (t.length > 1) {
       const go = (id) => Sys.sh("qs -c akari ipc call shell page " + id), all = t.split(/\s+/), hit = (s) => { s = s.toLowerCase(); return all.every((w) => s.includes(w)) }
-      const wins = ToplevelManager.toplevels.values.filter((w) => hit(w.title + " " + w.appId)).slice(0, 5).map((w) => ({ name: w.title || w.appId, sub: "Open window", app: Sys.iconFor(w.appId), run: () => w.activate() }))
-      out.splice(n !== null && n !== "" ? 1 : 0, 0, ...wins)
-      for (const a of Schema.ACTIONS) if ((a.ipc || a.cmd) && a.a !== "launcher" && hit(a.n)) out.push({ name: a.n, sub: "Action", icon: "bolt", run: () => Sys.sh("sleep 0.4; " + (a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd)) })
-      for (const p of Schema.PAGES) {
+      if (c.windows) {
+        const wins = ToplevelManager.toplevels.values.filter((w) => hit(w.title + " " + w.appId)).slice(0, 5).map((w) => ({ name: w.title || w.appId, sub: "Open window", app: Sys.iconFor(w.appId), run: () => w.activate() }))
+        out.splice(n !== null && n !== "" ? 1 : 0, 0, ...wins)
+      }
+      if (c.actions) for (const a of Schema.ACTIONS) if ((a.ipc || a.cmd) && a.a !== "launcher" && hit(a.n)) out.push({ name: a.n, sub: "Action", icon: "bolt", run: () => Sys.sh("sleep 0.4; " + (a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd)) })
+      if (c.settings) for (const p of Schema.PAGES) {
         if (hit(p.n)) out.push({ name: p.n, sub: "Settings", icon: p.icon, run: () => go(p.id) })
         for (const g of p.groups) for (const r of g.rows) if (hit(r.n)) out.push({ name: r.n, sub: "Settings, " + p.n, icon: p.icon, run: () => go(r.k) })
       }
     }
-    if (t && !out.length) out.push({ name: "Search the web for " + q, icon: "travel_explore", run: () => Qt.openUrlExternally("https://duckduckgo.com/?q=" + encodeURIComponent(q)) })
+    if (t && !out.length) {
+      if (c.web) { const e = root.engines[c.engine] ?? root.engines.ddg; out.push({ name: "Search " + e[0] + " for " + q, icon: "travel_explore", run: () => Qt.openUrlExternally(e[1] + encodeURIComponent(q)) }) }
+      else out.push({ name: "No matches", icon: "info", run: () => {} })
+    }
     return out
   }
   function run(r) { if (r) { bar.close(); r.run() } }
-  function mode(m) { field.text = kind === m ? "" : ({ clipboard: ";", emoji: ":", translate: "@" })[m]; q = field.text; list.currentIndex = 0; faces.currentIndex = 0; field.input.forceActiveFocus(); field.input.cursorPosition = field.text.length }
+  function mode(m) { if (!root.c[m]) return; field.text = kind === m ? "" : ({ clipboard: ";", emoji: ":", translate: "@" })[m]; q = field.text; list.currentIndex = 0; faces.currentIndex = 0; field.input.forceActiveFocus(); field.input.cursorPosition = field.text.length }
   function go() {
     if (listing) run(results[list.currentIndex])
     else if (kind === "emoji") run(results[faces.currentIndex])
@@ -109,7 +123,7 @@ Item {
     id: field
     anchors { top: parent.top; left: parent.left; right: tools.left; leftMargin: 16; rightMargin: 4; topMargin: 14 }
     implicitHeight: 48
-    icon: "search"; hint: "Search or type a sum"; color: "transparent"; border.width: 0
+    icon: "search"; hint: root.c.calc ? "Search or type a sum" : "Search"; color: "transparent"; border.width: 0
     input.font.pixelSize: Theme.size + 2
     Component.onCompleted: { text = root.q; input.forceActiveFocus() }
     onEdited: (t) => { root.q = t; list.currentIndex = 0; faces.currentIndex = 0 }
@@ -118,7 +132,7 @@ Item {
     input.Keys.onUpPressed: root.listing ? list.decrementCurrentIndex() : area.moveCurrentIndexUp()
     input.Keys.onLeftPressed: (e) => { if (root.listing) e.accepted = false; else area.moveCurrentIndexLeft() }
     input.Keys.onRightPressed: (e) => { if (root.listing) e.accepted = false; else area.moveCurrentIndexRight() }
-    input.Keys.onTabPressed: { if (root.q) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; grid.currentIndex = 0 }
+    input.Keys.onTabPressed: { if (root.q || !root.c.groups) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; grid.currentIndex = 0 }
     input.Keys.onReturnPressed: root.go()
     input.Keys.onEscapePressed: { if (root.q) { text = ""; root.q = "" } else root.bar.close() }
   }
@@ -127,7 +141,7 @@ Item {
     anchors { right: parent.right; rightMargin: 12; verticalCenter: field.verticalCenter }
     spacing: 2
     Repeater {
-      model: [["clipboard", "content_paste", "Clipboard"], ["emoji", "mood", "Emoji"], ["translate", "translate", "Translate"]]
+      model: root.toolModes.filter((t) => t[3])
       Btn { required property var modelData; h: 36; flat: root.kind !== modelData[0]; on: root.kind === modelData[0]; icon: modelData[1]; Accessible.name: modelData[2]; onClicked: root.mode(modelData[0]) }
     }
   }
@@ -136,9 +150,9 @@ Item {
   Item {
     id: strip
     anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: root.fieldH + 6; leftMargin: 16; rightMargin: 16 }
-    height: 40
+    height: root.stripH
     Row {
-      spacing: 6; visible: !root.q
+      spacing: 6; visible: !root.q && root.c.groups
       Repeater {
         model: root.groups
         Rectangle {
@@ -177,7 +191,7 @@ Item {
       readonly property bool here: GridView.isCurrentItem
       width: grid.cellWidth; height: grid.cellHeight
       AppIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 15; size: root.c.size; icon: app.modelData.icon; scale: am.pressed ? 0.88 : app.here ? 1.08 : 1; Behavior on scale { Move { base: 260 } } }
-      Txt { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4; bottomMargin: 6 } horizontalAlignment: Text.AlignHCenter; text: app.modelData.name; step: -2; weight: app.here ? Font.Bold : Font.Normal }
+      Txt { visible: root.c.names; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4; bottomMargin: 6 } horizontalAlignment: Text.AlignHCenter; text: app.modelData.name; step: -2; weight: app.here ? Font.Bold : Font.Normal }
       Icon { visible: root.pinned(app.modelData) && am.containsMouse; name: "keep"; on: true; size: 14; color: Theme.dim; anchors { right: parent.right; top: parent.top; margins: 10 } }
       MouseArea {
         id: am

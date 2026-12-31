@@ -79,7 +79,8 @@ Item {
       panel: "launcher"; pad: bg ? 8 : 0
       fill: bg ? Theme.card : "transparent"
       rest: Cfg.o.launcher.recolour ? Theme.second : Theme.third
-      ArchLogo { size: root.ic - 2; color: lp.ink }
+      Icon { visible: !!Cfg.o.launcher.icon; name: Cfg.o.launcher.icon; on: true; size: root.ic - 2; color: lp.ink }
+      ArchLogo { visible: !Cfg.o.launcher.icon; size: root.ic - 2; color: lp.ink }
     }
   }
   Component { id: settings; Pill { pad: 0; onClicked: root.bar.settings(); Icon { name: "settings"; size: root.ic } } }

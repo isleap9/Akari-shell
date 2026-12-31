@@ -9,8 +9,8 @@ Singleton {
   readonly property string dir: Cfg.dir + "/looks"
   property var names: []
   // Only what makes the look. Nothing personal: no paths, commands, shortcuts, notes, screens or places.
-  readonly property var keep: ["bar", "island", "look", "theme", "icons", "motion", "fonts", "desk", "dock", "win", "notif"]
-  readonly property var never: ["bar.cmd", "bar.cmdClick", "desk.photo", "dock.pinned", "notif.dnd", "notif.history"]
+  readonly property var keep: ["bar", "island", "look", "theme", "icons", "motion", "fonts", "desk", "dock", "launcher", "win", "notif"]
+  readonly property var never: ["bar.cmd", "bar.cmdClick", "desk.photo", "dock.pinned", "launcher.hidden", "notif.dnd", "notif.history"]
   function file(n) { return dir + "/" + n + ".json" }
   function clean(n) { return n.replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 40) }
   function pack() { const o = {}; for (const k of keep) o[k] = JSON.parse(JSON.stringify(Cfg.o[k])); for (const k of never) { const p = k.split("."); delete o[p[0]][p[1]] } return o }

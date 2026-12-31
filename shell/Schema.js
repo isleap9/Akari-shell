@@ -178,7 +178,8 @@ var PAGES = [
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "App launcher", rows: [
       sw("launcher.background", "Background", false, "Draw a pill behind the icon"),
-      sw("launcher.recolour", "Recolour icons", false, "Tint it with the theme accent") ] },
+      sw("launcher.recolour", "Recolour icons", false, "Tint it with the theme accent"),
+      tx("launcher.icon", "Icon", "", "A name from fonts.google.com/icons. Empty shows the Arch logo") ] },
     { n: "System tray", rows: [
       sw("tray.background", "Background", false, "Draw a pill behind the icons"),
       sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent"),
@@ -277,7 +278,22 @@ var PAGES = [
       sw("launcher.tap", "Open with the Super key", true, "Tap Super by itself. Shortcuts that use it still work"),
       rg("launcher.columns", "Columns", 6, 4, 9),
       rg("launcher.rows", "Rows", 4, 2, 7),
-      rg("launcher.size", "Icon size", 48, 32, 80, " px", "", { step: 4 }) ] },
+      rg("launcher.size", "Icon size", 48, 32, 80, " px", "", { step: 4 }),
+      sw("launcher.names", "Show app names", true, "Off keeps only the icons"),
+      pk("launcher.sort", "Order", "used", [["used", "Most used"], ["az", "A to Z"], ["za", "Z to A"]]),
+      sw("launcher.dockFirst", "Dock apps first", false, "Keep the apps pinned to the dock at the start of the grid"),
+      sw("launcher.groups", "Category chips", true, "Games, internet, code and the other groups above the apps") ] },
+    { n: "Search", rows: [
+      sw("launcher.calc", "Calculator", true, "Type a sum to copy its result"),
+      sw("launcher.windows", "Open windows", true, "Find windows by title or app"),
+      sw("launcher.actions", "Shell actions", true, "Panels, capture and the other shortcuts"),
+      sw("launcher.settings", "Settings", true, "Jump to a page or a setting"),
+      sw("launcher.web", "Search the web", true, "When nothing else matches"),
+      pk("launcher.engine", "Search with", "ddg", [["ddg", "DuckDuckGo"], ["google", "Google"], ["brave", "Brave"], ["startpage", "Startpage"], ["wikipedia", "Wikipedia"]], "", { when: "launcher.web" }) ] },
+    { n: "Tools", rows: [
+      sw("launcher.clipboard", "Clipboard history", true, "The ; shortcut and its button"),
+      sw("launcher.emoji", "Emoji picker", true, "The : shortcut and its button"),
+      sw("launcher.translate", "Translate", true, "The @ shortcut and its button") ] },
     { n: "Results", rows: [
       sw("launcher.preview", "Show the chosen result up close", true, "With the app's own shortcuts, or the whole text you copied") ] } ] },
   { id: "apps", icon: "apps", n: "Default apps", groups: [
@@ -333,7 +349,7 @@ var EXTRA = {
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "extra": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "pointer.theme": "",
   "displays.main": "", "displays.each": {},
-  "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"],
+  "dock.pinned": ["firefox", "kitty", "org.kde.dolphin", "steam"], "launcher.hidden": [],
   // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/hyprland.lua.
   "keys": [
     { k: "SUPER + T", a: "terminal" }, { k: "SUPER + Q", a: "close" },
