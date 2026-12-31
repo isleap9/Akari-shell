@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Effects
-// The menu of a select row. options: [[value, label, icon?], ...]. Long lists get a search field.
+// The menu of a select row. options: [[value, label, icon?, pointer file?], ...]. Long lists get a search field.
 Popup {
   id: root
   property var options: []
@@ -39,7 +39,7 @@ Popup {
     ListView {
       id: list
       width: parent.width; height: Math.min(contentHeight, 344); clip: true; boundsBehavior: Flickable.StopAtBounds
-      model: { if (!root.visible) return []; const t = q.input.text.trim().toLowerCase(); return t && root.long_ ? root.options.filter((o) => String(o[1]).toLowerCase().includes(t)) : root.options }
+      model: { if (!root.visible) return []; const t = q.input.text.trim().toLowerCase(); const w = t.split(/\s+/); return t && root.long_ ? root.options.filter((o) => { const n = String(o[1]).toLowerCase(); return w.every((x) => n.includes(x)) }) : root.options }
       onModelChanged: if (root.opened) currentIndex = 0
       Accessible.role: Accessible.List
       Keys.onReturnPressed: root.take(model[currentIndex])
@@ -59,7 +59,8 @@ Popup {
         Accessible.role: Accessible.ListItem; Accessible.name: modelData[1]; Accessible.selected: here
         SetWave { area: om; ink: opt.ink }
         Icon { id: sym; visible: !!opt.modelData[2]; name: opt.modelData[2] ?? ""; size: 20; x: 12; anchors.verticalCenter: parent.verticalCenter; color: opt.here ? opt.ink : Theme.dim }
-        Say { id: name; anchors { left: parent.left; right: parent.right; leftMargin: sym.visible ? 40 : 12; rightMargin: 12; verticalCenter: parent.verticalCenter } text: opt.modelData[1]; family: root.fontPreview && opt.modelData[0] ? opt.modelData[0] : Theme.font; color: opt.ink }
+        Loader { id: pic; active: !!opt.modelData[3]; x: 12; anchors.verticalCenter: parent.verticalCenter; sourceComponent: CursorPic { path: opt.modelData[3]; size: 24; color: opt.ink } }
+        Say { id: name; anchors { left: parent.left; right: parent.right; leftMargin: pic.active ? 48 : sym.visible ? 40 : 12; rightMargin: 12; verticalCenter: parent.verticalCenter } text: opt.modelData[1]; family: root.fontPreview && opt.modelData[0] ? opt.modelData[0] : Theme.font; color: opt.ink }
         MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.take(opt.modelData) }
       }
     }

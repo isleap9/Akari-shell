@@ -34,7 +34,7 @@ Item {
   Component { id: mixer; SetMixer {} }
   Component { id: equaliser; SetEq {} }
   Component { id: displays; SetScreens {} }
-  Component { id: pointer; SetPointer {} }
+  Component { id: pointer; SetPointer { last: !root.glued } }
   Component { id: keybinds; SetKeys {} }
   Component { id: updates; SetUpdates {} }
   Component { id: bar; SetBar {} }

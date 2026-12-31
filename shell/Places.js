@@ -37,7 +37,7 @@ var PAGES = [
     { from: "displays", g: "All displays" }, { from: "displays", g: "Night light" } ] },
   { id: "input", cat: "connectivity", icon: "keyboard", n: "Input", s: "Mouse, touchpad, keyboard, shortcuts", body: [{ links: ["pointer", "keyboard", "keybinds"] }] },
   { id: "pointer", up: "input", icon: "mouse", n: "Mouse and pointer", s: "Speed, scrolling, touchpad, pointer theme", body: [
-    { hero: "pointer", n: "Pointer theme", finds: [["Pointer theme", "How the pointer looks"]] }, { from: "pointer", g: "Pointer" }, { from: "pointer", g: "Mouse" }, { from: "pointer", g: "Touchpad" } ] },
+    { hero: "pointer", n: "Pointer", finds: [["Pointer theme", "How the pointer looks"]] }, { from: "pointer", g: "Pointer", n: "", join: true }, { from: "pointer", g: "Mouse" }, { from: "pointer", g: "Touchpad" } ] },
   { id: "keyboard", up: "input", icon: "keyboard", n: "Keyboard", s: "Layouts, repeat, Num Lock", body: [{ from: "keyboard", g: "Layout" }, { from: "keyboard", g: "Typing" }] },
   { id: "keybinds", up: "input", icon: "keyboard_command_key", n: "Keybinds", s: "Your shortcuts", body: [{ hero: "keybinds", finds: [["Shortcuts", "Add, change and remove them"]] }] },
 
