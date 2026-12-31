@@ -1,4 +1,4 @@
-# isleap-shell
+# akari-shell
 
 A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Quickshell](https://quickshell.org). A live island that turns into whatever is going on, panels that grow out of the bar, widgets on the wallpaper, and a settings app for the whole system.
 
@@ -25,8 +25,8 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 You need Quickshell 0.3 or newer and a Hyprland that uses Lua config (0.55 or newer).
 
 ```bash
-git clone https://github.com/isleap9/isleap-shell.git
-cd isleap-shell
+git clone https://github.com/isleap9/akari-shell.git
+cd akari-shell
 ./install.sh
 ```
 
@@ -132,4 +132,4 @@ Run `qs -c akari kill; qs -c akari` in a terminal and read what it prints.
 
 If the shell stops while the screen is locked, the screen stays covered on purpose. Press Ctrl + Alt + F3, log in, run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("hyprlock")'`, go back with Ctrl + Alt + F1 (or F2) and unlock there.
 
-The previous shell is on the [`backup/old-shell`](https://github.com/isleap9/isleap-shell/tree/backup/old-shell) branch.
+The previous shell is on the [`backup/old-shell`](https://github.com/isleap9/akari-shell/tree/backup/old-shell) branch.

@@ -667,7 +667,7 @@ cmd_version() {
   if command -v readlink >/dev/null 2>&1; then src=$(readlink -f -- "$src" 2>/dev/null || printf '%s' "$src"); fi
   repo=$(dirname -- "$(dirname -- "$src")")
   if command -v git >/dev/null 2>&1; then rev=$(git -C "$repo" rev-parse --short HEAD 2>/dev/null || true); fi
-  if [[ -n $rev ]]; then printf 'isleap-shell %s\n' "$rev"; else printf 'isleap-shell\n'; fi
+  if [[ -n $rev ]]; then printf 'akari-shell %s\n' "$rev"; else printf 'akari-shell\n'; fi
 }
 
 usage() {

@@ -1,4 +1,4 @@
-# isleap-shell
+# akari-shell
 
 A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Expressive, with a live island as its own signature. The owner does not want it to look like end-4's illogical-impulse. Ideas come from end-4, Caelestia, end4-pC, Ambxst, iNiR and Tide Island (several are GPL-3.0), so never copy code from them: write everything fresh.
 

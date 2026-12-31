@@ -1,4 +1,4 @@
-# Fish completions for akari (isleap-shell). Linked to ~/.config/fish/completions/akari.fish.
+# Fish completions for akari (akari-shell). Linked to ~/.config/fish/completions/akari.fish.
 
 function __akari_arg_count
     set -l tokens (commandline -opc)

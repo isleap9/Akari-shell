@@ -30,6 +30,6 @@ Singleton {
         root.lines = out; root.state = out.length ? "" : "none"
       } catch (e) { root.state = "none"; if (x.status !== 404 && x.status !== 200) root.loaded = "" }
     }
-    x.open("GET", api + q); x.setRequestHeader("Lrclib-Client", "isleap-shell"); x.send()
+    x.open("GET", api + q); x.setRequestHeader("Lrclib-Client", "akari-shell"); x.send()
   }
 }
