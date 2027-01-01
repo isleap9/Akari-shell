@@ -48,7 +48,7 @@ var PAGES = [
   { id: "updates", cat: "system", icon: "update", n: "Updates", s: "System updates", body: [
     { hero: "updates", finds: [["Install updates", "What is waiting, from Arch, the AUR and Akari"], ["Check now", "Look for updates"]] }, { from: "apps", g: "System updates", n: "Behaviour" } ] },
 
-  { id: "panels", cat: "shell", icon: "dock_to_bottom", n: "Panels", s: "Dashboard, bar, dock, launcher", body: [{ links: ["dashboard", "bar", "dock", "launcher"] }] },
+  { id: "panels", cat: "shell", icon: "dock_to_bottom", n: "Panels", s: "Dashboard, bar, dock, launcher, hot corners", body: [{ links: ["dashboard", "bar", "dock", "launcher", "corners"] }] },
   { id: "dashboard", up: "panels", icon: "dashboard", n: "Dashboard", s: "Tabs, widgets, opening", body: [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
@@ -83,6 +83,7 @@ var PAGES = [
     { hero: "launcherHero", finds: [["Hero image", "A banner at the top of the launcher, from the wallpaper or your own picture"]] },
     { from: "launcher", g: "Hero image" }, { from: "launcher", g: "Apps" }, { from: "launcher", g: "Search" }, { from: "launcher", g: "Tools" }, { from: "launcher", g: "Results" },
     { hero: "launcher", n: "Hidden apps", finds: [["Hidden apps", "Keep apps out of the launcher"]] } ] },
+  { id: "corners", up: "panels", icon: "pip", n: "Hot corners", s: "What a corner of the screen does", body: [{ from: "bar", g: "Hot corners", n: "" }] },
   { id: "windows", cat: "shell", icon: "select_window", n: "Windows", s: "Tiling, gaps, blur, animation", body: [{ from: "windows", g: "Tiling" }, { from: "windows", g: "Look" }, { from: "windows", g: "Animation" }] },
   { id: "apps", cat: "shell", icon: "apps", n: "Apps", s: "Default apps, what starts at login", body: [{ from: "apps", g: "Open with", n: "Default applications" }, { from: "apps", g: "At login" }] },
   { id: "services", cat: "shell", icon: "build", n: "Services", s: "Notifications, screenshots, recording", body: [

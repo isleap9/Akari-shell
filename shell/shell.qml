@@ -93,7 +93,7 @@ ShellRoot {
     // What the settings are: every row of Schema.js whose key starts with this.
     function describe(prefix: string): string {
       const out = []
-      for (const p of Schema.PAGES) for (const g of p.groups) for (const r of g.rows) if (r.k.startsWith(prefix)) out.push({ key: r.k, name: r.n, hint: r.s, group: p.n + ", " + g.n, type: r.t, options: r.o, min: r.min, max: r.max, step: r.step, unit: r.u, when: r.when, initial: r.d, now: Cfg.get(r.k) })
+      for (const p of Schema.PAGES) for (const g of p.groups) for (const r of g.rows) if (r.k.startsWith(prefix)) out.push({ key: r.k, name: r.n, hint: r.s, group: p.n + ", " + g.n, type: r.t, options: r.o === "corners" ? Sys.options(r.o) : r.o, min: r.min, max: r.max, step: r.step, unit: r.u, when: r.when, initial: r.d, now: Cfg.get(r.k) })
       return JSON.stringify(out)
     }
     function dump(): string { return JSON.stringify(Cfg.o) }

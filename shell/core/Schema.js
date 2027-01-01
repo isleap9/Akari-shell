@@ -195,6 +195,10 @@ var PAGES = [
       pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]),
       sw("notif.island", "Notifications come out of the bar", true, "Off shows them in a corner of the screen"),
       sw("bar.shelf", "Catch files dragged onto the bar", true, "They wait on the shelf until you drag them out") ] },
+    { n: "Hot corners", rows: [
+      pk("corners.tl", "Top left", "", "corners"), pk("corners.tr", "Top right", "", "corners"),
+      pk("corners.bl", "Bottom left", "", "corners"), pk("corners.br", "Bottom right", "", "corners"),
+      rg("corners.wait", "Rest there for", 200, 50, 1000, " ms", "Longer makes it harder to set one off by accident", { step: 50, when: "corners.tl|corners.tr|corners.bl|corners.br" }) ] },
     { n: "Advanced", rows: [
       rg("drawers.launcherDrag", "Distance to pull out the launcher", 50, 0, 200, " px", "", { step: 5, spin: true }),
       rg("drawers.sidebarDrag", "Distance to pull out the sidebar", 80, 0, 200, " px", "", { step: 5, spin: true }),

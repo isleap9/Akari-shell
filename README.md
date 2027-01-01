@@ -97,6 +97,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Authentication prompts:** polkit requests are drawn by the shell, with the same shapes, colours and blurred backdrop as the lock screen.
 - **In use:** the bar shows when an app uses your microphone or camera, and when your browser downloads something. Point at the icon for which app, or how much and how fast.
 - **Notifications per app:** show them, keep them out of the popups, always show them even in a game, or block them. In Settings > Notifications, or on an unfolded notification.
+- **Hot corners:** rest the pointer in a corner of the screen to open the overview, the launcher, a screenshot and so on. Off until you choose something in Settings > Panels > Hot corners.
 - **File shelf:** drag files onto the bar and drag them out later.
 - **Notifications:** grouped by app, with a history.
 - **A wallpaper for each screen:** choose all screens or one at the top of the wallpaper switcher. Colours, lock and login screen follow the main screen.

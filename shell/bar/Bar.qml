@@ -246,7 +246,7 @@ PanelWindow {
   // Frame drawers that open by pointing and never cover the screen: opened by a shortcut they stay until you have pointed at
   // them, and then go when the pointer does.
   function glance(name) { return points && (name === "dashboard" ? Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover : name === "tools" && Cfg.o.drawers.toolsHover) }
-  function track() { follow(hover.hovered, hover.point.position.x, hover.point.position.y) }
+  function track() { corners.track(hover.hovered, hover.point.position.x, hover.point.position.y); follow(hover.hovered, hover.point.position.x, hover.point.position.y) }
   function follow(on, x, y) {
     nearBar = on && bulged(vertical ? y : x) && dist(edge, x, y) <= inset(edge) && (!afloat || away || dist(edge, x, y) >= thick - t)
     if (nearBar) lured = true
@@ -273,6 +273,7 @@ PanelWindow {
       else if (points && D.sidebarHover && c.controls === "sidebar" && (panel === "controls" ? sidebar.within(x, y) : !nearBar && dist(drawerEdge, x, y) <= Math.max(2, rimAt(drawerEdge)) && y <= Math.max(200, notices.y + notices.height + rimAt("bottom")))) at = "controls"
       else if (points && D.launcherHover && finder.within(x, y) && free("launcher")) at = "launcher"
     }
+    if (panel !== at && corners.near(x, y, 48)) at = ""      // a hot corner has something else to do
     wanted = at && at !== shut && panel !== at && shares(at) ? at : ""
     if (wanted) { look(null); if (!linger.running) linger.restart(); return }
     linger.stop()
@@ -473,6 +474,7 @@ PanelWindow {
     onCanceled: win.release()
     onWheel: (e) => { if (win.dist(win.edge, e.x, e.y) <= win.insetAt(win.edge, e.x, e.y)) win.scroll(win.vertical ? e.y : e.x, e.angleDelta.y > 0 ? 1 : -1) }
   }
+  Corners { id: corners; anchors.fill: parent; z: 10; bar: win }
   HoverHandler { id: hover; onHoveredChanged: win.track(); onPointChanged: win.track() }
 
   Item {

@@ -791,6 +791,7 @@ ${tr("background-color, color")}}
       case "zones": return zones
       case "layouts": return Schema.LAYOUTS
       case "layouts2": return [["", "None"]].concat(Schema.LAYOUTS.filter((l) => l[0] !== o.keyboard.layout))
+      case "corners": return [["", "Nothing"]].concat(Schema.ACTIONS.filter((a) => a.ipc || a.app || a.cmd).map((a) => [a.a, a.n]))
       case "browsers": return apps("WebBrowser")
       case "files": return apps("FileManager")
       case "editors": return apps("TextEditor")
