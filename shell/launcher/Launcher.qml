@@ -33,7 +33,7 @@ Item {
   readonly property int heroShift: hasHero ? c.heroHeight + 10 : 0
   readonly property bool listing: q.trim() !== "" && kind !== "emoji"
   implicitWidth: inner + 32
-  implicitHeight: fieldH + heroShift + stripH + 36 + (listing ? Math.max(!c.preview ? 120 : 250 + 40 * extras, Math.min(c.rows * tile, results.length * 58 + 8))
+  implicitHeight: fieldH + heroShift + stripH + 36 + (listing ? Math.max(!c.preview ? 120 : Math.max(250 + 40 * extras, closeUp.implicitHeight + 22), Math.min(c.rows * tile, results.length * 58 + 8))
     : kind === "emoji" ? Math.min(6, Math.max(2, Math.ceil(results.length / Math.floor(inner / 56)))) * 56 + 8
     : listStyle ? listShown * listRow + (listShown - 1) * listGap
     : Math.max(1, Math.min(c.rows, Math.ceil(shownApps.length / c.columns))) * tile)
@@ -176,10 +176,10 @@ Item {
   readonly property var results: {
     const t = q.trim().toLowerCase()
     if (t.startsWith(">")) return [{ name: "Run " + q.slice(1).trim(), icon: "terminal", run: () => Sys.sh(q.slice(1)) }]
-    if (kind === "translate") return ask ? [{ name: turned || "Translating…", sub: "Copy the " + ask[0].toUpperCase() + " version", icon: "translate", run: () => Quickshell.clipboardText = turned }] : [{ name: "Type something to translate", sub: "Start with a language to choose it: @it good morning", icon: "translate", run: () => {} }]
+    if (kind === "translate") return ask ? [{ name: turned || "Translating…", sub: "Copy the " + ask[0].toUpperCase() + " version", icon: "translate", idle: !turned, run: () => { if (turned) Quickshell.clipboardText = turned } }] : [{ name: "Type something to translate", sub: "For example @it good morning", icon: "translate", idle: true, run: () => {} }]
     if (kind === "file") {
-      if (!fileTerm) return [{ name: "Type a name to find files in your home folder", sub: "For example /notes", icon: "search", run: () => {} }]
-      if (!fileHits.length) return [{ name: fileBusy ? "Searching…" : "No files match", sub: fileBusy ? "In your home folder" : fileTerm, icon: "search", run: () => {} }]
+      if (!fileTerm) return [{ name: "Type a name to find files in your home folder", sub: "For example /notes", icon: "search", idle: true, run: () => {} }]
+      if (!fileHits.length) return [{ name: fileBusy ? "Searching…" : "No files match", sub: fileBusy ? "In your home folder" : fileTerm, icon: "search", idle: true, run: () => {} }]
       return fileHits
     }
     if (kind) {
@@ -445,6 +445,7 @@ Item {
       anchors { right: parent.right; top: parent.top; bottom: parent.bottom; bottomMargin: 10 }
       width: found.side; radius: 28; color: Theme.card; clip: true
       ColumnLayout {
+        id: closeUp      // the launcher grows with it, see implicitHeight
         anchors { fill: parent; margins: 14 }
         spacing: 6
         Item {
@@ -455,7 +456,7 @@ Item {
           Icon { visible: !!found.r?.icon; anchors.centerIn: parent; name: found.r?.icon ?? ""; on: true; size: 48; color: Theme.primaryInk }
         }
         ClippingRectangle { visible: !!found.r?.pic; Layout.fillWidth: true; implicitHeight: 140; radius: 18; color: Theme.high; Image { anchors.fill: parent; source: found.r?.pic ?? ""; fillMode: Image.PreserveAspectFit; sourceSize.width: 480; asynchronous: true } }
-        Txt { visible: !found.r?.full; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: found.r?.name ?? ""; step: 2; weight: Font.Bold; wrapMode: Text.Wrap; maximumLineCount: root.kind === "translate" ? 5 : 2 }
+        Txt { visible: !found.r?.full; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: found.r?.name ?? ""; step: 2; weight: Font.Bold; wrapMode: Text.Wrap; maximumLineCount: root.kind === "translate" ? 12 : 2 }
         Txt { visible: !!found.r?.full; Layout.fillWidth: true; Layout.fillHeight: true; verticalAlignment: Text.AlignTop; text: found.r?.full ?? ""; step: -1; wrapMode: Text.WrapAnywhere; maximumLineCount: 11 }
         Txt { visible: !!text; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: found.r?.entry?.comment || found.r?.sub || ""; step: -2; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 2 }
         // The app's own shortcuts, such as a new private window.
@@ -465,6 +466,7 @@ Item {
         }
         Item { Layout.fillHeight: true; visible: !found.r?.full }
         RowLayout {
+          visible: !found.r?.idle      // a hint has nothing to copy or open
           Layout.fillWidth: true; spacing: 6
           Btn { Layout.fillWidth: true; h: 40; on: true; text: found.r?.entry ? "Open" : root.kind === "clipboard" || root.kind === "translate" ? "Copy" : "Go"; onClicked: root.run(found.r) }
           Btn { visible: !!found.r?.reveal; h: 40; icon: "folder_open"; text: "Folder"; Accessible.name: "Show in folder"; onClicked: { root.bar.close(); Sys.sh("xdg-open " + Sys.q(found.r.reveal)) } }
