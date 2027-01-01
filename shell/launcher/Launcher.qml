@@ -446,6 +446,12 @@ Item {
     ListView {
       id: list
       anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: parent.right; rightMargin: found.side ? found.side + 12 : 0 }
+      // Results made anew (thumbnails are ready, something was starred) put a ListView back at the top, and Enter would take the
+      // wrong one. `last` is a step behind, so it still knows the place. A new search goes to the top by itself.
+      property int last: 0
+      function note() { last = Math.max(0, currentIndex) }
+      onCurrentIndexChanged: Qt.callLater(note)
+      onModelChanged: if (last > 0 && count > 0) { currentIndex = Math.min(last, count - 1); positionViewAtIndex(currentIndex, ListView.Contain) }
       clip: true; model: root.listing ? root.results : []; spacing: 2; boundsBehavior: Flickable.StopAtBounds
       highlightMoveDuration: Theme.ms(200); highlightResizeDuration: 0
       highlight: Rectangle { radius: 20; color: Theme.secondC }
