@@ -38,16 +38,6 @@ Along {
     Spot { bar: root.bar; to: lk.to; active: root.hovers && lk.on }
     MouseArea { anchors { fill: parent; margins: -4 } enabled: lk.opens; visible: lk.opens; cursorShape: Qt.PointingHandCursor; onClicked: root.bar.toggle(lk.to, lk) }
   }
-  // Tells a service that its icon is wanted.
-  component Wants: QtObject {
-    property var of
-    property bool on
-    property bool counted: false
-    function count() { if (on === counted) return; counted = on; of.users += on ? 1 : -1 }
-    onOnChanged: if (of) count()
-    Component.onCompleted: count()
-    Component.onDestruction: if (counted) of.users--
-  }
   readonly property list<QtObject> wants: [Wants { of: Locks; on: root.c.locks }, Wants { of: InUse; on: root.c.inUse }, Wants { of: Downloads; on: root.c.down }]
 
   Latch { name: Sys.mic?.audio?.muted ? "mic_off" : "mic"; to: "inuse"; opens: true; on: root.c.inUse && InUse.mic && !(root.c.mic && root.mic); color: root.plain ? root.ink : Theme.warn }
