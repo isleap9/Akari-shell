@@ -54,7 +54,7 @@ var PAGES = [
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Look, edge, widgets", body: [
     { hero: "barLook", finds: [["Bar look", "Frame, Tabs, Ends, Notch, Island or Pills"], ["Position", "Which side of the screen the bar is on"]] },
-    { n: "Widget settings", links: ["barTray", "barStatus", "barClock", "barSpaces", "barLauncher", "barTitle", "barIsland", "barCommand"] },
+    { n: "Widget settings", links: ["barTray", "barStatus", "barClock", "barSpaces", "barLauncher", "barTitle", "barIsland", "barUpdates", "barPower", "barCommand"] },
     { n: "The bar itself", links: ["barShape", "barOpening", "barWave", "barMade"] },
     { from: "bar", g: "Bar", n: "When and where it shows" },
     { hero: "barWidgets", n: "Arrange widgets", finds: [["Bar widgets", "Drag them between the three parts, click one for its settings"]] } ] },
@@ -72,6 +72,8 @@ var PAGES = [
   { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title", s: "How long it gets", body: [{ from: "bar", g: "Window title", n: "" }] },
   { id: "barTray", up: "bar", icon: "widgets", n: "System tray", s: "Background, colours, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },
   { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Which ones show, background", body: [{ from: "bar", g: "Status icons", n: "" }] },
+  { id: "barUpdates", up: "bar", icon: "deployed_code_update", n: "Updates icon", s: "Background", body: [{ from: "bar", g: "Updates icon", n: "" }] },
+  { id: "barPower", up: "bar", icon: "power_settings_new", n: "Power button", s: "Background", body: [{ from: "bar", g: "Power button", n: "" }] },
   { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Time, date, background, colour", body: [{ from: "bar", g: "Clock", n: "" }] },
   { id: "barIsland", up: "bar", icon: "blur_on", n: "Live island", s: "Song, focus timer, changes", body: [{ from: "bar", g: "Live island widget", n: "" }] },
   { id: "barCommand", up: "bar", icon: "terminal", n: "Command", s: "Shows what a command prints", body: [{ from: "bar", g: "Your own widget", n: "" }] },
@@ -102,7 +104,7 @@ var PAGES = [
 var OLD = { appearance: ["colours"], wallpaper: ["wallpapers"], login: ["lock", "login"], capture: ["services", "record.dir"], assistant: ["ai"], weather: ["region"], date: ["region", "date.ntp"] }
 
 // The page of a bar widget, by its name in Schema.MODULES. The others have no settings.
-var WIDGETS = { launcher: "barLauncher", workspaces: "barSpaces", title: "barTitle", tray: "barTray", status: "barStatus", clock: "barClock", island: "barIsland", command: "barCommand" }
+var WIDGETS = { launcher: "barLauncher", workspaces: "barSpaces", title: "barTitle", tray: "barTray", status: "barStatus", clock: "barClock", island: "barIsland", updates: "barUpdates", session: "barPower", command: "barCommand" }
 
 var TOP = PAGES.filter(function (p) { return p.cat })
 function page(id) { return PAGES.find(function (p) { return p.id === id }) }

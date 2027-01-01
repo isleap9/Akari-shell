@@ -660,6 +660,8 @@ declare -A page_help=(
   [barTray]="System tray widget"
   [barStatus]="Status icons widget"
   [barClock]="Clock widget"
+  [barUpdates]="Updates icon"
+  [barPower]="Power button"
   [barIsland]="Live island widget"
   [barCommand]="Command widget"
   [dock]="Dock"
@@ -672,7 +674,7 @@ declare -A page_help=(
   [ai]="AI"
   [about]="About"
 )
-page_order=(style wallpapers colours fonts looks desktop network bluetooth sound mixer displays input pointer keyboard keybinds power lock updates panels dashboard bar barShape barOwn barOpening barWave barMade barLauncher barSpaces barTitle barTray barStatus barClock barIsland barCommand dock launcher windows apps services notifications region ai about)
+page_order=(style wallpapers colours fonts looks desktop network bluetooth sound mixer displays input pointer keyboard keybinds power lock updates panels dashboard bar barShape barOwn barOpening barWave barMade barLauncher barSpaces barTitle barTray barStatus barClock barUpdates barPower barIsland barCommand dock launcher windows apps services notifications region ai about)
 # Ids from before the pages were regrouped (OLD in Places.js). They still jump to the right page.
 declare -A page_alias=([appearance]=1 [wallpaper]=1 [login]=1 [capture]=1 [assistant]=1 [weather]=1 [date]=1)
 
