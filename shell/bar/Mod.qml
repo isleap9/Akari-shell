@@ -289,7 +289,7 @@ Item {
     Pill {
       id: up
       readonly property bool some: Updates.count > 0
-      shown: some || Cfg.o.updates.on && Cfg.o.updates.always; spacing: root.vertical ? 0 : 6; pad: 10; fill: !some ? "transparent" : root.vivid ? Theme.thirdC : Theme.card; rest: some && root.vivid ? Theme.thirdInk : Theme.fg
+      shown: some || Cfg.o.updates.on && Cfg.o.updates.always; spacing: root.vertical ? 0 : 6; pad: 10; fill: some && root.vivid ? Theme.thirdC : Theme.card; rest: some && root.vivid ? Theme.thirdInk : Theme.fg
       // Left installs, or opens the menu when nothing waits. Right opens the menu and the middle button looks again. `panel` would give the left button to the menu.
       active: root.bar.panel === "updates"
       Component.onCompleted: root.bar.homes.updates = up
