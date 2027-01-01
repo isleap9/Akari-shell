@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Networking
+import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -17,7 +18,7 @@ Item {
   id: root
   required property var bar
   required property string kind
-  readonly property var kinds: ({ inuse, downloads, net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools })
+  readonly property var kinds: ({ inuse, talk, downloads, net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools })
   // Beside the frame's thin edges the content sits closer to the edge.
   readonly property bool rimmed: (kind === "levels" || kind === "notices" || kind === "tools")
   readonly property int lead: rimmed && kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
@@ -52,6 +53,38 @@ Item {
       }
       FrameSwitch { visible: !!Sys.mic?.audio; Layout.topMargin: 8; label: "Microphone on"; on: !(Sys.mic?.audio?.muted ?? true); onToggled: Sys.mic.audio.muted = !Sys.mic.audio.muted }
       More { to: "sound" }
+    }
+  }
+  // Dictation: that it listens, and what you said last.
+  Component {
+    id: talk
+    ColumnLayout {
+      id: tk
+      readonly property bool listens: Dictate.phase === "listen"
+      spacing: 8; width: 320
+      Component.onCompleted: Dictate.shown++
+      Component.onDestruction: Dictate.shown--
+      Connections { target: Dictate; function onAway() { root.bar.close() } }
+      Head { text: tk.listens ? "Listening" : Dictate.busy ? "Writing it down" : "Dictation" }
+      Sub { visible: text; wrapMode: Text.Wrap; text: tk.listens && Sys.mic?.audio?.muted ? "Your microphone is muted" : tk.listens ? "It stays on this PC" : !Dictate.busy ? Dictate.note : "" }
+      // How loud you are, so you can see that it hears you.
+      Rectangle {
+        visible: tk.listens; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 8; radius: 4; color: Theme.secondC
+        PwNodePeakMonitor { id: peak; node: Sys.mic; enabled: tk.listens }
+        Rectangle { height: parent.height; radius: 4; color: Theme.accent; width: Math.max(height, parent.width * Math.min(1, Math.sqrt(Math.max(0, ...(peak.peaks ?? []))))); Behavior on width { NumberAnimation { duration: Theme.ms(90) } } }
+      }
+      RowLayout {
+        visible: !!Dictate.last && !Dictate.busy; spacing: 8
+        Say { Layout.fillWidth: true; text: Dictate.last; wrapMode: Text.Wrap; maximumLineCount: 6; elide: Text.ElideRight }
+        Pad { tone: "text"; size: 20; pad: 4; icon: "content_copy"; Accessible.name: "Copy what you said"; onClicked: { Quickshell.clipboardText = Dictate.last; root.bar.close() } }
+      }
+      RowLayout {
+        Layout.fillWidth: true; Layout.topMargin: 4; spacing: 8
+        visible: tk.listens || !Dictate.busy
+        Pad { Layout.fillWidth: true; icon: tk.listens ? "check" : "mic"; size: 22; text: tk.listens ? "Type it" : "Talk"; onClicked: { if (!tk.listens) root.bar.close(); Dictate.toggle(false) } }
+        Pad { visible: tk.listens; Layout.fillWidth: true; tone: "tonal"; icon: "close"; size: 22; text: "Cancel"; onClicked: { Dictate.cancel(); root.bar.close() } }
+      }
+      More { to: "dictation" }
     }
   }
   // What is being downloaded, and what has just arrived.

@@ -12,11 +12,12 @@ Item {
   property bool glued: false           // a group continues right under the block
   signal go(string id)
   readonly property var of: ({ preview: preview, wallpaper: wallpaper, themes: themes, fonts: fonts, looks: looks, desktop: desktop, power: power, login: login,
-    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, notifApps: notifApps, appRules: appRules, sites: sites, barLook: barLook, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
+    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, dictation: dictation, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, notifApps: notifApps, appRules: appRules, sites: sites, barLook: barLook, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
   readonly property var status: ({
     fonts: Cfg.o.fonts.ui + ", " + Cfg.o.fonts.size + " px",
     looks: Presets.names.length ? Presets.names.length + " saved" : undefined,
     mixer: Sys.streams.length ? Sys.streams.length + (Sys.streams.length === 1 ? " app" : " apps") + " playing audio" : "No apps playing audio",
+    dictation: !Dictate.known ? undefined : !Dictate.ready ? "Not set up yet" : Dictate.keys || "No shortcut yet",
     keybinds: Cfg.o.keys.length + " shortcuts",
     keyboard: Sys.layouts.map((l) => Schema.LAYOUTS.find((x) => x[0] === l)?.[1] ?? l).join(", "),
     bar: (Schema.PRESETS[Cfg.barLook]?.[0] ?? Bars.all[Bars.worn]?.name ?? "Your own") + ", " + (Schema.EDGES.find((e) => e[0] === Cfg.o.bar.edge)?.[1] ?? "").toLowerCase() + (Cfg.o.bar.hide ? ", hides itself" : ""),
@@ -43,6 +44,7 @@ Item {
   Component { id: bluetooth; SetBluetooth {} }
   Component { id: sound; SetSound {} }
   Component { id: mixer; SetMixer {} }
+  Component { id: dictation; SetDictate { onGo: (id) => root.go(id) } }
   Component { id: equaliser; SetEq {} }
   Component { id: displays; SetScreens {} }
   Component { id: pointer; SetPointer { last: !root.glued } }

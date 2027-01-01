@@ -29,9 +29,11 @@ var PAGES = [
   { id: "bluetooth", cat: "connectivity", icon: "devices_other", noFill: true, n: "Connected devices", s: "Bluetooth, pairing", body: [
     { hero: "bluetooth", finds: [["Bluetooth", "Pair, connect and forget devices"], ["Discoverable", "Let nearby devices find this PC"], ["Look for new devices", "Pair something new"]] } ] },
   { id: "sound", cat: "connectivity", icon: "volume_up", n: "Audio", s: "App volumes, sound devices", body: [
-    { hero: "sound", finds: [["Output", "Volume and speakers"], ["Several outputs at once", "Speakers and a headset together"], ["Input", "Level and microphones"]] }, { links: ["mixer"] },
+    { hero: "sound", finds: [["Output", "Volume and speakers"], ["Several outputs at once", "Speakers and a headset together"], ["Input", "Level and microphones"]] }, { links: ["mixer", "dictation"] },
     { from: "sound", g: "Behaviour" }, { from: "sound", g: "Media" }, { hero: "equaliser", n: "Equaliser", finds: [["Equaliser", "Ten bands, through EasyEffects"]] } ] },
   { id: "mixer", up: "sound", icon: "tune", n: "App volumes", s: "Each app on its own", body: [{ hero: "mixer" }] },
+  { id: "dictation", up: "sound", icon: "speech_to_text", n: "Dictation", s: "Talk, and it is typed for you", body: [
+    { hero: "dictation", finds: [["Dictation", "Speech to text, on this PC only"], ["Dictation shortcut", "Hold it and talk"], ["Speech model", "Download or remove it"]] }, { from: "dictation", g: "Behaviour" } ] },
   { id: "displays", cat: "connectivity", icon: "monitor", n: "Displays", s: "Layout, resolution, night light", body: [
     { hero: "displays", finds: [["Resolution", "For each screen"], ["Refresh rate", "For each screen"], ["Scale", "For each screen"], ["Rotation", "For each screen"], ["Main display", "Shows the dock and volume level"], ["Arrange screens", "Drag them to match your desk"]] },
     { from: "displays", g: "All displays" }, { from: "displays", g: "Night light" } ] },

@@ -40,7 +40,8 @@ Along {
   }
   readonly property list<QtObject> wants: [Wants { of: Locks; on: root.c.locks }, Wants { of: InUse; on: root.c.inUse }, Wants { of: Downloads; on: root.c.down }]
 
-  Latch { name: Sys.mic?.audio?.muted ? "mic_off" : "mic"; to: "inuse"; on: root.c.inUse && InUse.mic && !(root.c.mic && root.mic); color: root.plain ? root.ink : Theme.warn }
+  Latch { id: talk; name: Dictate.warned ? "speech_to_text" : Dictate.phase === "write" ? "edit_note" : "graphic_eq"; to: "talk"; on: root.c.talk && (Dictate.busy || Dictate.warned); color: root.plain ? root.ink : Dictate.warned ? Theme.bad : Theme.accent }
+  Latch { name: Sys.mic?.audio?.muted ? "mic_off" : "mic"; to: "inuse"; on: root.c.inUse && InUse.mic && !(root.c.mic && root.mic) && !(talk.on && InUse.mics.length === 1); color: root.plain ? root.ink : Theme.warn }
   Latch { name: "videocam"; to: "inuse"; on: root.c.inUse && InUse.cam; color: root.plain ? root.ink : Theme.warn }
   Latch { name: Downloads.busy ? "downloading" : "download_done"; to: "downloads"; on: root.c.down && (Downloads.busy || Downloads.done.length > 0); color: root.plain ? root.ink : Theme.accent }
   Latch { name: "keyboard_capslock"; on: root.c.locks && Locks.caps }
