@@ -77,12 +77,12 @@ Singleton {
     if (hollow(id)) fill()
     set("saved", was)
   }
-  // Looks of three parts need something in the middle. If you have nothing there, your clock moves in, or the live island comes
-  // for as long as you wear such a look.
+  // Looks of three parts need something in the middle. If you have nothing there, your clock moves in, or the live island comes.
+  // It stays when you pick another look: a clock that comes and goes is confusing.
   function hollow(id) { return ["tabs", "pills", "blades", "beads"].includes(id) && !o.bar.center.length }
   function fill() {
     for (const w of ["island", "clock"]) for (const k of ["bar.start", "bar.end"]) if (get(k).includes(w)) { set(k, get(k).filter((x) => x !== w)); set("bar.center", [w]); return }
-    set("bar.center", ["island"]); set("extra", Object.assign({}, o.extra, { "bar.center": [[], ["island"]] }))
+    set("bar.center", ["island"])
   }
   function dressUp(id) {
     const to = Object.assign({}, Schema.PRESETS[id][1])
@@ -90,7 +90,7 @@ Singleton {
     dress(to, id, ["bar.size", "bar.radius"])      // your own thickness and roundness come back with the plain bar
   }
   function furnished(id) { const to = Schema.PRESETS[id]?.[1]; return !to || furniture.every((k) => JSON.stringify(get(k)) === JSON.stringify(to[k])) }
-  function furnish(id) { const was = snap([]), extra = Object.assign({}, o.extra); delete extra["bar.center"]; set("extra", extra); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
+  function furnish(id) { const was = snap([]); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
   // One of BAR_LOOKS: a shape of the frame, or one that floats: the island, or pills. It takes off the form of a layout and what came with it.
   function plain(look) {
     for (const k in o.extra) if (JSON.stringify(get(k)) === JSON.stringify(o.extra[k][1])) set(k, o.extra[k][0])
