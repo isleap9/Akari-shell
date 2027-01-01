@@ -29,6 +29,11 @@ source "$here/arch/ui.sh"
 # Apps and games then only go on the list AKARI_LATER, and arch/apps.sh installs them after the first start.
 auto="${AKARI_AUTO:-}"
 quiet=(); if [ "$auto" ]; then quiet=(--noconfirm); fi
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+# AKARI_AUTO is only set by arch/setup.sh, which is always a fresh system.
+# People updating an existing install have settings.json, so they never see Akari Hello pop up.
+hello_once=no
+if [ ! -e "$conf/akari/settings.json" ] || [ -n "$auto" ]; then hello_once=yes; fi
 sure() {   # sure "Question" [answer when nobody is there]
   local a
   if [ "$auto" ]; then a="${2:-yes}"; echo "$1 $a"
@@ -36,7 +41,6 @@ sure() {   # sure "Question" [answer when nobody is there]
   else read -rp "$1 [y/N] " a || a=n; fi
   [[ "$a" == [yY]* ]]
 }
-conf="${XDG_CONFIG_HOME:-$HOME/.config}"
 stamp="$(date +%F-%H%M%S)"
 keep() { mv "$1" "$1.bak-$stamp"; echo "Kept $1 as $1.bak-$stamp"; }
 
@@ -247,6 +251,12 @@ if command -v sddm >/dev/null; then
   fi
 else
   echo "SDDM isn't installed, so the login screen was skipped. Install sddm and run this again."
+fi
+
+if [ "$hello_once" = yes ]; then
+  state="${XDG_STATE_HOME:-$HOME/.local/state}"
+  mkdir -p "$state/akari"
+  : > "$state/akari/hello"
 fi
 
 ui_say "Done"

@@ -1,0 +1,473 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.core
+import qs.settings.pieces
+import qs.ui
+import "../core/Schema.js" as Schema
+
+// Akari Hello: a friendly welcome window for optional packages, settings links and help.
+// Loaded only while open. Installed state is refreshed on open and after the install terminal closes.
+Scope {
+  id: root
+  property string page: "welcome"
+  property var info: ({ multilib: false, groups: [] })
+  property var chosen: ({})
+  property bool loading: false
+  property bool hasLoaded: false
+  property bool busy: false
+  property string trouble: ""
+  property bool fromMarker: false
+  readonly property var win: ld.item
+  readonly property string stateMarker: Sys.stateDir + "/hello"
+
+  readonly property var pages: [
+    { id: "welcome", name: "Welcome", icon: "waving_hand" },
+    { id: "get", name: "Get more", icon: "add_circle" },
+    { id: "yours", name: "Make it yours", icon: "palette" },
+    { id: "help", name: "Help", icon: "help" }
+  ]
+  readonly property string sub: ({
+    welcome: "Your desktop is ready. Here is where the rest lives.",
+    get: "Pick what else you want. Akari Hello installs it in a terminal.",
+    yours: "Open the settings that change how Akari looks and behaves.",
+    help: "Check your desktop, see every shortcut, or find the project online."
+  })[page] ?? ""
+
+  readonly property var groups: info && info.groups ? info.groups : []
+  readonly property var apps: groups.find((g) => g.id === "apps") ?? null
+  readonly property var appItems: apps?.items ?? []
+  readonly property var otherGroups: groups.filter((g) => g.id !== "apps")
+  readonly property var chosenIds: {
+    const out = []
+    for (const id in chosen) if (chosen[id]) out.push(id)
+    return out
+  }
+  readonly property int chosenCount: chosenIds.length
+
+  readonly property var mainActions: ["launcher", "dashboard", "controls", "terminal", "files", "browser", "settings", "overview"]
+  readonly property var mainIcons: ({
+    launcher: "grid_view", dashboard: "dashboard", controls: "tune", terminal: "terminal",
+    files: "folder", browser: "public", settings: "settings", overview: "view_carousel"
+  })
+  readonly property var welcomeKeys: {
+    const out = []
+    for (const id of mainActions) {
+      const b = Cfg.o.keys.find((k) => k.k && k.a === id)
+      if (!b) continue
+      const a = Schema.ACTIONS.find((x) => x.a === id)
+      out.push({ key: b.k, what: a?.n ?? id, icon: mainIcons[id] ?? "keyboard" })
+    }
+    return out
+  }
+  readonly property var fixedBinds: [
+    { key: "SUPER + 1 to 0", what: "Go to a workspace" },
+    { key: "SUPER + SHIFT + 1 to 0", what: "Move the window there" },
+    { key: "SUPER + drag", what: "Move a window" },
+    { key: "SUPER + right drag", what: "Resize a window" }
+  ]
+  readonly property var allBinds: Cfg.o.keys.filter((k) => k.k).map((k) => ({
+    key: k.k,
+    what: k.a === "custom" ? (k.c || "A command") : (Schema.ACTIONS.find((a) => a.a === k.a)?.n ?? k.a)
+  })).concat(fixedBinds)
+
+  function show(where) { page = where && pages.some((p) => p.id === where) ? where : "welcome"; ld.active = true }
+  function close() { ld.active = false }
+  function go(where) { root.page = where; win?.top() }
+  function toggle(id) {
+    const next = Object.assign({}, chosen)
+    if (next[id]) delete next[id]; else next[id] = true
+    chosen = next
+  }
+  function isInstalled(data, id) {
+    for (const g of data.groups ?? []) {
+      if (g.id === id) return !!g.installed
+      for (const it of g.items ?? []) if (it.id === id) return !!it.installed
+    }
+    return true
+  }
+  function prune(data) {
+    const next = {}
+    for (const id in chosen) if (chosen[id] && !isInstalled(data, id)) next[id] = true
+    chosen = next
+  }
+  function refresh() {
+    if (listProc.running) { listProc.again = true; return }
+    loading = true
+    listProc.running = true
+  }
+  function groupHint(g) {
+    if (g.installed) return "Installed"
+    let s = g.description || ""
+    if ((g.requiresMissing ?? []).length) s += "  ·  Needs " + g.requiresMissing.join(", ")
+    if ((g.missing ?? []).length) s += "  ·  " + g.missing.length + (g.missing.length === 1 ? " package missing" : " packages missing")
+    return s
+  }
+  function openSettings(id) {
+    root.close()
+    Sys.sh("qs -c akari ipc call shell page " + Sys.q(id))
+  }
+  function waitScript() { return "\"$@\" || { echo; printf \"Press Enter to close \"; read x; }" }
+  function startInstall() {
+    const ids = chosenIds.slice()
+    if (!ids.length || installProc.running) return
+    const args = [Sys.tool, "hello", "install"].concat(ids)
+    installProc.command = ["sh", "-c", Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript()) + " sh " + args.map(Sys.q).join(" ")]
+    installProc.running = true
+  }
+  function runDoctor() {
+    if (doctorProc.running) return
+    doctorProc.command = ["sh", "-c", Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript()) + " sh " + Sys.q(Sys.tool) + " doctor"]
+    doctorProc.running = true
+  }
+  function clearMarker() {
+    if (!fromMarker) return
+    fromMarker = false
+    markerRemove.running = true
+  }
+  function lookForMarker() {
+    if (markerChecked || !Cfg.ready) return
+    markerChecked = true
+    markerCheck.running = true
+  }
+  property bool markerChecked: false
+
+  Process {
+    id: listProc
+    property bool again: false
+    command: [Sys.tool, "hello", "list", "--json"]
+    stdout: StdioCollector { onStreamFinished: root.listText = text }
+    onExited: (code) => {
+      if (code === 0) {
+        try {
+          const d = JSON.parse(root.listText)
+          root.info = d
+          root.hasLoaded = true
+          root.trouble = ""
+          root.prune(d)
+        } catch (e) { root.trouble = "The package list wasn't valid JSON." }
+      } else root.trouble = "Check that the akari command is linked and try again."
+      root.loading = false
+      if (again) { again = false; root.refresh() }
+    }
+  }
+  property string listText: ""
+
+  Process {
+    id: installProc
+    onRunningChanged: { root.busy = running; if (!running) root.refresh() }
+  }
+  Process { id: doctorProc }
+
+  Process {
+    id: markerCheck
+    command: ["test", "-e", root.stateMarker]
+    onExited: (code) => { if (code === 0) { root.fromMarker = true; root.show("welcome") } }
+  }
+  Process {
+    id: markerRemove
+    command: ["rm", "-f", "--", root.stateMarker]
+  }
+  Connections { target: Cfg; function onReadyChanged() { root.lookForMarker() } }
+  Component.onCompleted: root.lookForMarker()
+
+  LazyLoader {
+    id: ld
+    FloatingWindow {
+      id: win
+      title: "Akari Hello"
+      readonly property int tall: Math.round((screen?.height ?? Quickshell.screens[0]?.height ?? 1080) * 0.72)
+      readonly property int wide: Math.round((screen?.width ?? Quickshell.screens[0]?.width ?? 1920) * 0.86)
+      implicitHeight: Math.max(500, Math.min(760, tall))
+      implicitWidth: Math.max(720, Math.min(1040, wide))
+      minimumSize: Qt.size(700, 480)
+      color: Theme.glass
+      onVisibleChanged: {
+        if (visible) {
+          root.clearMarker()
+          root.refresh()
+          face.forceActiveFocus()
+          Qt.callLater(win.top)
+        } else ld.active = false
+      }
+      Component.onCompleted: Qt.callLater(win.top)
+      function top() { flick.contentY = -flick.topMargin }
+
+      Item {
+        id: face
+        anchors.fill: parent
+        focus: true
+        Keys.onEscapePressed: root.close()
+        TapHandler { onTapped: face.forceActiveFocus() }
+
+        Rectangle {
+          id: header
+          anchors { left: parent.left; right: parent.right; top: parent.top }
+          height: Math.min(202, Math.max(166, Math.round(face.height * 0.29)))
+          color: Theme.tint(Theme.low, Math.min(0.96, Theme.opacity + 0.22))
+          bottomLeftRadius: Math.min(38, Theme.radius + 10)
+          bottomRightRadius: bottomLeftRadius
+
+          Form { x: 20; y: 20; width: 112; height: 112; kind: "sunny"; color: Theme.primaryC }
+          Lantern { x: 30; y: 28; width: 92; height: 92; mood: root.busy ? "music" : "rest" }
+          Say { x: 150; y: 32; text: "Akari Hello"; pt: 28; weight: Font.Medium }
+          Say { x: 152; y: 76; width: Math.max(120, header.width - 152 - 72); text: root.sub; pt: 11; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 2 }
+
+          Item {
+            id: shut
+            anchors { right: parent.right; rightMargin: 10 } y: 10; width: 32; height: 32
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button; Accessible.name: "Close Akari Hello"; Accessible.onPressAction: root.close()
+            Keys.onReturnPressed: root.close()
+            Keys.onSpacePressed: root.close()
+            Rectangle { anchors.fill: parent; radius: 16; color: sm.containsMouse ? Theme.tint(Theme.bad, 0.12) : "transparent" }
+            Icon { anchors.centerIn: parent; name: "close"; size: 24; color: sm.containsMouse ? Theme.bad : Theme.dim }
+            Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; visible: shut.activeFocus; border.width: 2; border.color: Theme.accent }
+            MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
+          }
+
+          Row {
+            id: tabs
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 14 }
+            spacing: 8
+            Repeater {
+              model: root.pages
+              Rectangle {
+                id: tab
+                required property var modelData
+                required property int index
+                readonly property bool here: root.page === modelData.id
+                width: (tabs.width - tabs.spacing * (root.pages.length - 1)) / root.pages.length
+                height: 42; radius: 21
+                color: here ? Theme.primaryC : Theme.tint(Theme.fg, 0.06)
+                Behavior on color { ColorAnimation { duration: Theme.ms(220) } }
+                Ripple { area: tm; ink: tab.here ? Theme.primaryInk : Theme.fg; radius: 21 }
+                Row {
+                  anchors.centerIn: parent; spacing: 8
+                  Icon { name: tab.modelData.icon; size: 20; on: tab.here; color: tab.here ? Theme.primaryInk : Theme.dim }
+                  Say { text: tab.modelData.name; pt: 12; weight: tab.here ? Font.Medium : Font.Normal; color: tab.here ? Theme.primaryInk : Theme.dim }
+                }
+                MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.go(tab.modelData.id) }
+                activeFocusOnTab: true
+                Accessible.role: Accessible.PageTab; Accessible.name: tab.modelData.name; Accessible.selected: tab.here
+                Accessible.onPressAction: root.go(tab.modelData.id)
+                Keys.onReturnPressed: root.go(tab.modelData.id)
+                Keys.onSpacePressed: root.go(tab.modelData.id)
+                SetFocus { on: tab.activeFocus }
+              }
+            }
+          }
+        }
+
+        SetFade {
+          id: flick
+          anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }
+          anchors { leftMargin: 20; rightMargin: 20; topMargin: 14; bottomMargin: root.page === "get" ? 88 : 0 }
+          topMargin: 8; bottomMargin: 22
+          contentHeight: body.implicitHeight
+
+          ColumnLayout {
+            id: body
+            width: Math.min(820, flick.width)
+            x: Math.round((flick.width - width) / 2)
+            spacing: 8
+
+            // ---- Welcome ----
+            ColumnLayout {
+              visible: root.page === "welcome"
+              Layout.fillWidth: true
+              spacing: 8
+              SetRow {
+                first: true; last: true; icon: "waving_hand"; air: 32
+                title: "Welcome to Akari"
+                hint: "Your desktop is ready. Pick extra apps and tools in Get more, or make the desktop yours with a wallpaper, colours and a bar you like."
+              }
+              SetHead { text: "Your main shortcuts" }
+              Repeater {
+                model: root.welcomeKeys
+                SetRow {
+                  required property var modelData
+                  required property int index
+                  first: index === 0
+                  last: index === root.welcomeKeys.length - 1
+                  icon: modelData.icon
+                  title: modelData.key
+                  hint: modelData.what
+                }
+              }
+              SetHead { text: "Make it yours" }
+              SetLink {
+                first: true; last: true; icon: "keyboard_command_key"
+                title: "Change shortcuts"
+                hint: "These keys come from Settings > Input > Keybinds, so changes show up here"
+                onClicked: root.openSettings("keybinds")
+              }
+            }
+
+            // ---- Get more ----
+            ColumnLayout {
+              visible: root.page === "get"
+              Layout.fillWidth: true
+              spacing: 8
+              Say { Layout.leftMargin: 8; text: "Get more"; pt: 22; weight: Font.Medium }
+              Say {
+                Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.bottomMargin: 6
+                text: "Everything here is optional. Mark what you want, then install it in a terminal so you can see what happens and type your own password."
+                pt: 11; color: Theme.dim; wrapMode: Text.Wrap
+              }
+              SetRow {
+                visible: root.loading && !root.hasLoaded
+                first: true; last: true; icon: "hourglass_top"
+                title: "Looking at what's installed"
+                hint: "This takes a moment"
+              }
+              SetRow {
+                visible: root.trouble !== ""
+                first: true; last: true; bad: true; icon: "error"
+                title: "Couldn't read the package list"
+                hint: root.trouble
+              }
+              SetHead { visible: root.appItems.length > 0; text: "Apps" }
+              Repeater {
+                model: root.appItems
+                SetFlip {
+                  required property var modelData
+                  required property int index
+                  first: index === 0
+                  last: index === root.appItems.length - 1
+                  icon: modelData.icon
+                  title: modelData.name
+                  hint: modelData.installed ? "Installed" : (modelData.description || "Not installed")
+                  on: modelData.installed || !!root.chosen[modelData.id]
+                  enabled: !modelData.installed
+                  onToggled: root.toggle(modelData.id)
+                }
+              }
+              SetHead { visible: root.otherGroups.length > 0; text: "More for your desktop" }
+              Repeater {
+                model: root.otherGroups
+                SetFlip {
+                  required property var modelData
+                  required property int index
+                  first: index === 0
+                  last: index === root.otherGroups.length - 1
+                  icon: modelData.icon
+                  title: modelData.name
+                  hint: root.groupHint(modelData)
+                  on: modelData.installed || !!root.chosen[modelData.id]
+                  enabled: !modelData.installed
+                  onToggled: root.toggle(modelData.id)
+                }
+              }
+            }
+
+            // ---- Make it yours ----
+            ColumnLayout {
+              visible: root.page === "yours"
+              Layout.fillWidth: true
+              spacing: 8
+              Say { Layout.leftMargin: 8; text: "Make it yours"; pt: 22; weight: Font.Medium }
+              Say {
+                Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.bottomMargin: 6
+                text: "These open Akari's own settings for the pieces that change the desktop most."
+                pt: 11; color: Theme.dim; wrapMode: Text.Wrap
+              }
+              SetHead { text: "The desktop" }
+              SetLink {
+                first: true; icon: "wallpaper"
+                title: "Wallpaper"
+                hint: "Pictures, videos, Wallhaven and how they change"
+                onClicked: root.openSettings("wallpapers")
+              }
+              SetLink {
+                icon: "palette"
+                title: "Theme and colours"
+                hint: "Light or dark, accent, palette style and ready-made themes"
+                onClicked: root.openSettings("colours")
+              }
+              SetLink {
+                last: true; icon: "toolbar"
+                title: "Bar"
+                hint: "Shape, edge, widgets and how panels open"
+                onClicked: root.openSettings("bar")
+              }
+              SetHead { text: "Everything else" }
+              SetLink {
+                first: true; last: true; icon: "settings"
+                title: "All settings"
+                hint: "Fonts, docking, notifications, windows, power and more"
+                onClicked: root.openSettings("style")
+              }
+            }
+
+            // ---- Help ----
+            ColumnLayout {
+              visible: root.page === "help"
+              Layout.fillWidth: true
+              spacing: 8
+              Say { Layout.leftMargin: 8; text: "Help"; pt: 22; weight: Font.Medium }
+              Say {
+                Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.bottomMargin: 6
+                text: "Something not working, or looking for a shortcut? Start here."
+                pt: 11; color: Theme.dim; wrapMode: Text.Wrap
+              }
+              SetHead { text: "Check and learn" }
+              SetLink {
+                first: true; icon: "troubleshoot"
+                title: "Run akari doctor"
+                hint: "Checks programs, Hyprland, links, settings and the shell log in a terminal"
+                onClicked: root.runDoctor()
+              }
+              SetLink {
+                last: true; icon: "open_in_new"
+                title: "Akari on GitHub"
+                hint: "https://github.com/isleap9/akari-shell"
+                onClicked: Qt.openUrlExternally("https://github.com/isleap9/akari-shell")
+              }
+              SetHead { text: "All keybinds" }
+              Repeater {
+                model: root.allBinds
+                SetRow {
+                  required property var modelData
+                  required property int index
+                  first: index === 0
+                  last: index === root.allBinds.length - 1
+                  icon: "keyboard"
+                  title: modelData.key
+                  hint: modelData.what
+                }
+              }
+            }
+          }
+        }
+
+        Rectangle {
+          id: foot
+          visible: root.page === "get"
+          anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 12 }
+          height: 66; radius: Math.min(33, Theme.radius + 4)
+          color: Theme.tint(Theme.card, 0.94)
+          RowLayout {
+            anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 10
+            spacing: 12
+            Say {
+              Layout.fillWidth: true
+              text: root.busy ? "Installing in the terminal. This list refreshes when it closes."
+                : root.chosenCount ? root.chosenCount + " chosen. The terminal stays open if something goes wrong."
+                : "Choose what you want, then install it."
+              pt: 11; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 2
+            }
+            SetTap {
+              id: installBtn
+              tone: "filled"; icon: "download"
+              text: root.busy ? "Installing…" : "Install " + root.chosenCount
+              enabled: root.chosenCount > 0 && !root.busy
+              onClicked: root.startInstall()
+            }
+          }
+        }
+      }
+    }
+  }
+}

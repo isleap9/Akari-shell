@@ -439,7 +439,7 @@ var ACTIONS = [
   { a: "record", n: "Record the screen", ipc: "record screen" }, { a: "recordArea", n: "Record an area", ipc: "record area" },
   { a: "brightUp", n: "Brightness up", ipc: "brightness 5" }, { a: "brightDown", n: "Brightness down", ipc: "brightness -5" },
   { a: "clipboard", n: "Clipboard history", ipc: "launch clipboard" }, { a: "emoji", n: "Emoji picker", ipc: "launch emoji" },
-  { a: "settings", n: "Open settings", ipc: "settings" }, { a: "wallpapers", n: "Wallpaper switcher", ipc: "panel wallpapers" }, { a: "themes", n: "Choose theme", ipc: "page appearance" },
+  { a: "settings", n: "Open settings", ipc: "settings" }, { a: "hello", n: "Open Akari Hello", ipc: "hello welcome" }, { a: "wallpapers", n: "Wallpaper switcher", ipc: "panel wallpapers" }, { a: "themes", n: "Choose theme", ipc: "page appearance" },
   { a: "session", n: "Power menu", ipc: "panel session" }, { a: "lock", n: "Lock", ipc: "lock" },
   { a: "nextWall", n: "Next wallpaper", ipc: "nextWallpaper" }, { a: "barStyle", n: "Next bar shape", ipc: "nextBarStyle" },
   { a: "reload", n: "Restart the shell", cmd: "qs -c akari kill; qs -c akari" },

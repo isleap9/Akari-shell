@@ -254,7 +254,8 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = ${S(5)}, bezier = "a
     add(`hl.layer_rule({ name = "akari", match = { namespace = "akari.*" }, no_anim = true, blur = ${o.look.blur && o.look.opacity < 100 && !g}, ignore_alpha = 0.3 })
 hl.layer_rule({ name = "bar-wave", match = { namespace = "bar-wave-akari" }, no_anim = true })
 hl.window_rule({ name = "akari-picture", match = { title = "^Choose your picture$" }, float = true, center = true, size = "900 600" })
-hl.window_rule({ name = "akari-settings", match = { class = "^org.quickshell$", title = "^Settings$" }, float = true, center = true })`)
+hl.window_rule({ name = "akari-settings", match = { class = "^org.quickshell$", title = "^Settings$" }, float = true, center = true })
+hl.window_rule({ name = "akari-hello", match = { class = "^org.quickshell$", title = "^Akari Hello$" }, float = true, center = true })`)
     // Only the spaces that have a shortcut, or their apps would open where you can't get to them.
     file("spaces")
     const used = Object.keys(Schema.SPACES).filter((n) => o.keys.some((b) => b.k && Schema.ACTIONS.find((x) => x.a === b.a)?.space === n))

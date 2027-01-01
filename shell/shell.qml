@@ -8,6 +8,7 @@ import qs.bar
 import qs.core
 import qs.desktop
 import qs.game
+import qs.hello
 import qs.lock
 import qs.notifications
 import qs.services
@@ -47,6 +48,7 @@ ShellRoot {
   Toasts { screen: root.screenFor(Cfg.o.notif.screen === "focused" ? Notifs.on : "") }
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
+  Hello { id: helloScreen }
   GameBar { id: gameBar }
   Loader { source: "lock/Lock.qml" }        // stays empty if this Quickshell can't check passwords
   Loader { source: "lock/Polkit.qml" }      // stays empty if this Quickshell has no polkit agent
@@ -70,6 +72,7 @@ ShellRoot {
     function launch(mode: string): void { root.bar()?.launch(mode) }
     function settings(): void { prefs.toggle() }
     function page(id: string): void { prefs.show(); prefs.go(id) }
+    function hello(page: string): void { helloScreen.show(page) }
     function lock(): void { Sys.lock() }
     function nextWallpaper(): void { Walls.next() }
     function nextBarStyle(): void { const s = Schema.BAR_STYLES.map((x) => x[0]); Cfg.plain(s[(s.indexOf(Cfg.o.bar.style) + 1) % s.length]) }

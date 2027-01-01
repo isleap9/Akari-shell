@@ -1403,7 +1403,7 @@ cmd_hello() {
   case $what in
     open)
       if (($#)); then usage_error "usage: akari hello"; fi
-      shell_ipc hello
+      shell_ipc hello "welcome"
       ;;
     list) cmd_hello_list "$@" ;;
     install) cmd_hello_install "$@" ;;
