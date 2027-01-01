@@ -192,7 +192,8 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/akari/ai.key` | You make this one, only if your assistant's server needs a key |
 | `~/.local/state/akari/notifications.json` | Notification history, readable only by you |
 | `~/.local/state/akari/colors.json` | The full Material palette, for your own templates and scripts |
-| `~/.local/state/akari/hello`, `hello-install` | The first-start marker for Akari Hello, and the running install's process file |
+| `~/.local/state/akari/hello` | The first-start marker for Akari Hello, removed once the window has been shown |
+| `$XDG_RUNTIME_DIR/akari-hello-install` | The running Akari Hello install's PID and token, only while an install is running |
 | `~/.local/share/easyeffects/output/akari.json` | The equaliser, once you turn it on |
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
 | `/var/lib/akari/` | Colours, wallpaper and your picture for the login screen |

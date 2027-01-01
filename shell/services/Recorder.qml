@@ -15,7 +15,7 @@ Singleton {
   function start(area, screen) {
     if (proc.running) return
     file = Cfg.path(c.dir) + "/" + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".mp4"
-    proc.command = ["sh", "-c", "command -v gpu-screen-recorder >/dev/null || { notify-send -a Recorder 'Get gpu-screen-recorder in Akari Hello to record'; exit 127; }; mkdir -p " + Sys.q(Cfg.path(c.dir)) + "; sleep 0.6; "
+    proc.command = ["sh", "-c", "command -v gpu-screen-recorder >/dev/null || { notify-send -a Recorder \"Get 'Recording and text from the screen' in Akari Hello to record\"; exit 127; }; mkdir -p " + Sys.q(Cfg.path(c.dir)) + "; sleep 0.6; "
       + (area ? "area=$(slurp -f '%wx%h+%x+%y') || exit 1; " : "") + "echo started; exec gpu-screen-recorder -w " + (area ? "region -region \"$area\"" : Sys.q(screen || "screen")) + " -f " + c.fps
       + (c.sound === "none" ? "" : " -a " + (c.sound === "both" ? "'default_output|default_input'" : "default_output")) + " -o " + Sys.q(file)]
     secs = 0; proc.running = true
