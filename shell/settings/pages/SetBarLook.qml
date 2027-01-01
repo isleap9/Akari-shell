@@ -13,7 +13,7 @@ ColumnLayout {
   GridLayout {
     Layout.fillWidth: true; Layout.bottomMargin: 10
     columns: 3; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
-    Repeater { model: Object.keys(Schema.PRESETS).map((k) => [k, Schema.PRESETS[k][0]]); SetShape {} }
+    Repeater { model: Schema.BAR_LOOKS.map((k) => [k, Schema.PRESETS[k][0]]); SetShape {} }
   }
   SetRow {
     visible: root.offers || root.past; first: true; last: true; icon: root.offers ? "widgets" : "undo"

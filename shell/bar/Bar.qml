@@ -17,8 +17,21 @@ import qs.ui
 PanelWindow {
   id: win
   readonly property var c: Cfg.o.bar
-  readonly property string style: c.style
-  readonly property string edge: c.edge
+  // What it looks like now: as set, or the look for an empty workspace (`bar.rest`). A form always stays. Windows keep the space
+  // of the bar as set, so nothing moves when the bar changes by itself.
+  readonly property string rested: calm && !worn && !form && c.rest !== "same" ? c.rest : ""
+  readonly property string style: !rested ? c.style : rested === "island" || rested === "pills" ? "island" : "frame"
+  readonly property string asked: !rested ? c.shape : rested === "pills" ? "tabs" : rested === "frame" || rested === "island" ? "full" : rested
+  readonly property bool empty: c.rest !== "same" && hyprMonitor?.activeWorkspace?.toplevels.values.length === 0
+  property bool calm: false
+  onEmptyChanged: if (empty) idle.restart(); else { idle.stop(); calm = false }
+  Timer { id: idle; interval: 400; onTriggered: win.calm = true }      // passing by an empty workspace changes nothing
+  // The edge it is on. Going to another one it sinks into the frame first and then grows out of it there.
+  property string edge: "top"
+  property bool turning: false
+  readonly property string edgeTo: c.edge
+  onEdgeToChanged: if (edge === edgeTo) { turn.stop(); turning = false } else if (backingWindowVisible) { close(); turning = true; turn.restart() } else edge = edgeTo
+  Timer { id: turn; interval: Theme.ms(400); onTriggered: { win.edge = win.edgeTo; win.turning = false } }
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property bool far: edge === "bottom" || edge === "right"
   // With the bar on the right, the side drawers and corner ones move to the left so they stay off the bar's side.
@@ -50,12 +63,12 @@ PanelWindow {
   readonly property bool leaving: formKey !== wornKey
   property string heldStyle: ""
   property string heldShape: ""
-  function hold() { if (formKey === wornKey) { heldStyle = c.style; heldShape = c.shape } }
+  function hold() { if (formKey === wornKey) { heldStyle = style; heldShape = asked } }
   onStyleChanged: hold()
-  Connections { target: Cfg; function onChanged(k) { if (k === "bar.shape") win.hold() } }
+  onAskedChanged: hold()
   // Coming from a bar without one, the bulges find their place first.
   function reform() { if (formKey === wornKey) ready.stop(); else if (!form) ready.restart(); else if (joined === 1) take() }
-  function take() { heldStyle = c.style; heldShape = c.shape; form = worn; formKey = wornKey }
+  function take() { heldStyle = style; heldShape = asked; form = worn; formKey = wornKey }
   Timer { id: ready; interval: Theme.ms(560); onTriggered: if (!win.form) win.take() }
   onWornKeyChanged: reform()
   Component.onCompleted: take()
@@ -69,7 +82,7 @@ PanelWindow {
   // The frame's shape on the bar's edge. Unless the bar takes the whole of it, the frame stays thin there and bulges around the
   // widgets: three bulges, which lie on top of each other where a shape has fewer. Going to the full shape they spread over the
   // whole edge first (`whole` to 1), and then the frame itself is as thick as the bar.
-  readonly property string shape: { const s = form ? heldShape : c.shape; return afloat && s === "full" ? "notch" : s }
+  readonly property string shape: { const s = form ? heldShape : asked; return afloat && s === "full" ? "notch" : s }
   readonly property bool cut: shape !== "full"
   property real whole: cut ? 0 : 1
   Behavior on whole { Move { base: 480 } }
@@ -122,7 +135,7 @@ PanelWindow {
   readonly property var homes: ({})     // which widget owns which panel, for shortcuts
   onPanelChanged: Notifs.listed = panel === "controls"
   readonly property bool shrunk: afloat && !form && c.compact && !nearBar && !panel
-  readonly property bool away: c.hide && !pinned && !lured && !loose
+  readonly property bool away: turning || c.hide && !pinned && !lured && !loose
   signal settings()
 
   function dispatch(lua, plain) { Hyprland.dispatch(Hyprland.usingLua ? lua : plain) }
@@ -395,7 +408,9 @@ PanelWindow {
     WlrLayershell.namespace: "akari-reserve"
     anchors { top: win.edge !== "bottom"; bottom: win.edge !== "top"; left: win.edge !== "right"; right: win.edge !== "left" }
     implicitWidth: 1; implicitHeight: 1
-    exclusiveZone: win.c.hide && !win.pinned || win.cut && !win.c.clear ? win.rimAt(win.edge) : win.base + win.t
+    readonly property bool loose: win.rested ? win.c.style === "island" : win.afloat
+    readonly property bool cut: win.rested ? loose || win.c.shape !== "full" : win.cut
+    exclusiveZone: win.c.hide && !win.pinned || cut && !win.c.clear ? win.rimAt(win.edge) : (loose ? win.rimAt(win.edge) + win.c.gap : 0) + win.t
     color: "transparent"
     mask: Region {}
   }

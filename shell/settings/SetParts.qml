@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import qs.core
 import qs.settings.pages
 import qs.settings.pieces
@@ -10,7 +11,7 @@ Item {
   property bool glued: false           // a group continues right under the block
   signal go(string id)
   readonly property var of: ({ preview: preview, wallpaper: wallpaper, themes: themes, fonts: fonts, looks: looks, desktop: desktop, power: power, login: login,
-    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, barLook: barLook, barEdge: barEdge, barWidgets: barWidgets, bars: bars, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
+    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, barLook: barLook, barEdge: barEdge, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
   readonly property var status: ({
     fonts: Cfg.o.fonts.ui + ", " + Cfg.o.fonts.size + " px",
     looks: Presets.names.length ? Presets.names.length + " saved" : undefined,
@@ -21,7 +22,7 @@ Item {
     barShape: Cfg.o.bar.size + " px thick, " + Cfg.o.bar.radius + " px round",
     barOpening: (Cfg.o.bar.style === "island" ? Cfg.o.bar.islandHover : Cfg.o.bar.hover) ? "By pointing or clicking" : "By clicking",
     barWave: Cfg.o.bar.wave ? "On" : "Off",
-    barMade: Bars.worn ? "Wearing " + (Bars.all[Bars.worn]?.name ?? Bars.worn) : undefined,
+    barMade: Bars.worn ? "Wearing " + (Bars.all[Bars.worn]?.name ?? Bars.worn) : !Schema.BAR_LOOKS.includes(Cfg.barLook) && Schema.PRESETS[Cfg.barLook] ? "Wearing " + Schema.PRESETS[Cfg.barLook][0] : undefined,
     dashboard: Cfg.o.dashboard.enabled ? "Enabled" : "Disabled",
     dock: Cfg.o.dock.on ? Cfg.o.dock.pinned.length + " pinned" + (Cfg.o.dock.hide ? ", hides itself" : "") : "Off",
     launcher: (Cfg.o.launcher.style === "list" ? "List" : Cfg.o.launcher.columns + " by " + Cfg.o.launcher.rows) + (Cfg.o.launcher.hidden.length ? ", " + Cfg.o.launcher.hidden.length + " hidden" : ""),
@@ -54,6 +55,13 @@ Item {
   }
   Component { id: barWidgets; SetBar { onGo: (id) => root.go(id) } }
   Component { id: bars; SetBars {} }
+  Component {
+    id: barDrawn
+    GridLayout {
+      columns: 2; columnSpacing: 8; rowSpacing: 8; uniformCellWidths: true
+      Repeater { model: Object.keys(Schema.PRESETS).filter((k) => !Schema.BAR_LOOKS.includes(k)).map((k) => [k, Schema.PRESETS[k][0]]); SetShape {} }
+    }
+  }
   Component { id: dock; SetDock {} }
   Component { id: launcherHero; SetHero {} }
   Component { id: launcher; SetLauncher {} }

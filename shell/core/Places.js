@@ -53,7 +53,7 @@ var PAGES = [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Look, edge, widgets", body: [
-    { hero: "barLook", finds: [["Bar look", "Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket or Cockpit"]] },
+    { hero: "barLook", finds: [["Bar look", "Frame, Tabs, Ends, Notch, Island or Pills"]] },
     { n: "Widget settings", links: ["barTray", "barStatus", "barClock", "barSpaces", "barLauncher", "barTitle", "barIsland", "barCommand"] },
     { n: "The bar itself", links: ["barShape", "barOpening", "barWave", "barMade"] },
     { hero: "barEdge", n: "Place", finds: [["Edge", "Which side of the screen the bar is on"]] }, { from: "bar", g: "Bar", n: "", join: true },
@@ -63,7 +63,8 @@ var PAGES = [
     { from: "bar", g: "Pointing", n: "" }, { from: "bar", g: "Opens when you point at" }, { from: "bar", g: "What the bar shows" }, { from: "bar", g: "Advanced" } ] },
   { id: "barWave", up: "bar", icon: "graphic_eq", n: "Music visualiser", s: "Style, place, colour", body: [{ from: "bar", g: "Music visualiser", n: "" }] },
   { id: "barMade", up: "bar", icon: "auto_awesome", n: "Generated bars", s: "Describe a bar and AI draws it", body: [
-    { hero: "bars", finds: [["Generated bar", "Made with Claude Code or OpenCode"]] } ] },
+    { hero: "bars", finds: [["Generated bar", "Made with Claude Code or OpenCode"]] },
+    { hero: "barDrawn", n: "Ready-made", finds: [["Ready-made bar", "Neon Blades, Beads, Ticket or Cockpit"]] } ] },
   // Settings of one widget: listed on the Bar page, and a click on it in the widget board opens them too (WIDGETS).
   { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Icon, background, colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
   { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces", s: "How they look, how many", body: [{ from: "bar", g: "Workspaces", n: "" }] },

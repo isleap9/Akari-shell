@@ -8,9 +8,9 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 |---|---|
 | ![Launcher](screenshots/launcher.png) | ![Search results](screenshots/search.png) |
 
-| A notification in the island | Sidebar |
+| A notification out of the bar | Sidebar |
 |---|---|
-| ![Live island](screenshots/live-island.png) | ![Quick settings sidebar](screenshots/sidebar.png) |
+| ![A notification growing out of the bar](screenshots/live-island.png) | ![Quick settings sidebar](screenshots/sidebar.png) |
 
 | Frame shape with desktop widgets | Lock screen |
 |---|---|
@@ -44,7 +44,7 @@ A desktop shell for Arch Linux and Hyprland, written from scratch in QML for [Qu
 |---|---|
 | ![Bar settings](screenshots/settings-bar.png) | ![Power menu](screenshots/power-menu.png) |
 
-Seven of the ready-made bar layouts, before they all became part of one frame. From the top: Pills, Notch, Neon Blades, Beads, Ticket, Tabs and Cockpit.
+One frame, and the bars it turns into. From the top: Frame, Tabs, Ends, Notch, Island and Pills, then three of the drawn ones: Neon Blades, Beads and Ticket.
 
 ![Bar layouts](screenshots/bar-layouts.png)
 
@@ -91,7 +91,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
 - **Capture:** screenshots, screen recording, text and QR codes from anywhere on the screen
 - **Live island:** a bar widget with the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.
-- **Bar:** one frame around the screen that morphs into every bar: the whole edge, tabs, two ends, a notch, or an island and pills that let go of it like a drop. On any edge, with the frame as thick or thin as you like, each side by itself. Panels and the dock grow out of it as one shape. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket, Cockpit) or drag widgets around in Settings > Panels > Bar.
+- **Bar:** one frame around the screen that morphs into every bar: the whole edge, tabs, two ends, a notch, or an island and pills that let go of it like a drop. On any edge, with the frame as thick or thin as you like, each side by itself. On an empty workspace it can take another look by itself. Panels and the dock grow out of it as one shape. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket, Cockpit) or drag widgets around in Settings > Panels > Bar.
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.
 - **Lock screen:** its own, with your picture, music and one shape for each letter you type. Lock with Super + Shift + L, the power menu, or by being away. Hyprlock is the fallback, and can be chosen instead.
 - **Authentication prompts:** polkit requests are drawn by the shell, with the same shapes, colours and blurred backdrop as the lock screen.
