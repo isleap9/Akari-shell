@@ -19,7 +19,7 @@ ColumnLayout {
   SetStage {
     big: true; look: root.now
     readonly property real ratio: Screen.height ? Screen.width / Screen.height : 16 / 9
-    Layout.alignment: Qt.AlignHCenter; implicitWidth: Math.min(root.width, 230 * ratio); implicitHeight: Math.round(implicitWidth / ratio)
+    Layout.alignment: Qt.AlignHCenter; implicitWidth: Math.min(root.width, 200 * ratio); implicitHeight: Math.round(implicitWidth / ratio)
     radius: Math.min(16, Theme.radius); border.width: 1; border.color: Theme.line
   }
   Say {

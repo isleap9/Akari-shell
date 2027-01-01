@@ -21,8 +21,9 @@ Scope {
     FloatingWindow {
       id: win
       title: "Settings"
-      readonly property int tall: Math.round((screen?.height ?? Quickshell.screens[0]?.height ?? 1080) * 0.7)
-      implicitHeight: Math.max(500, tall); implicitWidth: Math.max(800, Math.round(implicitHeight * 16 / 9))
+      // Tall enough for the top of the Bar page, its picture, looks and their options, if the screen is.
+      function tall() { const h = screen?.height ?? Quickshell.screens[0]?.height ?? 1080; return Math.max(500, Math.round(Math.min(h * 0.86, Math.max(h * 0.7, 930)))) }
+      implicitHeight: tall(); implicitWidth: Math.max(800, Math.round(tall() * 1.6))
       minimumSize: Qt.size(800, 500)
       color: Theme.glass
       onVisibleChanged: if (!visible) ld.active = false
