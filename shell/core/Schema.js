@@ -328,6 +328,7 @@ var PAGES = [
       sw("launcher.tap", "Open with the Super key", true, "Tap Super by itself. Shortcuts that use it still work"),
       pk("launcher.style", "Style", "grid", [["grid", "Grid"], ["list", "List"]], "A grid of icons, or a list with names and descriptions"),
       rg("launcher.columns", "Columns", 6, 4, 9, "", "", { when: "launcher.style=grid" }),
+      rg("launcher.width", "Width", 760, 520, 1200, " px", "", { step: 20, when: "launcher.style=list" }),
       rg("launcher.rows", "Rows", 4, 2, 7),
       rg("launcher.size", "Icon size", 48, 32, 80, " px", "", { step: 4 }),
       sw("launcher.names", "Show app names", true, "Off keeps only the icons", { when: "launcher.style=grid" }),

@@ -22,7 +22,7 @@ Item {
   readonly property int listRow: Math.max(52, c.size + 16)
   readonly property int listGap: 4
   readonly property int listShown: Math.max(1, Math.min(c.rows, shownApps.length))
-  readonly property int inner: listStyle ? 520 : Math.max(560, c.columns * (c.size + 60))
+  readonly property int inner: listStyle ? c.width : Math.max(560, c.columns * (c.size + 60))
   readonly property int stripH: !q && !c.groups ? 0 : 40
   readonly property bool hasHero: !!c.hero && (c.hero !== "custom" || ((c.heroImage ?? "").trim() !== ""))
   readonly property string heroSource: {
@@ -440,7 +440,7 @@ Item {
     visible: root.listing
     anchors.fill: grid
     readonly property var r: root.results[list.currentIndex] ?? null
-    readonly property int side: root.c.preview ? 236 : 0
+    readonly property int side: !root.c.preview ? 0 : root.listStyle ? Math.max(236, Math.round(root.inner * 0.36)) : 236
     ListView {
       id: list
       anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: parent.right; rightMargin: found.side ? found.side + 12 : 0 }
