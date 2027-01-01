@@ -84,6 +84,16 @@ Rectangle {
         }
       }
     }
+    Item {
+      readonly property string code: Notifs.code(root.n)
+      visible: !!code; width: parent.width; height: cc.height + 6
+      Pad {
+        id: cc
+        y: 6; tone: "tonal"; size: 18; pad: 4; pt: 11; icon: done.running ? "check" : "content_copy"; text: done.running ? "Copied" : "Copy " + parent.code
+        onClicked: { Notifs.copyCode(parent.code); done.restart() }
+        Timer { id: done; interval: 2000 }
+      }
+    }
     // Only when it is unfolded, so it can't be hit by accident.
     Pad {
       readonly property string app: Notifs.named(root.n)

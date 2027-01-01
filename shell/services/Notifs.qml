@@ -49,6 +49,25 @@ Singleton {
   // Every app there is something to choose for: the ones that sent something, as far as it is remembered.
   property var met: []             // since the shell started, also without a history
   readonly property var apps: all.map(named).concat(past.map((d) => d.app || "Other"), met, Object.keys(Cfg.o.notif.apps)).filter((a, i, l) => l.indexOf(a) === i).sort((a, b) => a.localeCompare(b))
+  // The verification code in a notification, or "". It has to look like one and stand close to a word that says so.
+  function code(n) {
+    const words = plain((n?.summary ?? "") + " \n " + (n?.body ?? "")).split(/\s+/).map((w) => w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ""))
+    const says = (w) => /^(code|codes|otp|passcode|pin|2fa|verification|codice|verifica|código|codigo|kod|bestätigungscode|sicherheitscode)$/i.test(w)
+    const not = (w) => /^(error|exit|status|zip|postal|area|source|promo|discount|order|errore|sconto|ordine)$/i.test(w)
+    let best = "", far = 9
+    words.forEach((w, i) => {
+      if (!says(w) || not(words[i - 1] ?? "")) return
+      words.forEach((v, j) => {
+        const two = /^\d{3}$/.test(v) && /^\d{3}$/.test(words[j + 1] ?? "") ? v + words[j + 1] : ""
+        const c = two || (/^(?:[A-Z]-)?\d{4,8}$|^\d{3}-\d{3}$/.test(v) ? v.replace(/^[A-Z]-|-/g, "") : /^[A-Z0-9]{6,8}$/.test(v) && /\d/.test(v) && /[A-Z]/.test(v) ? v : "")
+        if (!c || /^(19|20)\d\d$/.test(c) || not(words[j - 1] ?? "")) return
+        if (Math.abs(i - j) < far) { far = Math.abs(i - j); best = c }
+      })
+    })
+    return best
+  }
+  // Codes stay out of the clipboard history.
+  function copyCode(c) { Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" | wl-copy --sensitive 2>/dev/null || printf %s \"$1\" | wl-copy", "sh", c]) }
   property bool listed: false      // quick settings is open and already shows them
   property string on: ""        // the screen in use when the first popup came; the rest join it there
   function hide(n) { popups = popups.filter((x) => x !== n) }

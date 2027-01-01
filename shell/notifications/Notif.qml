@@ -36,7 +36,9 @@ Rectangle {
       Txt { Layout.fillWidth: true; visible: text; text: Notifs.plain(root.n?.body); step: -1; color: root.critical ? root.ink : Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4 }
       Flow {
         Layout.fillWidth: true; Layout.topMargin: 6; spacing: 6
-        visible: (root.n?.actions.length ?? 0) > 0
+        readonly property string code: Notifs.code(root.n)
+        visible: (root.n?.actions.length ?? 0) > 0 || !!code
+        Btn { visible: !!parent.code; h: 34; icon: done.running ? "check" : "content_copy"; text: done.running ? "Copied" : "Copy " + parent.code; onClicked: { Notifs.copyCode(parent.code); done.restart() } Timer { id: done; interval: 2000 } }
         Repeater { model: root.n?.actions ?? []; Btn { required property var modelData; h: 34; text: modelData.text; onClicked: modelData.invoke() } }
       }
     }
