@@ -527,9 +527,10 @@ PanelWindow {
     // The last screenshot. A panel in its place comes first, and it is back after that.
     Spill {
       id: shot
-      readonly property string at_: Cfg.o.shot.pos
-      readonly property bool blocked: !Shots.lifting && [popout, dashboard, finder, power, sidebar, tools].some((s) => (s.open || s.grow > 0.3) && s.target.x < target.x + target.width && s.target.x + s.target.width > target.x && s.target.y < target.y + target.height && s.target.y + s.target.height > target.y)
-      bar: win; part: "shot"; edge: at_.startsWith("top") ? "top" : "bottom"; align: at_.endsWith("left") ? "start" : "end"; push: notices.edge === edge && notices.align === align ? notices.depth : 0
+      // Where it goes, at its largest. Its real size is gone while it is away, so that can't tell when there is room again.
+      readonly property rect room: Qt.rect(align === "start" ? side("left") : win.width - side("right") - 302, edge === "top" ? inn + push : win.height - inn - push - snug, 302, snug)
+      readonly property bool blocked: !Shots.lifting && [popout, dashboard, finder, power, sidebar, tools].some((s) => (s.open || s.grow > 0.3) && s.target.x < room.x + room.width && s.target.x + s.target.width > room.x && s.target.y < room.y + room.height && s.target.y + s.target.height > room.y)
+      snug: 260; bar: win; part: "shot"; edge: Cfg.o.shot.pos.startsWith("top") ? "top" : "bottom"; align: Cfg.o.shot.pos.endsWith("left") ? "start" : "end"; push: notices.edge === edge && notices.align === align ? notices.depth : 0
       open: Shots.file !== "" && Shots.inBar && Shots.screen === win.screen && !blocked
     }
 

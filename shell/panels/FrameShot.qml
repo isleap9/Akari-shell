@@ -30,6 +30,7 @@ Item {
     width: Math.max(200, Math.round(root.full.width * root.fit)); height: Math.max(64, Math.round(root.full.height * root.fit))
     radius: 18; color: Theme.card
     Image { anchors.centerIn: parent; width: Math.round(root.full.width * root.fit); height: Math.round(root.full.height * root.fit); source: root.pic; sourceSize: Shots.small; asynchronous: true; mipmap: true }
+    Rectangle { anchors.fill: parent; radius: box.radius; color: "transparent"; border.width: 1; border.color: Theme.tint(Theme.fg, 0.16) }      // or a dark picture can't be told from the drawer
     Item {
       id: grip
       anchors.fill: parent

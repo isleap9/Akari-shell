@@ -27,6 +27,9 @@ Item {
   readonly property real inn: edge === bar.edge && !hung ? bar.rimAt(edge) : bar.inset(edge)      // how deep it begins
   // The bulge of the frame it comes out of, if there is one over it. It opens up from there, as on the island.
   readonly property var bulge: hung && grow > 0 ? bar.bulgeFor(along2, along2 + (sideways ? h : w)) : null
+  // A drawer in a corner that is at most this deep goes up to the thin frame when the bar beside it isn't over that corner.
+  property real snug: 0
+  function side(e) { return !snug ? bar.inset(e) : edge === "top" ? bar.insetOver(e, 0, bar.inset(edge) + push + snug) : bar.insetOver(e, bar.height - bar.inset(edge) - push - snug, bar.height) }
   readonly property real roomW: bar.width - bar.inset("left") - bar.inset("right")
   readonly property real roomH: bar.height - bar.inset("top") - bar.inset("bottom")
   // One that fills a side goes up to the thin frame where no bar is in its way.
@@ -47,7 +50,7 @@ Item {
   Behavior on pos { enabled: root.grow > 0 && root.align === "at"; Move { base: 440 } }
   function along(size, off) {
     if (align === "fill") return fillTop
-    const a = bar.inset(sideways ? "top" : "left") + off, room = (sideways ? roomH : roomW) - off * 2, last = a + room - size
+    const a = (sideways ? bar.inset("top") : side("left")) + off, room = (sideways ? roomH : bar.width - side("left") - side("right")) - off * 2, last = a + room - size
     if (align === "end") return last
     if (align === "mid") return a + (room - size) / 2
     if (align !== "at") return a
@@ -106,7 +109,7 @@ Item {
     if (front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
     const back = hidden + 24, f = front + lead, thin = align === "fill" ? 0 : Math.max(-6, Math.min(10, lead * 0.3))
     if (adrift) return bar.slice(a0 + Math.max(-6, Math.min(10, lead * 0.3)) + Math.min(0, sway), a1 - Math.max(-6, Math.min(10, lead * 0.3)) + Math.max(0, sway), bar.thick - bar.t, inn + push + front + lead)
-    const a = bar.inset(sideways ? "top" : "left"), z = a + (sideways ? roomH : roomW), len = sideways ? h : w
+    const a = sideways ? bar.inset("top") : side("left"), z = sideways ? a + roomH : bar.width - side("right"), len = sideways ? h : w
     const from = along2 - a < 0.5 || align === "start" ? a - back : a0 + thin + Math.min(0, sway), p2 = along2 + len
     const to = z - p2 < 0.5 || align === "end" || align === "fill" ? z + back : a1 - thin + Math.max(0, sway)
     const low = bulge ? inn : bar.drawn(edge), base = low + (inn - low) * Math.max(0, Math.min(1, grow)) + push
