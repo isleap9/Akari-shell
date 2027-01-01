@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import qs.core
@@ -32,7 +33,8 @@ Item {
   readonly property real cardH: cardW * 9 / 16
   readonly property real step: cardW * 0.92
 
-  property string origin: ""
+  property var origin: null          // what was on before, for Esc
+  property string target: ""         // the screen it is for, or all of them
   property string wantPath: ""       // a Wallhaven download to show once the folder scan finds it
   property string mode: "local"      // local carousel or Wallhaven search
   property string havenFail: ""
@@ -56,7 +58,8 @@ Item {
 
   focus: true
   Component.onCompleted: {
-    origin = Cfg.o.wall.path
+    origin = Walls.worn()
+    if (Walls.split) target = bar.screen?.name ?? ""
     locate()
     Walls.scan()
     forceActiveFocus()
@@ -64,7 +67,7 @@ Item {
   }
   onFilesChanged: if (wantPath || (!moved && !settled)) locate()
   function locate() {
-    const at = files.indexOf(wantPath || origin)
+    const at = files.indexOf(wantPath || Walls.of(target || Sys.mainScreen))
     if (at >= 0) {
       index = at
       pos = at
@@ -78,8 +81,17 @@ Item {
   function previewAt(i) {
     if (settled || !files.length) return
     const p = files[Math.max(0, Math.min(files.length - 1, i))]
-    if (p && p !== Cfg.o.wall.path) Cfg.set("wall.path", p)
+    Walls.put(p, target)
   }
+  // What the screen before got stays, so one visit can set them all. Esc puts everything back.
+  function aim(name) {
+    if (name === target || pressed) return
+    if (rest.running) { rest.stop(); previewAt(index) }
+    snap.stop()
+    target = name
+    locate()
+  }
+  Connections { target: Quickshell; function onScreensChanged() { if (!Quickshell.screens.some((s) => s.name === root.target)) root.target = "" } }
   // Only once it rests: each preview reads a whole picture and recolours the shell.
   function preview() { rest.restart() }
   Timer { id: rest; interval: 400; onTriggered: root.previewAt(root.index) }
@@ -127,7 +139,8 @@ Item {
     if (!files.length) return
     const p = files[i]
     settled = true
-    if (p && p !== Cfg.o.wall.path) Cfg.set("wall.path", p)
+    rest.stop()
+    Walls.put(p, target)
     bar.close()
   }
   function commit() {
@@ -137,7 +150,7 @@ Item {
   function revert() {
     if (settled) return
     settled = true
-    if (origin && Cfg.o.wall.path !== origin) Cfg.set("wall.path", origin)
+    if (origin?.path) Walls.wear(origin)
   }
   function cancel() {
     snap.stop()
@@ -187,7 +200,7 @@ Item {
       moved = true
       havenFilters = false
       mode = "local"
-      Cfg.set("wall.path", path)
+      Walls.put(path, target)
       Walls.scan()
       Qt.callLater(() => root.forceActiveFocus())
     }, (msg) => { havenFail = msg })
@@ -287,6 +300,7 @@ Item {
     switch (e.key) {
       case Qt.Key_Left: case Qt.Key_Up: root.stepBy(-1); e.accepted = true; break
       case Qt.Key_Right: case Qt.Key_Down: root.stepBy(1); e.accepted = true; break
+      case Qt.Key_Tab: if (Walls.many) { const all = [""].concat(Quickshell.screens.map((s) => s.name)); root.aim(all[(all.indexOf(root.target) + 1) % all.length]); e.accepted = true } break
       case Qt.Key_Home: root.jump(0); e.accepted = true; break
       case Qt.Key_End: root.jump(root.files.length - 1); e.accepted = true; break
       case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space: root.commit(); e.accepted = true; break
@@ -315,7 +329,23 @@ Item {
         pt: 11; color: Theme.dim
       }
     }
+    Row {
+      visible: Walls.many
+      anchors { right: countBox.visible ? countBox.left : parent.right; rightMargin: countBox.visible ? 12 : 0; verticalCenter: parent.verticalCenter }
+      spacing: 6
+      Repeater {
+        model: Walls.many ? [""].concat(Quickshell.screens.map((s) => s.name)) : []
+        Btn {
+          required property string modelData
+          h: 34; on: root.target === modelData
+          icon: modelData ? "desktop_windows" : "select_all"; text: modelData || "All screens"
+          Accessible.name: modelData ? "Wallpaper of " + modelData : "Wallpaper of all screens"
+          onClicked: { root.aim(modelData); if (!root.haven) root.forceActiveFocus() }
+        }
+      }
+    }
     Rectangle {
+      id: countBox
       visible: root.haven ? Wallhaven.count > 0 : root.files.length > 0
       anchors { right: parent.right; verticalCenter: parent.verticalCenter }
       width: countText.implicitWidth + 24; height: 34; radius: 17; color: Theme.card
@@ -640,7 +670,7 @@ Item {
             : Wallhaven.count ? (Wallhaven.page < Wallhaven.lastPage ? "Scroll for more · click a picture to use it" : "Click a picture to use it")
             : Wallhaven.query ? "No wallpapers for " + Wallhaven.query
             : "Wallpapers from wallhaven.cc")
-          : (root.files.length ? "← →, scroll or drag to browse · Enter to use · Esc to cancel" : Cfg.o.wall.dir)
+          : (root.files.length ? "← →, scroll or drag to browse · " + (Walls.many ? "Tab for the next screen · " : "") + "Enter to use · Esc to cancel" : Cfg.o.wall.dir)
         pt: 11
         color: root.haven && (root.havenFail || Wallhaven.error) ? Theme.bad : Theme.dim
       }

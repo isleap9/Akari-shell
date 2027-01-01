@@ -12,6 +12,7 @@ ColumnLayout {
   signal picked(string path)
   property bool showFilters: false
   property string fail: ""
+  property string target: ""         // the screen to put it on, or all of them
   property string waiting: ""
   property string savedId: ""
   property string savedPath: ""
@@ -26,7 +27,7 @@ ColumnLayout {
       const many = Wallhaven.total ? Wallhaven.total + (Wallhaven.total === 1 ? " result" : " results")
         : Wallhaven.count + (Wallhaven.count === 1 ? " result" : " results")
       const more = Wallhaven.page < Wallhaven.lastPage ? ", scroll for more" : ""
-      const used = savedPath && Cfg.o.wall.path === savedPath ? " · Using this wallpaper" : ""
+      const used = savedPath && Walls.of(target || Sys.mainScreen) === savedPath ? " · Using this wallpaper" : ""
       return many + more + used
     }
     return ""
@@ -62,7 +63,7 @@ ColumnLayout {
       root.waiting = ""
       root.savedId = id
       root.savedPath = path
-      Cfg.set("wall.path", path)
+      Walls.put(path, root.target)
       Walls.scan()
       root.picked(path)
     }, (msg) => {
@@ -151,7 +152,7 @@ ColumnLayout {
       readonly property bool busy: Wallhaven.savingId === wid
       readonly property bool here: hv.activeFocus && hv.currentIndex === index
       readonly property bool hovered: ma.containsMouse
-      readonly property bool used: root.savedId === wid && root.savedPath !== "" && Cfg.o.wall.path === root.savedPath
+      readonly property bool used: root.savedId === wid && root.savedPath !== "" && Walls.of(root.target || Sys.mainScreen) === root.savedPath
       width: hv.cellWidth; height: hv.cellHeight
       Accessible.role: Accessible.ListItem; Accessible.name: "Wallhaven picture " + resolution; Accessible.selected: used
 

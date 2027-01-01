@@ -41,7 +41,7 @@ You make one by changing settings on the running shell and then saving the resul
 
 - Don't change shortcuts (`keys`), screens, input, power or lock settings for a look.
 - Don't install fonts, icons or packages yourself. Say what is missing and give the command.
-- Change the wallpaper (`akari set wall.path /full/path.jpg`) only when asked, and with a picture the user has.
+- Change the wallpaper (`akari set wall.path /full/path.jpg`) only when asked, and with a picture the user has. Screens with a picture of their own (`wall.each`) keep it.
 - `bar.start`, `bar.center` and `bar.end` are JSON lists of widget names, so read them with `akari get --json bar.end` first and keep the widgets the user has unless the idea needs otherwise.
 
 ## Sharing

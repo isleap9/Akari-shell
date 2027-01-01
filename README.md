@@ -98,6 +98,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **In use:** the bar shows when an app uses your microphone or camera, and when your browser downloads something. Point at the icon for which app, or how much and how fast.
 - **File shelf:** drag files onto the bar and drag them out later.
 - **Notifications:** grouped by app, with a history.
+- **A wallpaper for each screen:** choose all screens or one at the top of the wallpaper switcher. Colours, lock and login screen follow the main screen.
 - **Video wallpapers:** they pause in fullscreen and game mode. Colours come from one frame.
 - **Saved looks:** save a look, share the file, load someone else's. Personal things stay out of it.
 - **Also new:** an equaliser (EasyEffects), notes on calendar days, translating from the search (`@it good morning`), finding out what song is playing, and a webcam mirror.

@@ -15,11 +15,13 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   anchors { top: true; bottom: true; left: true; right: true }
   color: Theme.bg
-  readonly property string path: Cfg.o.wall.path
-  readonly property string shown: Walls.still       // the picture, or a frame of the video
+  readonly property string path: Walls.of(screen?.name ?? "")
+  readonly property string ahead: Cfg.ready ? Walls.stillOf(path) : ""
+  property string shown       // the picture, or a frame of the video. The old one stays until a new video has its frame
+  onAheadChanged: if (ahead) shown = ahead
   property Item front: a
   onShownChanged: swap()
-  Component.onCompleted: { swap(); Qt.callLater(tidyDesk) }
+  Component.onCompleted: { if (ahead) shown = ahead; swap(); Qt.callLater(tidyDesk) }
   // A picture still fading in shows the old one underneath, so the next has to wait for it. Otherwise the background flashes through.
   property bool late: false
   function swap() {

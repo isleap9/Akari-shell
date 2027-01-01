@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Widgets
 import qs.core
 import qs.services
@@ -32,14 +33,33 @@ ColumnLayout {
       onClicked: root.openHaven()
     }
   }
+  // Which screen the next picture is for.
+  property string target: Walls.split ? Sys.mainScreen : ""
+  readonly property string now: Walls.of(target || Sys.mainScreen)
+  readonly property bool even: !target && Walls.split       // all screens, and they don't show the same now
+  Connections { target: Quickshell; function onScreensChanged() { if (!Quickshell.screens.some((s) => s.name === root.target)) root.target = "" } }
+  RowLayout {
+    visible: Walls.many
+    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 4; spacing: 8
+    Repeater {
+      model: Walls.many ? [""].concat(Quickshell.screens.map((s) => s.name)) : []
+      SetTap {
+        required property string modelData
+        tone: "tonal"; toggle: true; on: root.target === modelData
+        icon: modelData ? "desktop_windows" : "select_all"; text: modelData || "All screens"
+        label: modelData ? "Wallpaper of " + modelData : "Wallpaper of all screens"
+        onClicked: root.target = modelData
+      }
+    }
+  }
   RowLayout {
     visible: !root.haven
     Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 8; spacing: 8
     SetWide { icon: "photo_library"; text: "Open folder"; onClicked: Sys.sh("xdg-open " + Sys.q(Walls.dir)) }
-    SetWide { icon: "shuffle"; text: "Random"; enabled: Walls.files.length > 1; onClicked: { const o = Walls.files.filter((f) => f !== Cfg.o.wall.path); Cfg.set("wall.path", o[Math.floor(Math.random() * o.length)]) } }
+    SetWide { icon: "shuffle"; text: "Random"; enabled: Walls.files.length > 1; onClicked: { const o = Walls.files.filter((f) => f !== root.now); Walls.put(o[Math.floor(Math.random() * o.length)], root.target) } }
   }
   SetEmpty { visible: !root.haven && !Walls.files.length; first: true; last: true; icon: "hide_image"; text: "No pictures in " + Cfg.o.wall.dir + " yet" }
-  SetWallhaven { id: havenView; visible: root.haven; Layout.fillWidth: true }
+  SetWallhaven { id: havenView; target: root.target; visible: root.haven; Layout.fillWidth: true }
   GridView {
     id: gv
     readonly property int across: width > 560 ? 4 : 3
@@ -48,15 +68,15 @@ ColumnLayout {
     cellWidth: Math.floor(width / across); cellHeight: cellWidth + 20
     activeFocusOnTab: true
     Accessible.role: Accessible.List; Accessible.name: "Wallpapers"
-    onActiveFocusChanged: if (activeFocus && currentIndex < 0) currentIndex = Math.max(0, model.indexOf(Cfg.o.wall.path))
-    Keys.onReturnPressed: Cfg.set("wall.path", model[currentIndex])
-    Keys.onSpacePressed: Cfg.set("wall.path", model[currentIndex])
+    onActiveFocusChanged: if (activeFocus && currentIndex < 0) currentIndex = Math.max(0, model.indexOf(root.now))
+    Keys.onReturnPressed: Walls.put(model[currentIndex], root.target)
+    Keys.onSpacePressed: Walls.put(model[currentIndex], root.target)
     currentIndex: -1
     delegate: Item {
       id: im
       required property string modelData
       required property int index
-      readonly property bool here: Cfg.o.wall.path === modelData
+      readonly property bool here: !root.even && root.now === modelData
       readonly property string name: modelData.split("/").pop()
       width: gv.cellWidth; height: gv.cellHeight
       Accessible.role: Accessible.ListItem; Accessible.name: name; Accessible.selected: here
@@ -71,7 +91,7 @@ ColumnLayout {
       Rectangle { x: face.x; width: face.width; height: width; radius: face.radius; color: "transparent"; border.color: Theme.accent; border.width: im.here ? 3 : gv.activeFocus && gv.currentIndex === im.index ? 2 : 0 }
       Rectangle { visible: im.here; x: face.x + face.width - 36; y: 8; width: 28; height: 28; radius: 14; color: Theme.accent; Icon { anchors.centerIn: parent; name: "check"; size: 20; color: Theme.ink } }
       Say { anchors { top: face.bottom; topMargin: 6; left: face.left; right: face.right } horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: im.name; pt: 11; weight: Font.Medium; color: Theme.dim }
-      MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Cfg.set("wall.path", im.modelData) }
+      MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Walls.put(im.modelData, root.target) }
     }
   }
 }
