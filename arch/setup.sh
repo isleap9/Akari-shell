@@ -347,7 +347,8 @@ cp "$here/arch/cachyos.gpg" "$root/root/cachyos.gpg"
 in_root pacman-key --add /root/cachyos.gpg
 in_root pacman-key --lsign-key 882DCFE48E2051D48E2562ABF3B607488DB35A47
 rm "$root/root/cachyos.gpg"
-sed -i -E 's/^#?ParallelDownloads.*/ParallelDownloads = 12/' "$root/etc/pacman.conf"
+# Colours, and a progress bar that eats its way along.
+sed -i -E 's/^#?ParallelDownloads.*/ParallelDownloads = 12\nILoveCandy/; s/^#Color$/Color/' "$root/etc/pacman.conf"
 # While this runs, pacman doesn't make the boot image after every other package. It is made once, further down.
 install -d "$root/etc/akari-no-image"
 ln -sf /dev/null "$root/etc/akari-no-image/90-mkinitcpio-install.hook"
