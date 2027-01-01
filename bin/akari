@@ -545,6 +545,8 @@ declare -A panel_help=(
   [shelf]="File shelf"
   [mirror]="Webcam mirror"
   [ai]="Assistant"
+  [inuse]="Who uses the microphone or camera"
+  [downloads]="Downloads"
   [net]="Network list"
   [blue]="Bluetooth list"
   [sound]="Sound levels"
@@ -559,7 +561,7 @@ declare -A panel_help=(
   [tools]="Quick tools"
   [wallpapers]="Wallpaper switcher"
 )
-panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai net blue sound battery usage updates layout locks window levels notices tools wallpapers)
+panel_order=(launcher controls dashboard media session overview capture keys shelf mirror ai inuse downloads net blue sound battery usage updates layout locks window levels notices tools wallpapers)
 
 cmd_panel() {
   if (($# == 0)); then

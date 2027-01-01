@@ -227,6 +227,8 @@ var PAGES = [
       sw("tray.popouts", "Menus on hover", true, "Needs opening by pointing") ] },
     { n: "Status icons", rows: [
       sw("status.background", "Background", true, "Draw a pill behind the icons"),
+      sw("status.inUse", "Microphone and camera in use", true, "Only while an app uses one. Click it to see which"),
+      sw("status.down", "Downloads", true, "Only while your browser downloads a file"),
       sw("status.locks", "Caps lock", true, "Only while it is on"),
       sw("status.sound", "Volume", false),
       sw("status.mic", "Microphone", false),

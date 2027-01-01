@@ -86,7 +86,7 @@ Mix these and go further. Most of them come with the shell already (`akari prese
 ## Watch out for
 
 - Needed in `settings`: `bar.style`, `bar.edge`, `bar.size`, `bar.radius`, `bar.start`, `bar.center`, `bar.end`. Settings you leave out stay as the user has them, so set those the design depends on. With `bar.compact` on, an island hides its outer groups until it is pointed at, so set it to `false` unless that is the idea.
-- Widgets, each once at most: `launcher`, `workspaces`, `apps`, `title`, `clock`, `weather`, `updates`, `command`, `island`, `shelf`, `mirror`, `ai`, `usage`, `media`, `stats`, `utils`, `tray`, `status`, `settings`, `session`. `island` shows time, song and notifications, so it replaces `clock`. `usage` shows how much of the Claude Code and OpenCode plans is used. Keep `launcher`, `status` and `session` unless the user wants them gone.
+- Widgets, each once at most: `launcher`, `workspaces`, `apps`, `title`, `clock`, `weather`, `updates`, `command`, `island`, `shelf`, `mirror`, `ai`, `usage`, `media`, `stats`, `utils`, `tray`, `status`, `settings`, `session`. `island` shows time, song and notifications, so it replaces `clock`. `status` also shows the microphone, the camera and downloads while they are in use. `usage` shows how much of the Claude Code and OpenCode plans is used. Keep `launcher`, `status` and `session` unless the user wants them gone.
 - A group without widgets has no piece. A widget with no piece behind it floats on the wallpaper and can be unreadable.
 - Slanted, cut and scooped pieces need `grow` of about the slant or the radius, or widgets stick out of the corners.
 - `left` and `right` bars are narrow. Leave out `title`, `media` and `weather` there. Pieces turn along by themselves.

@@ -95,6 +95,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.
 - **Lock screen:** its own, with your picture, music and one shape for each letter you type. Lock with Super + Shift + L, the power menu, or by being away. Hyprlock is the fallback, and can be chosen instead.
 - **Authentication prompts:** polkit requests are drawn by the shell, with the same shapes, colours and blurred backdrop as the lock screen.
+- **In use:** the bar shows when an app uses your microphone or camera, and when your browser downloads something. Point at the icon for which app, or how much and how fast.
 - **File shelf:** drag files onto the bar and drag them out later.
 - **Notifications:** grouped by app, with a history.
 - **Video wallpapers:** they pause in fullscreen and game mode. Colours come from one frame.

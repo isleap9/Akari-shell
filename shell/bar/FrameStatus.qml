@@ -11,6 +11,7 @@ Along {
   required property var bar
   required property int size
   required property color ink
+  property bool plain: false             // on a filled pill everything has its ink
   readonly property var c: Cfg.o.status
   readonly property bool hovers: Cfg.o.drawers.statusHover
   readonly property var bat: UPower.displayDevice
@@ -21,28 +22,40 @@ Along {
   horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
 
   component Sign: Icon { size: root.size; color: root.ink }
-  // A lock's icon takes no room while the lock is off.
+  // An icon that is only there while something is on.
   component Latch: Item {
     id: lk
     property bool on: false
     property alias name: sym.name
+    property alias color: sym.color
+    property string to: "locks"
+    property bool opens: false           // a click opens its own panel
     property real room: on ? 1 : 0
     Behavior on room { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutCubic } }
     visible: room > 0
     implicitWidth: root.vertical ? root.size : root.size * room; implicitHeight: root.vertical ? root.size * room : root.size
     Sign { id: sym; anchors.centerIn: parent; on: true; opacity: lk.room; scale: 0.5 + lk.room / 2 }
-    Spot { bar: root.bar; to: "locks"; active: root.hovers }
+    Spot { bar: root.bar; to: lk.to; active: root.hovers && lk.on }
+    MouseArea { anchors { fill: parent; margins: -4 } enabled: lk.opens; visible: lk.opens; cursorShape: Qt.PointingHandCursor; onClicked: root.bar.toggle(lk.to, lk) }
   }
-  readonly property bool watching: c.locks
-  property bool counted: false
-  function count() { if (watching === counted) return; counted = watching; Locks.users += watching ? 1 : -1 }
-  onWatchingChanged: count()
-  Component.onCompleted: count()
-  Component.onDestruction: if (counted) Locks.users--
+  // Tells a service that its icon is wanted.
+  component Wants: QtObject {
+    property var of
+    property bool on
+    property bool counted: false
+    function count() { if (on === counted) return; counted = on; of.users += on ? 1 : -1 }
+    onOnChanged: if (of) count()
+    Component.onCompleted: count()
+    Component.onDestruction: if (counted) of.users--
+  }
+  readonly property list<QtObject> wants: [Wants { of: Locks; on: root.c.locks }, Wants { of: InUse; on: root.c.inUse }, Wants { of: Downloads; on: root.c.down }]
 
+  Latch { name: Sys.mic?.audio?.muted ? "mic_off" : "mic"; to: "inuse"; opens: true; on: root.c.inUse && InUse.mic && !(root.c.mic && root.mic); color: root.plain ? root.ink : Theme.warn }
+  Latch { name: "videocam"; to: "inuse"; opens: true; on: root.c.inUse && InUse.cam; color: root.plain ? root.ink : Theme.warn }
+  Latch { name: Downloads.busy ? "downloading" : "download_done"; to: "downloads"; opens: true; on: root.c.down && (Downloads.busy || Downloads.done.length > 0); color: root.plain ? root.ink : Theme.accent }
   Latch { name: "keyboard_capslock"; on: root.c.locks && Locks.caps }
   Sign { visible: root.c.sound; name: Sys.muted ? "no_sound" : Sys.volume >= 0.5 ? "volume_up" : Sys.volume > 0 ? "volume_down" : "volume_mute"; on: true; Spot { bar: root.bar; to: "sound"; active: root.hovers } }
-  Sign { visible: root.c.mic && !!root.mic; name: root.mic && !root.mic.muted && root.mic.volume > 0 ? "mic" : "mic_off"; on: true; Spot { bar: root.bar; to: "sound"; active: root.hovers } }
+  Sign { visible: root.c.mic && !!root.mic; name: root.mic && !root.mic.muted && root.mic.volume > 0 ? "mic" : "mic_off"; on: true; color: InUse.mic && !root.plain ? Theme.warn : root.ink; Spot { bar: root.bar; to: InUse.mic ? "inuse" : "sound"; active: root.hovers } }
   Txt { visible: root.c.layout && Sys.layouts.length > 0; text: (Sys.layouts[Sys.layoutNow] ?? "").toLowerCase(); font.family: Cfg.o.fonts.mono; step: -1; color: root.ink; Spot { bar: root.bar; to: "layout"; active: root.hovers } }
   Sign { visible: root.c.net; name: Net.icon === "lan" ? "cable" : Net.icon; Spot { bar: root.bar; to: "net"; active: root.hovers } }
   Sign { visible: root.c.blue; name: !Bluetooth.defaultAdapter?.enabled ? "bluetooth_disabled" : Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; Spot { bar: root.bar; to: "blue"; active: root.hovers } }

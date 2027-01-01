@@ -17,7 +17,7 @@ Item {
   id: root
   required property var bar
   required property string kind
-  readonly property var kinds: ({ net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools })
+  readonly property var kinds: ({ inuse, downloads, net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools })
   // Beside the frame's thin edges the content sits closer to the edge.
   readonly property bool rimmed: (kind === "levels" || kind === "notices" || kind === "tools")
   readonly property int lead: rimmed && kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
@@ -30,6 +30,63 @@ Item {
   component Sub: Say { Layout.fillWidth: true; color: Theme.dim }
   component More: Pad { property string to; Layout.fillWidth: true; Layout.topMargin: 12; pad: 4; size: 22; tone: "tonal"; toggle: true; fill: Theme.primaryC; ink: Theme.primaryInk; icon: "settings"; text: "Open settings"; onClicked: root.page(to) }
 
+  // Who uses the microphone or the camera.
+  Component {
+    id: inuse
+    ColumnLayout {
+      spacing: 8; width: 320
+      Head { text: InUse.mic && InUse.cam ? "Microphone and camera in use" : InUse.mic ? "Microphone in use" : InUse.cam ? "Camera in use" : "Nothing in use" }
+      Sub { visible: !InUse.apps.length; wrapMode: Text.Wrap; text: "No app uses the microphone or the camera" }
+      Repeater {
+        model: ScriptModel { values: InUse.apps; objectProp: "name" }
+        RowLayout {
+          id: user
+          required property var modelData
+          readonly property var now: InUse.apps.find((a) => a.name === modelData.name) ?? modelData
+          spacing: 10
+          AppIcon { size: 26; icon: Sys.iconFor(user.modelData.name) }
+          Say { Layout.fillWidth: true; text: user.modelData.name; pt: 14 }
+          Icon { visible: user.now.mic; name: "mic"; size: 20; on: true; color: Theme.warn }
+          Icon { visible: user.now.cam; name: "videocam"; size: 20; on: true; color: Theme.warn }
+        }
+      }
+      FrameSwitch { visible: !!Sys.mic?.audio; Layout.topMargin: 8; label: "Microphone on"; on: !(Sys.mic?.audio?.muted ?? true); onToggled: Sys.mic.audio.muted = !Sys.mic.audio.muted }
+      More { to: "sound" }
+    }
+  }
+  // What is being downloaded, and what has just arrived.
+  Component {
+    id: downloads
+    ColumnLayout {
+      spacing: 8; width: 340
+      Component.onCompleted: Downloads.held = true
+      Component.onDestruction: Downloads.held = false
+      Head { text: Downloads.busy ? Downloads.list.length + (Downloads.list.length === 1 ? " download" : " downloads") : Downloads.done.length ? "Downloaded" : "No downloads" }
+      Repeater {
+        model: ScriptModel { values: Downloads.list; objectProp: "file" }
+        ColumnLayout {
+          id: dl
+          required property var modelData
+          readonly property var now: Downloads.list.find((d) => d.file === modelData.file) ?? modelData
+          spacing: 0
+          Say { Layout.fillWidth: true; text: dl.now.name; elide: Text.ElideMiddle }
+          Sub { pt: 11; text: Downloads.size(dl.now.size) + (dl.now.rate ? "  ·  " + Downloads.speed(dl.now.rate) : "") }
+        }
+      }
+      Repeater {
+        model: ScriptModel { values: Downloads.done; objectProp: "path" }
+        RowLayout {
+          id: fin
+          required property var modelData
+          spacing: 8
+          Icon { name: "check_circle"; size: 20; on: true; color: Theme.accent }
+          Say { Layout.fillWidth: true; text: fin.modelData.name; elide: Text.ElideMiddle }
+          Pad { tone: "text"; size: 20; pad: 4; icon: "open_in_new"; Accessible.name: "Open " + fin.modelData.name; onClicked: { root.bar.close(); Sys.sh("xdg-open " + Sys.q(fin.modelData.path)) } }
+        }
+      }
+      More { icon: "folder_open"; text: "Open the folder"; onClicked: { root.bar.close(); Sys.sh("xdg-open " + Sys.q(Downloads.dir)) } }
+    }
+  }
   Component {
     id: net
     ColumnLayout {

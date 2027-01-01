@@ -445,7 +445,7 @@ Item {
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
       }
-      FrameStatus { bar: root.bar; size: root.ic - 2; ink: st.ink }
+      FrameStatus { bar: root.bar; size: root.ic - 2; ink: st.ink; plain: st.active }
     }
   }
 }
