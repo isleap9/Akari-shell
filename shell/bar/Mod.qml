@@ -434,6 +434,7 @@ Item {
       readonly property bool bg: Cfg.o.status.background
       panel: "controls"; pad: bg ? 12 : 4
       fill: bg ? Theme.card : "transparent"; rest: Theme.second
+      onClicked: (e) => { if (e.button === Qt.RightButton) root.bar.toggle("controls", st) }      // on an icon, left opens its own panel
       onWheel: (d) => Sys.setVolume(Sys.volume + d * Cfg.o.sound.step / 100)
       readonly property var bat: UPower.displayDevice
       Rectangle {
@@ -445,7 +446,7 @@ Item {
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
       }
-      FrameStatus { bar: root.bar; size: root.ic - 2; ink: st.ink; plain: st.active }
+      FrameStatus { bar: root.bar; size: root.ic - 2; cell: root.cell; ink: st.ink; plain: st.active }
     }
   }
 }
