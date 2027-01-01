@@ -13,10 +13,10 @@ layout(std140, binding = 0) uniform buf {
   vec4 color;
   vec4 area;       // width and height of the window, the corner radius of the frame's opening
   vec4 hole;       // the frame's opening: left, top, right, bottom
-  vec4 d0; vec4 d1; vec4 d2; vec4 d3; vec4 d4; vec4 d5; vec4 d6; vec4 d7; vec4 d8;      // drawers, the same way
+  vec4 d0; vec4 d1; vec4 d2; vec4 d3; vec4 d4; vec4 d5; vec4 d6; vec4 d7; vec4 d8; vec4 d9;      // drawers, the same way
   vec4 g0; vec4 g1; vec4 g2;             // the frame's bulges, the same way
   vec4 bulge;                            // their corner radius, how round they join the frame, what floats (1 = the bulges, 2 = the form), 1 = bulges on
-  vec4 l0; vec4 l1; float l2;                    // which drawers belong to what floats
+  vec4 l0; vec4 l1; vec2 l2;                     // which drawers belong to what floats
   vec4 p0; vec4 p1; vec4 p2; vec4 p3; vec4 p4; vec4 p5;      // pieces: left, top, right, bottom
   vec4 s0; vec4 s1; vec4 s2; vec4 s3; vec4 s4; vec4 s5;      // corner radius, corner (0 round, 1 cut, 2 scooped), 1 = cuts away, slant
   vec4 c0; vec4 c1; vec4 c2; vec4 c3; vec4 c4; vec4 c5;      // colour where it begins
@@ -114,7 +114,7 @@ void main() {
   }
   drop(d, col, e, n, tint, p, d0, l0.x); drop(d, col, e, n, tint, p, d1, l0.y); drop(d, col, e, n, tint, p, d2, l0.z); drop(d, col, e, n, tint, p, d3, l0.w);
   drop(d, col, e, n, tint, p, d4, l1.x); drop(d, col, e, n, tint, p, d5, l1.y); drop(d, col, e, n, tint, p, d6, l1.z); drop(d, col, e, n, tint, p, d7, l1.w);
-  drop(d, col, e, n, tint, p, d8, l2);
+  drop(d, col, e, n, tint, p, d8, l2.x); drop(d, col, e, n, tint, p, d9, l2.y);
   if (adrift) {
     col = mix(col, tint, smoothstep(-3.0, 3.0, d - e));
     fuse(d, g, e, n, bulge.y);

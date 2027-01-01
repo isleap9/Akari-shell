@@ -5,7 +5,7 @@ import qs.core
 ShaderEffect {
   id: root
   required property var bar
-  property var drops: []                   // up to nine Spills
+  property var drops: []                   // up to ten Spills
   readonly property real soft: bar.melt
   readonly property real round_: Math.max(1, bar.c.radius)
   readonly property real shade: bar.c.shadow && !Sys.game ? 0.28 * (glower?.shadow ?? 1) : 0        // under 0.3, or Hyprland blurs behind it
@@ -26,11 +26,12 @@ ShaderEffect {
   readonly property vector4d d6: drops[6]?.blob ?? none
   readonly property vector4d d7: drops[7]?.blob ?? none
   readonly property vector4d d8: drops[8]?.blob ?? none
+  readonly property vector4d d9: drops[9]?.blob ?? none
   // Which drawers belong to the island, so they don't melt with the frame.
   function loose(i) { return drops[i]?.adrift ? 1 : 0 }
   readonly property vector4d l0: Qt.vector4d(loose(0), loose(1), loose(2), loose(3))
   readonly property vector4d l1: Qt.vector4d(loose(4), loose(5), loose(6), loose(7))
-  readonly property real l2: loose(8)
+  readonly property vector2d l2: Qt.vector2d(loose(8), loose(9))
   // The frame's bulges. They reach past the edge of the screen, so only their inner corners show, until they let go of it.
   // Letting go starts just behind the frame, and the joint holds on until late, so a neck forms and breaks like that of a drop.
   readonly property real up: Math.max(0, Math.min(1, bar.lift))

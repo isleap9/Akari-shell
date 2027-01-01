@@ -18,7 +18,7 @@ Item {
   id: root
   required property var bar
   property string name
-  readonly property var parts: ({ launcher, controls, dashboard, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools, wallpapers, dock })
+  readonly property var parts: ({ launcher, controls, dashboard, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools, wallpapers, dock, shot })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -69,6 +69,7 @@ Item {
       AppRow { id: row; anchors.centerIn: parent; vertical: !parent.flat; size: Cfg.o.dock.size; running: Cfg.o.dock.running }
     }
   }
+  Component { id: shot; FrameShot {} }
   Component { id: keys; Binds { bar: root.bar } }
   Component { id: wallpapers; Wallpapers { bar: root.bar } }
 
@@ -155,9 +156,9 @@ Item {
   Component {
     id: capture
     Choices {
-      function run(a) { Sys.sh("sleep 0.6; " + Schema.ACTIONS.find((x) => x.a === a).cmd) }      // after the panel has closed
-      items: [["screenshot_region", "Area", () => run("shotArea")], ["select_window", "Window", () => run("shotWindow")],
-        ["screenshot_monitor", "Screen", () => run("shotScreen")], ["colorize", "Colour", () => run("colorPick")],
+      function take(what) { Shots.take(what, 0.6) }      // after the panel has closed
+      items: [["screenshot_region", "Area", () => take("area")], ["select_window", "Window", () => take("window")],
+        ["screenshot_monitor", "Screen", () => take("screen")], ["colorize", "Colour", () => Sys.sh("sleep 0.6; " + Schema.ACTIONS.find((x) => x.a === "colorPick").cmd)],
         ["text_fields", "Text", () => Sys.grab("text")], ["qr_code_scanner", "QR code", () => Sys.grab("code")], ["music_cast", "Song", () => Sys.listen()]].concat(Recorder.on ? [["stop_circle", "Stop", () => Recorder.stop(), true]]
         : [["videocam", "Record", () => Recorder.start(false, root.bar.screen.name)], ["crop_free", "Record area", () => Recorder.start(true)]])
     }

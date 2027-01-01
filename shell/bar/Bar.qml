@@ -72,7 +72,7 @@ PanelWindow {
   Timer { id: ready; interval: Theme.ms(560); onTriggered: if (!win.form) win.take() }
   onWornKeyChanged: reform()
   Component.onCompleted: take()
-  readonly property bool busy: [popout, dashboard, finder, power, levels, sidebar, tools, notices, apps].some((s) => s.open && s.hung)      // something is open on the bar's edge
+  readonly property bool busy: [popout, dashboard, finder, power, levels, sidebar, tools, notices, apps, shot].some((s) => s.open && s.hung)      // something is open on the bar's edge
   property real joined: !form || busy || leaving ? 1 : 0
   onJoinedChanged: reform()
   Behavior on joined { enabled: !!win.form; Move { base: 440 } }
@@ -253,7 +253,8 @@ PanelWindow {
     followFrame(on, x, y)
   }
   function followFrame(on, x, y) {
-    if (!on) { spot = null; pointed = false; nearLevels = false; wanted = ""; if (airy && !deep) close(); return }
+    if (!on || shot.open && shot.holds(x, y, rimAt(shot.edge))) { spot = null;      // pointing at a screenshot opens nothing over it
+      pointed = false; nearLevels = false; wanted = ""; if (airy && !deep) close(); return }
     const D = Cfg.o.drawers, onSide = sidebar.depth > 0 && dist(drawerEdge, x, y) <= inset(drawerEdge) + sidebar.depth
     nearLevels = points && panel !== "tools" && !onSide && (D.levelsHover || levels.open) && levels.within(x, y)
     if (!points && !barPoints || deep) return
@@ -381,6 +382,7 @@ PanelWindow {
     Region { x: tools.maskArea.x; y: tools.maskArea.y; width: tools.maskArea.width; height: tools.maskArea.height }
     Region { x: notices.maskArea.x; y: notices.maskArea.y; width: notices.maskArea.width; height: notices.maskArea.height }
     Region { x: apps.maskArea.x; y: apps.maskArea.y; width: apps.maskArea.width; height: apps.maskArea.height }
+    Region { x: shot.maskArea.x; y: shot.maskArea.y; width: shot.maskArea.width; height: shot.maskArea.height }
     Region { x: popout.maskArea.x; y: popout.maskArea.y; width: popout.maskArea.width; height: popout.maskArea.height }
     // The frame itself listens for the pointer, also when it is too thin to see.
     Region { width: win.width; height: Math.max(2, win.rimAt("top")) }
@@ -502,7 +504,7 @@ PanelWindow {
       x: win.vertical && win.far ? win.width - win.thick : 0; y: !win.vertical && win.far ? win.height - win.thick : 0
       width: win.vertical ? win.thick : win.width; height: win.vertical ? win.height : win.thick
     }
-    readonly property var drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout, apps]
+    readonly property var drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout, apps, shot]
     Liquid { anchors.fill: parent; bar: win; drops: stage.drops; glower: lantern }
     Lamp { id: lantern; bar: win }
     // The drawers.
@@ -510,7 +512,7 @@ PanelWindow {
       id: apps
       bar: win; part: "dock"; edge: win.dockEdge
       readonly property bool wanted: win.docked && (Cfg.o.dock.pinned.length > 0 || Cfg.o.dock.running)
-      readonly property bool blocked: [popout, dashboard, finder, power, sidebar, tools, notices].some((s) => (s.open || s.grow > 0.3) && s.edge === edge && s.pos < pos + wantLen && s.pos + s.wantLen > pos)
+      readonly property bool blocked: [popout, dashboard, finder, power, sidebar, tools, notices, shot].some((s) => (s.open || s.grow > 0.3) && s.edge === edge && s.pos < pos + wantLen && s.pos + s.wantLen > pos)
       open: wanted && !win.covered && !blocked && (!Cfg.o.dock.hide || win.nearDock)
     }
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
@@ -521,6 +523,15 @@ PanelWindow {
     Spill { id: sidebar; bar: win; part: "controls"; edge: win.drawerEdge; align: "fill"; open: win.panel === "controls" && win.c.controls === "sidebar" }
     Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: win.flipped ? "start" : "end"; reach: 432; open: win.panel === "tools" }
     Spill { id: notices; bar: win; part: "notices"; push: popout.edge === edge && popout.x < x + width && popout.x + popout.width > x ? popout.depth : 0; edge: Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: (Cfg.o.notif.pos.endsWith("left") !== win.flipped) ? "start" : "end"; open: win.host && Notifs.popups.length > 0 }
+
+    // The last screenshot. A panel in its place comes first, and it is back after that.
+    Spill {
+      id: shot
+      readonly property string at_: Cfg.o.shot.pos
+      readonly property bool blocked: !Shots.lifting && [popout, dashboard, finder, power, sidebar, tools].some((s) => (s.open || s.grow > 0.3) && s.target.x < target.x + target.width && s.target.x + s.target.width > target.x && s.target.y < target.y + target.height && s.target.y + s.target.height > target.y)
+      bar: win; part: "shot"; edge: at_.startsWith("top") ? "top" : "bottom"; align: at_.endsWith("left") ? "start" : "end"; push: notices.edge === edge && notices.align === align ? notices.depth : 0
+      open: Shots.file !== "" && Shots.inBar && Shots.screen === win.screen && !blocked
+    }
 
     // Widgets, on top of everything so the drawers can grow behind them.
     component Mods: Item {

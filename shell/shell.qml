@@ -46,6 +46,7 @@ ShellRoot {
     Scope { required property var modelData; Dock { screen: modelData } }
   }
   Toasts { screen: root.screenFor(Cfg.o.notif.screen === "focused" ? Notifs.on : "") }
+  ShotCard {}
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
   Hello { id: helloScreen }
@@ -62,6 +63,7 @@ ShellRoot {
     function dash(tab: string): void { root.bar()?.dash(tab, null) }
     function record(what: string): void { if (what === "stop") Recorder.stop(); else Recorder.toggle(what === "area", Hyprland.focusedMonitor?.name) }
     function gamebar(): void { gameBar.toggle() }
+    function shot(what: string): void { Shots.take(what) }
     function grab(what: string): void { Sys.grab(what) }
     function brightness(step: string): void { Bright.step(Number(step) / 100, Hyprland.focusedMonitor?.name) }
     function looks(name: string): void { Presets.use(name) }

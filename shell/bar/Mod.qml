@@ -355,7 +355,7 @@ Item {
     Pill {
       fill: Theme.card; pad: 4; spacing: 2
       Repeater {
-        model: [["screenshot_region", () => Sys.sh("hyprshot -m region --output-folder ~/Pictures/Screenshots")], ["colorize", () => Sys.sh("hyprpicker -a")], [Theme.wantsDark ? "light_mode" : "dark_mode", () => Cfg.set("theme.mode", Theme.wantsDark ? "light" : "dark")]]
+        model: [["screenshot_region", () => Shots.take("area")], ["colorize", () => Sys.sh("hyprpicker -a")], [Theme.wantsDark ? "light_mode" : "dark_mode", () => Cfg.set("theme.mode", Theme.wantsDark ? "light" : "dark")]]
         Btn { required property var modelData; h: root.cell - 8; flat: true; icon: modelData[0]; onClicked: modelData[1]() }
       }
     }

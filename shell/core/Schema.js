@@ -356,6 +356,10 @@ var PAGES = [
       rg("updates.every", "Every", 3, 1, 24, " h", "", { when: "updates.on" }),
       tx("updates.cmd", "Update with", "", "Empty uses arch-update, yay, paru or pacman") ] } ] },
   { id: "capture", icon: "screenshot_region", n: "Capture", groups: [
+    { n: "Screenshots", rows: [
+      sw("shot.on", "Show a preview", true, "A small picture to copy, drag into an app or throw away"),
+      rg("shot.time", "Stay for", 6, 2, 30, " s", "It waits while you point at it", { when: "shot.on" }),
+      pk("shot.pos", "Appear at", "bottom-left", [["top-left", "Top left"], ["top-right", "Top right"], ["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"]], "", { when: "shot.on" }) ] },
     { n: "Screen recording", rows: [
       tx("record.dir", "Folder", "~/Videos/Recordings"),
       pk("record.fps", "Frame rate", 60, [[30, "30"], [60, "60"], [120, "120"], [144, "144"]]),
@@ -452,6 +456,8 @@ var SPACES = {
   chat: [["discord", "vesktop", "equibop"], "for a in discord vesktop equibop; do command -v $a >/dev/null && exec $a; done; notify-send -a Akari 'Get Discord in Akari Hello to use its space'"],
   music: [["spotify"], "command -v spotify >/dev/null && exec spotify; notify-send -a Akari 'Get Spotify in Akari Hello to use its space'"]
 }
+// Through Shots.qml, and straight to hyprshot while the shell isn't running.
+function shot(what, mode) { return "qs -c akari ipc call shell shot " + what + " || hyprshot -m " + mode + " --output-folder ~/Pictures/Screenshots" }
 var ACTIONS = [
   { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
   { a: "dashboard", n: "Open dashboard", ipc: "panel dashboard" }, { a: "media", n: "Open media", ipc: "panel media" },
@@ -476,9 +482,9 @@ var ACTIONS = [
   { a: "focusUp", n: "Focus up", lua: "hl.dsp.focus({ direction = \"up\" })" }, { a: "focusDown", n: "Focus down", lua: "hl.dsp.focus({ direction = \"down\" })" },
   { a: "scratch", n: "Scratchpad", lua: "hl.dsp.workspace.toggle_special(\"magic\")" },
   { a: "chatSpace", n: "Discord space", space: "chat" }, { a: "musicSpace", n: "Spotify space", space: "music" },
-  { a: "shotArea", n: "Screenshot an area", cmd: "hyprshot -m region --output-folder ~/Pictures/Screenshots" },
-  { a: "shotWindow", n: "Screenshot a window", cmd: "hyprshot -m window --output-folder ~/Pictures/Screenshots" },
-  { a: "shotScreen", n: "Screenshot a screen", cmd: "hyprshot -m output --output-folder ~/Pictures/Screenshots" },
+  { a: "shotArea", n: "Screenshot an area", cmd: shot("area", "region") },
+  { a: "shotWindow", n: "Screenshot a window", cmd: shot("window", "window") },
+  { a: "shotScreen", n: "Screenshot a screen", cmd: shot("screen", "output") },
   { a: "shotText", n: "Copy text from the screen", ipc: "grab text" }, { a: "shotCode", n: "Read a QR code", ipc: "grab code" },
   { a: "colorPick", n: "Pick a colour", cmd: "hyprpicker -a" },
   { a: "custom", n: "Run a command" }

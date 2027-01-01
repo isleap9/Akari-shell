@@ -42,7 +42,7 @@ Item {
       width: (root.width - 8) / 2
       icon: "screenshot"; text: "Screenshot"
       enabled: !root.frozen
-      onClicked: { root.shut(); Sys.sh("hyprshot -m region --output-folder ~/Pictures/Screenshots") }
+      onClicked: { root.shut(); Shots.take("area") }
     }
     GameButton {
       width: (root.width - 8) / 2
