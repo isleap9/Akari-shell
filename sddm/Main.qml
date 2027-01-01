@@ -152,7 +152,7 @@ Rectangle {
     visible: root.mine
     NumberAnimation on opacity { from: 0; to: 1; duration: 500; easing.type: Easing.OutCubic }
     NumberAnimation { id: leave; target: stage; property: "opacity"; to: 0; duration: 220 }
-    TapHandler { onTapped: root.toField() }
+    TapHandler { onTapped: if (!picker.open) root.toField() }      // it hears the clicks on buttons too
 
     // The time, in two Material shapes.
     Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const d = new Date(); if (d.getMinutes() !== styled.date.getMinutes()) styled.date = d; clock.parts = Qt.formatTime(d, config.clock).replace(/ ?[ap]m/i, "").split(":"); day.text = Qt.formatDate(d, "dddd d MMMM") } }
@@ -279,7 +279,7 @@ Rectangle {
     Row {
       anchors { left: parent.left; bottom: parent.bottom; margins: 32 }
       spacing: 8
-      Knob { visible: root.sessions.length > 0; icon: "desktop_windows"; label: root.sessions[root.sessionIndex]?.name ?? ""; onClicked: root.sessionIndex = (root.sessionIndex + 1) % root.sessions.length }
+      Knob { id: desk; visible: root.sessions.length > 0; icon: "desktop_windows"; label: root.sessions[root.sessionIndex]?.name ?? ""; onClicked: picker.open ? picker.close() : picker.show() }
       Knob { visible: keyboard.layouts.length > 1; icon: "keyboard"; label: (keyboard.layouts[keyboard.currentLayout]?.shortName ?? "").toUpperCase(); onClicked: keyboard.currentLayout = (keyboard.currentLayout + 1) % keyboard.layouts.length }
       Knob { visible: root.users.length > 1; icon: "group"; label: "Switch user"; onClicked: { root.userIndex = (root.userIndex + 1) % root.users.length; pass.text = ""; root.message = ""; root.wrong = false; pass.forceActiveFocus() } }
     }
@@ -289,6 +289,61 @@ Rectangle {
       Knob { visible: sddm.canSuspend; icon: "bedtime"; Accessible.name: "Sleep"; onClicked: sddm.suspend() }
       Knob { visible: sddm.canReboot; icon: "restart_alt"; Accessible.name: "Restart"; onClicked: sddm.reboot() }
       Knob { visible: sddm.canPowerOff; danger: true; icon: "power_settings_new"; Accessible.name: "Shut down"; onClicked: sddm.powerOff() }
+    }
+    // The desktops you can log in to, in a list above their button. Arrows and Enter work as well, Escape closes it.
+    MouseArea { anchors.fill: parent; visible: picker.open; onClicked: picker.close() }
+    Rectangle {
+      id: picker
+      property bool open: false
+      property int at: 0
+      function show() { at = Math.max(0, root.sessionIndex); open = true; forceActiveFocus() }
+      function close() { open = false; root.toField() }
+      function pick(i) { root.sessionIndex = i; close() }
+      onActiveFocusChanged: if (!activeFocus) open = false
+      anchors { left: parent.left; leftMargin: 32; bottom: parent.bottom; bottomMargin: 32 + desk.height + 8 }
+      width: Math.min(parent.width - 64, Math.max(240, desk.width, names.implicitWidth + 16)); height: Math.min(names.implicitHeight + 16, parent.height - 160)
+      radius: 26; color: config.card
+      visible: opacity > 0; enabled: open
+      opacity: open ? 1 : 0; scale: open ? 1 : 0.92; transformOrigin: Item.BottomLeft
+      Behavior on opacity { NumberAnimation { duration: 140 } }
+      Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+      Accessible.role: Accessible.List
+      Accessible.name: "Desktop"
+      Keys.onUpPressed: at = (at - 1 + root.sessions.length) % root.sessions.length
+      Keys.onDownPressed: at = (at + 1) % root.sessions.length
+      Keys.onReturnPressed: pick(at)
+      Keys.onEnterPressed: pick(at)
+      Keys.onSpacePressed: pick(at)
+      Keys.onEscapePressed: close()
+      onAtChanged: list.contentY = Math.max(0, Math.min(Math.max(at * 48 + 48 - list.height, Math.min(list.contentY, at * 48)), list.contentHeight - list.height))
+      Flickable {
+        id: list
+        anchors { fill: parent; margins: 8 }
+        contentHeight: names.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
+        Column {
+          id: names
+          width: list.width
+          Repeater {
+            model: root.sessions
+            Rectangle {
+              id: line
+              required property var modelData
+              required property int index
+              readonly property bool chosen: index === root.sessionIndex
+              readonly property color tone: chosen ? config.secondInk : config.fg
+              width: list.width; implicitWidth: what.implicitWidth + 74; height: 48; radius: 18
+              color: chosen ? config.secondC : "transparent"
+              Accessible.role: Accessible.ListItem
+              Accessible.name: modelData.name
+              Rectangle { anchors.fill: parent; radius: parent.radius; color: line.tone; opacity: press.pressed ? 0.12 : picker.at === line.index ? 0.08 : 0 }
+              I { x: 14; anchors.verticalCenter: parent.verticalCenter; visible: line.chosen; text: "check"; color: line.tone }
+              T { id: what; anchors { left: parent.left; leftMargin: 48; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: line.modelData.name; color: line.tone; weight: line.chosen ? Font.DemiBold : Font.Medium }
+              HoverHandler { cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) picker.at = line.index }
+              TapHandler { id: press; onTapped: picker.pick(line.index) }
+            }
+          }
+        }
+      }
     }
   }
   Component.onCompleted: if (root.mine) toField()
