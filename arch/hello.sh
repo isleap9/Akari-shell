@@ -1,30 +1,53 @@
 #!/usr/bin/env bash
-# Shared optional-package catalogue, multilib and yay helpers for install.sh and bin/akari.
+# Shared optional-package catalogue, multilib and yay helpers for Akari Hello (bin/akari).
 # Sourced, never run.
 HELLO_EXTRAS="${HELLO_EXTRAS:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/extras.json}"
 HELLO_PACMAN_CONF="${HELLO_PACMAN_CONF:-/etc/pacman.conf}"
 HELLO_PACMAN_LOCK="${HELLO_PACMAN_LOCK:-/var/lib/pacman/db.lck}"
 
-# A package is installed if pacman knows it by that exact name.
+# True only for an installed package with this exact name, not another package that provides it.
+# Used for ifInstalled: nvidia-utils, where an older nvidia-*-utils driver must not match.
 hello_pkg_installed() {
+  local out
   command -v pacman >/dev/null 2>&1 || return 1
-  pacman -Qq -- "$1" >/dev/null 2>&1
+  out="$(pacman -Qq -- "$1" 2>/dev/null || true)"
+  grep -qxF -- "$1" <<<"$out"
 }
 
-# Prints the names of the packages that are installed, as a JSON array.
-hello_installed_json() {
-  local -a names=() found=()
-  if (($#)); then
-    mapfile -t names < <(printf '%s\n' "$@" | jq -Rrs 'split("\n") | map(select(length > 0)) | unique[]')
-    if command -v pacman >/dev/null 2>&1; then
-      mapfile -t found < <(pacman -Qq -- "${names[@]}" 2>/dev/null || true)
-    fi
-  fi
+# Prints the installed exact package names from a list, as a JSON array.
+hello_exact_installed_json() {
+  local p
+  local -a found=()
+  for p in "$@"; do
+    if hello_pkg_installed "$p"; then found+=("$p"); fi
+  done
   if ((${#found[@]})); then
     printf '%s\n' "${found[@]}" | jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
   else
     printf '[]\n'
   fi
+}
+
+# Prints the requested packages that are not satisfied, as a JSON array.
+# pacman -T knows replacements and providers, such as wine-staging satisfying wine.
+hello_missing_json() {
+  local out
+  local -a names=()
+  if (($# == 0)); then
+    printf '[]\n'
+    return 0
+  fi
+  mapfile -t names < <(printf '%s\n' "$@" | jq -Rrs 'split("\n") | map(select(length > 0)) | unique[]')
+  if command -v pacman >/dev/null 2>&1; then
+    out="$(pacman -T -- "${names[@]}" 2>/dev/null || true)"
+    if [[ -n $out ]]; then
+      printf '%s\n' "$out" | jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
+      return 0
+    fi
+    printf '[]\n'
+    return 0
+  fi
+  printf '%s\n' "${names[@]}" | jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
 }
 
 # Graphics-card makers that are present, as a JSON array of PCI vendor ids.
@@ -43,11 +66,11 @@ hello_vendors_json() {
 
 # The catalogue with this PC's hardware packages added and every package checked.
 hello_catalog_json() {
-  local vendors have_if resolve pkgs have
+  local vendors have_if resolve pkgs missing multilib
   local -a names=()
   vendors="$(hello_vendors_json)"
   mapfile -t names < <(jq -r '[.groups[].hardware[]?.ifInstalled // empty] | unique[]' "$HELLO_EXTRAS")
-  have_if="$(hello_installed_json "${names[@]}")"
+  have_if="$(hello_exact_installed_json "${names[@]}")"
   resolve='
     def resolved:
       [ (.packages // [])[],
@@ -61,8 +84,9 @@ hello_catalog_json() {
   '
   pkgs="$(jq -c --argjson vendors "$vendors" --argjson have_if "$have_if" "$resolve" "$HELLO_EXTRAS")"
   mapfile -t names < <(jq -r '.[]' <<<"$pkgs")
-  have="$(hello_installed_json "${names[@]}")"
-  jq --argjson vendors "$vendors" --argjson have_if "$have_if" --argjson have "$have" '
+  missing="$(hello_missing_json "${names[@]}")"
+  if hello_multilib_on; then multilib=true; else multilib=false; fi
+  jq --argjson vendors "$vendors" --argjson have_if "$have_if" --argjson missing "$missing" --argjson multilib "$multilib" '
     def resolved:
       [ (.packages // [])[],
         ((.items // [])[] | resolved)[],
@@ -71,11 +95,17 @@ hello_catalog_json() {
               and (($h.ifInstalled // "") == "" or ($have_if | index($h.ifInstalled // "")) != null))
           | $h.packages[]) ]
       | unique;
+    def missing_requires:
+      [(.requires // [])[] | . as $r
+        | if $r == "multilib" then (if $multilib then empty else $r end) else $r end];
     def annotate:
       . as $x | ($x | resolved) as $p
-      | . + { packages: $p, missing: [$p[] | . as $name | select(($have | index($name)) == null)] }
+      | . + { packages: $p,
+              missing: [$p[] | . as $name | select(($missing | index($name)) != null)],
+              requiresMissing: missing_requires }
       | . + { installed: ((.missing | length) == 0) };
-    { groups: [.groups[] | . as $g
+    { multilib: $multilib,
+      groups: [.groups[] | . as $g
       | (($g.items // []) | map(annotate)) as $items
       | ($g | annotate)
       | . + (if ($g | has("items")) then { items: $items } else {} end)] }
@@ -156,13 +186,18 @@ hello_ensure_yay() {
 
 # True when another package job is in the way. Never touches the lock.
 hello_busy() {
-  if [ -e "$HELLO_PACMAN_LOCK" ]; then
-    echo "pacman or yay is already running (lock: $HELLO_PACMAN_LOCK). Wait for it to finish, then run this again." >&2
-    return 0
-  fi
+  local busy=0
   if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet akari-apps.service 2>/dev/null; then
     echo "akari-apps.service is still installing apps from the old installer. Wait until it finishes, or stop it with: sudo systemctl stop akari-apps.service" >&2
-    return 0
+    busy=1
   fi
-  return 1
+  if [ -e "$HELLO_PACMAN_LOCK" ]; then
+    if command -v pgrep >/dev/null 2>&1 && { pgrep -x pacman >/dev/null 2>&1 || pgrep -x yay >/dev/null 2>&1; }; then
+      echo "pacman or yay is already running (lock: $HELLO_PACMAN_LOCK). Wait for it to finish, then run this again." >&2
+    else
+      echo "A package manager lock is left at $HELLO_PACMAN_LOCK, but no pacman or yay is running. If one didn't shut down cleanly, such as after a power cut, remove it yourself with: sudo rm -- $HELLO_PACMAN_LOCK" >&2
+    fi
+    busy=1
+  fi
+  ((busy))
 }

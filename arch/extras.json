@@ -92,7 +92,7 @@
     {
       "id": "brightness",
       "name": "Monitor brightness",
-      "description": "External monitor brightness and contrast through DDC/CI.",
+      "description": "External monitor brightness through DDC/CI.",
       "icon": "brightness_6",
       "packages": ["ddcutil"]
     }

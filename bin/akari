@@ -1179,6 +1179,8 @@ ai_chat() { # claude|opencode akari|talk [--session id] [--model m] [--effort e]
   mkdir -p "$themes_dir" "$looks_dir" "$bars_dir"
   cd "$conf/akari"
   if [[ $may == akari ]]; then cmd_skills install >/dev/null 2>&1 || true; fi
+  # The chat may not install packages, even when a rule matcher misses a command.
+  export AKARI_CHAT=1
   case $agent in
     claude)
       args=(-p --output-format stream-json --verbose --include-partial-messages --strict-mcp-config
@@ -1186,7 +1188,7 @@ ai_chat() { # claude|opencode akari|talk [--session id] [--model m] [--effort e]
         --append-system-prompt "$(sed '1,/^---$/{/^---$/!d}; /^---$/,/^---$/d' "$from")")
       if [[ $may == akari ]]; then
         args+=(--tools "Bash,Read,Edit,Write,Glob,Skill,WebSearch"
-          --allowedTools "Bash(akari *),Skill,WebSearch,Edit(./themes/**),Edit(./bars/**),Edit(./looks/**)" --disallowedTools "Read(./*.key),Bash(akari ai *),Bash(akari update*)")
+          --allowedTools "Bash(akari *),Skill,WebSearch,Edit(./themes/**),Edit(./bars/**),Edit(./looks/**)" --disallowedTools "Read(./*.key),Bash(akari ai *),Bash(akari update*),Bash(akari hello install*),Bash(akari*hello*install*)")
       else
         args+=(--tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch")
       fi
@@ -1433,13 +1435,19 @@ cmd_hello_list() {
       ((.items // [])[] | "  \(if .installed then "installed" else "missing  " end)  \(.id)  \(.name)")
     else
       "\(if .installed then "installed" else "missing  " end)  \(.id)  \(.name)" +
-      (if ((.requires // []) | length) > 0 then "  (needs " + ((.requires // []) | join(", ")) + ")" else "" end)
+      (if ((.requiresMissing // []) | length) > 0 then "  (needs " + ((.requiresMissing // []) | join(", ")) + ")" else "" end)
     end
   ' <<<"$data"
 }
 
 cmd_hello_install() {
   (($#)) || usage_error "usage: akari hello install <id>..."
+  if [[ ${AKARI_CHAT:-} == 1 ]]; then
+    printf "akari: the AI chat can't install packages. Open Akari Hello, or run: akari hello install" >&2
+    printf ' %q' "$@" >&2
+    printf '\n' >&2
+    return 1
+  fi
   need_jq
   command -v pacman >/dev/null 2>&1 || die "pacman isn't installed"
   [[ -r $HELLO_EXTRAS ]] || die "the optional package list is missing ($HELLO_EXTRAS)"
