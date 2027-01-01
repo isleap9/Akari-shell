@@ -104,7 +104,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Updates:** a bar widget with how many updates are waiting, from Arch, the AUR and Akari itself. Click it to install them, right-click it for the list and a new check. Settings > Updates can hide it while there are none. `akari update` updates only Akari, and never touches changes of your own.
 - **AI usage:** a bar widget with how much of your Claude Code and OpenCode plans is used. Point at it for every limit and when it starts over.
 - **AI:** ask Claude Code or OpenCode for a theme, a bar, a whole look or any other change, from Settings > AI or a terminal. See [Skills](#skills-for-claude-code-and-opencode).
-- **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Panels > App launcher and Settings > Panels > Bar > App launcher.
+- **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures (Ctrl + S keeps one as a favourite, Ctrl + Delete forgets it, Tab filters), `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Panels > App launcher and Settings > Panels > Bar > App launcher.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
 - **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Super + D and Super + M by default. While a shortcut uses a space, that app always opens in it. Setups from before this have to pick "Discord space" or "Spotify space" themselves, in Settings > Input > Keybinds.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
@@ -129,12 +129,13 @@ All of these can be changed in Settings > Input > Keybinds.
 | Super + P | Power menu |
 | Super + T, B, C | Kitty, Chrome, VS Code |
 | Super + D, M | Discord and Spotify, each in a space of its own |
-| Super + E, Alt + E | Files, Thunar |
+| Super + E | Files |
 | Super + Q, W, F, Shift + F | Close, float, maximise, fullscreen |
 | Super + J, L, I, K | Focus left, right, up, down |
 | Super + S | Scratchpad |
 | Super + Shift + S, V | Screenshot an area, capture menu |
-| Super + Shift + C, Period | Clipboard history, emoji |
+| Super + V, Shift + C | Clipboard history and favourites |
+| Super + Period | Emoji |
 | Super + Shift + W, T | Wallpaper, theme |
 | Super + Shift + P | Pick a colour |
 | Super + Shift + L | Lock |

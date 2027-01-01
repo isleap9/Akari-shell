@@ -151,7 +151,7 @@ Item {
     stdout: StdioCollector { onStreamFinished: if (fileProc.gen === root.fileGen) root.readFiles(text) }
     onExited: if (fileProc.gen === root.fileGen) root.fileBusy = false
   }
-  Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: { root.clips = text.split("\n").filter((l) => l); const pics = root.clips.filter((l) => l.includes("[[ binary data")).slice(0, 40).map((l) => l.split("\t")[0]); if (pics.length) { thumbs.command = ["sh", "-c", "mkdir -p " + Sys.q(root.pics) + " && cd " + Sys.q(root.pics) + " && for i; do [ -s $i ] || cliphist decode $i > $i; done", "sh"].concat(pics); thumbs.running = true } } } }
+  Process { id: clipP; command: ["cliphist", "-preview-width", "400", "list"]; stdout: StdioCollector { onStreamFinished: { root.clips = text.split("\n").filter((l) => l); const pics = root.clips.filter(root.isPic).slice(0, 40).map((l) => l.split("\t")[0]); if (pics.length) { thumbs.command = ["sh", "-c", "mkdir -p " + Sys.q(root.pics) + " && cd " + Sys.q(root.pics) + " && for i; do [ -s $i ] || cliphist decode $i > $i; done", "sh"].concat(pics); thumbs.running = true } } } }
   // Pictures you copied, unpacked where only you can read them and gone after a restart.
   readonly property string pics: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/akari-clips"
   property bool unpacked: false
@@ -161,6 +161,31 @@ Item {
     command: ["sed", "-n", "s/^.*; fully-qualified *# \\([^ ]*\\) E[0-9.]* \\(.*\\)$/\\1 \\2/p", "/usr/share/unicode/emoji/emoji-test.txt"]
     stdout: StdioCollector { onStreamFinished: root.emoji = text.split("\n").filter((l) => l).map((l) => { const i = l.indexOf(" "); return { c: l.slice(0, i), n: l.slice(i + 1) } }) }
   }
+  // The clipboard history, then the favourites that have dropped out of it.
+  property string clipGroup: ""
+  property bool wiping: false      // the first click on "Clear" asks, the second one does it
+  Timer { interval: 3000; running: root.wiping; onTriggered: root.wiping = false }
+  readonly property var clipGroups: [["", "All"], ["star", "Favourites"], ["text", "Text"], ["link", "Links"], ["pic", "Pictures"]]
+  function isPic(l) { return /^\d+\t\[\[ binary data .* \]\]$/.test(l) }
+  function clipRow(text, line, pic, file, fav, more) {
+    const t = text.trim(), link = !pic && /^(https?:\/\/|www\.)\S+$/i.test(t)
+    return Object.assign({ name: pic ? "Picture" : t.replace(/\s+/g, " ").slice(0, 200), full: pic ? "" : text, sub: pic ? line.replace(/[\[\]]/g, "").replace("binary data", "").trim() : "", pic: pic ? file : "", fav: fav,
+      sort: pic ? "pic" : link ? "link" : "text", link: link ? (/^www/i.test(t) ? "https://" + t : t) : "", icon: pic ? "image" : link ? "link" : "content_paste" }, more)
+  }
+  readonly property var clipRows: {
+    if (kind !== "clipboard") return []
+    const seen = [], rows = clips.map((l) => {
+      const i = l.indexOf("\t"), id = l.slice(0, i), line = l.slice(i + 1), pic = isPic(l), fav = Clips.find(id, line, pic)
+      if (fav) seen.push(fav.f)
+      return clipRow(fav && !pic ? fav.text : line, line, pic, unpacked ? "file://" + pics + "/" + id : "", fav, {
+        star: () => fav ? Clips.remove(fav) : Clips.add(id, line, pic),
+        drop: () => { Sys.sh("printf %s " + Sys.q(l) + " | cliphist delete"); clips = clips.filter((x) => x !== l) },
+        run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") })
+    })
+    return rows.concat(Clips.all.filter((x) => !seen.includes(x.f)).map((x) => clipRow(x.text, x.line, x.pic, "file://" + Clips.dir + "/" + x.f, x, { star: () => { Clips.remove(x); clipAgain.restart() }, run: () => Clips.use(x) })))
+  }
+  Timer { id: clipAgain; interval: 300; onTriggered: if (root.kind === "clipboard") clipP.running = true }
+  function wipeClips() { if (!wiping) { wiping = true; return } wiping = false; Clips.wipe(pics); unpacked = false; clips = []; list.currentIndex = 0 }
   function rank(name, t) {
     const n = name.toLowerCase(), i = n.indexOf(t)
     if (i === 0) return 0
@@ -183,10 +208,10 @@ Item {
       return fileHits
     }
     if (kind) {
-      const f = t.slice(1).trim(), none = (m) => [{ name: m, icon: "info", run: () => {} }]
+      const f = t.slice(1).trim(), none = (m, sub) => [{ name: m, sub: sub ?? "", icon: "info", idle: true, run: () => {} }]
       if (kind === "clipboard") {
-        const hits = clips.filter((l) => l.toLowerCase().includes(f)).slice(0, 200)
-        return hits.length ? hits.map((l) => { const i = l.indexOf("\t"), id = l.slice(0, i), pic = l.includes("[[ binary data"); return { full: pic ? "" : l.slice(i + 1), name: pic ? "Picture" : l.slice(i + 1).trim(), sub: pic ? l.slice(i + 1).replace(/[\[\]]/g, "").trim() : "", pic: pic && unpacked ? "file://" + pics + "/" + id : "", icon: pic ? "image" : "content_paste", drop: () => { Sys.sh("printf %s " + Sys.q(l) + " | cliphist delete"); clips = clips.filter((x) => x !== l) }, run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") } }) : none("Nothing copied yet")
+        const hits = clipRows.filter((r) => (clipGroup === "" || (clipGroup === "star" ? !!r.fav : r.sort === clipGroup)) && (r.full || r.sub).toLowerCase().includes(f)).slice(0, 200)
+        return hits.length ? hits : none(f ? "No matches" : clipGroup === "star" ? "No favourites yet" : "Nothing copied yet", clipGroup === "star" && !f ? "Ctrl + S keeps the chosen one" : "")
       }
       const hits = emoji.filter((e) => f.split(" ").every((w) => e.n.toLowerCase().includes(w))).slice(0, 300)
       return hits.length ? hits.map((e) => ({ name: e.n, emoji: e.c, run: () => Quickshell.clipboardText = e.c })) : none("No matches")
@@ -264,6 +289,7 @@ Item {
       if (e.key === Qt.Key_Alt || e.key === Qt.Key_AltGr || a) root.alt = true
       else root.alt = false
       if (a && e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { root.pick(e.key - Qt.Key_1); e.accepted = true; return }
+      if (root.kind === "clipboard" && c && (e.key === Qt.Key_S || e.key === Qt.Key_Delete)) { const r = found.r; if (e.key === Qt.Key_S) r?.star?.(); else r?.drop?.(); e.accepted = true; return }
       if (c && (e.key === Qt.Key_J || e.key === Qt.Key_N)) { root.move(1); e.accepted = true; return }
       if (c && (e.key === Qt.Key_K || e.key === Qt.Key_P)) { root.move(-1); e.accepted = true; return }
     }
@@ -272,7 +298,7 @@ Item {
     input.Keys.onUpPressed: root.listing ? list.decrementCurrentIndex() : root.kind === "emoji" ? faces.moveCurrentIndexUp() : root.listStyle ? root.stepApp(-1) : grid.moveCurrentIndexUp()
     input.Keys.onLeftPressed: (e) => { if (root.listing || (root.listStyle && root.kind !== "emoji")) e.accepted = false; else area.moveCurrentIndexLeft() }
     input.Keys.onRightPressed: (e) => { if (root.listing || (root.listStyle && root.kind !== "emoji")) e.accepted = false; else area.moveCurrentIndexRight() }
-    input.Keys.onTabPressed: { if (root.q || !root.c.groups) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; root.resetApps() }
+    input.Keys.onTabPressed: { if (root.kind === "clipboard") { root.clipGroup = root.clipGroups[(root.clipGroups.findIndex((g) => g[0] === root.clipGroup) + 1) % root.clipGroups.length][0]; list.currentIndex = 0; return } if (root.q || !root.c.groups) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; root.resetApps() }
     input.Keys.onReturnPressed: root.go()
     input.Keys.onEscapePressed: { if (root.q) { text = ""; root.q = "" } else root.bar.close() }
   }
@@ -292,23 +318,24 @@ Item {
     anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: root.fieldH + 6 + root.heroShift; leftMargin: 16; rightMargin: 16 }
     height: root.stripH
     Row {
-      spacing: 6; visible: !root.q && root.c.groups
+      spacing: 6; visible: root.kind === "clipboard" || !root.q && root.c.groups
       Repeater {
-        model: root.groups
+        model: root.kind === "clipboard" ? root.clipGroups : root.groups
         Rectangle {
           id: chip
           required property var modelData
-          readonly property bool here: root.group === modelData[0]
+          readonly property bool here: (root.kind === "clipboard" ? root.clipGroup : root.group) === modelData[0]
           width: ct.implicitWidth + (here ? 36 : 28); height: 36; radius: here ? 12 : 18; color: here ? Theme.accent : cm.containsMouse ? Theme.high : Theme.card
           Behavior on radius { Move { base: 300 } }
           Behavior on width { Move { base: 300 } }
           Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
           Txt { id: ct; anchors.centerIn: parent; text: chip.modelData[1]; step: -1; weight: chip.here ? Font.Bold : Font.Medium; color: chip.here ? Theme.ink : Theme.fg }
-          MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.group = chip.modelData[0]; root.resetApps(); field.input.forceActiveFocus() } }
+          MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (root.kind === "clipboard") { root.clipGroup = chip.modelData[0]; list.currentIndex = 0 } else { root.group = chip.modelData[0]; root.resetApps() } field.input.forceActiveFocus() } }
         }
       }
     }
-    Txt { visible: !!root.q; anchors.verticalCenter: parent.verticalCenter; x: 6; step: -1; weight: Font.Bold; color: Theme.accent; text: ({ clipboard: "Copied earlier", emoji: "Emoji", translate: "Translate", file: "Files" })[root.kind] ?? (root.results.length === 1 ? "1 result" : root.results.length + " results") }
+    Btn { visible: root.kind === "clipboard" && root.clips.length > 0; anchors.right: parent.right; h: 36; flat: !root.wiping; danger: root.wiping; icon: "delete_sweep"; text: root.wiping ? "Clear?" : ""; Accessible.name: "Clear the history, but keep favourites"; onClicked: { root.wipeClips(); field.input.forceActiveFocus() } }
+    Txt { visible: !!root.q && root.kind !== "clipboard"; anchors.verticalCenter: parent.verticalCenter; x: 6; step: -1; weight: Font.Bold; color: Theme.accent; text: ({ emoji: "Emoji", translate: "Translate", file: "Files" })[root.kind] ?? (root.results.length === 1 ? "1 result" : root.results.length + " results") }
   }
 
   // Every app. The shape behind the chosen one glides from app to app.
@@ -432,10 +459,11 @@ Item {
           Icon { visible: !!row.modelData.icon; anchors.centerIn: parent; name: row.modelData.icon ?? ""; size: 24; color: Theme.accent }
         }
         Column {
-          anchors { left: foundLead.right; right: parent.right; leftMargin: 12; rightMargin: 14; verticalCenter: parent.verticalCenter }
+          anchors { left: foundLead.right; right: parent.right; leftMargin: 12; rightMargin: row.modelData.fav ? 38 : 14; verticalCenter: parent.verticalCenter }
           Txt { width: parent.width; text: row.modelData.name; weight: Font.Medium; maximumLineCount: 1 }
           Txt { width: parent.width; visible: text; text: row.modelData.sub ?? ""; step: -3; color: Theme.dim }
         }
+        Icon { visible: !!row.modelData.fav; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } name: "star"; on: true; size: 16; color: Theme.accent }
         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: list.currentIndex = row.index; onClicked: root.run(row.modelData) }
         KeyNum { visible: root.alt && row.index < 9; n: row.index + 1; anchors { left: parent.left; top: parent.top; leftMargin: 2; topMargin: 2 } z: 2 }
       }
@@ -471,6 +499,8 @@ Item {
           Btn { Layout.fillWidth: true; h: 40; on: true; text: found.r?.entry ? "Open" : root.kind === "clipboard" || root.kind === "translate" ? "Copy" : "Go"; onClicked: root.run(found.r) }
           Btn { visible: !!found.r?.reveal; h: 40; icon: "folder_open"; text: "Folder"; Accessible.name: "Show in folder"; onClicked: { root.bar.close(); Sys.sh("xdg-open " + Sys.q(found.r.reveal)) } }
           Btn { visible: !!found.r?.entry; h: 40; readonly property bool held: !!found.r?.entry && root.pinned(found.r.entry); on: held; square: held; icon: "keep"; Accessible.name: "Keep in the dock"; onClicked: root.pin(found.r.entry) }
+          Btn { visible: !!found.r?.link; h: 40; icon: "open_in_new"; Accessible.name: "Open the link"; onClicked: { const u = found.r.link; root.bar.close(); Qt.openUrlExternally(u) } }
+          Btn { visible: !!found.r?.star; h: 40; on: !!found.r?.fav; square: on; icon: "star"; Accessible.name: on ? "Remove from favourites" : "Add to favourites"; onClicked: { found.r.star(); field.input.forceActiveFocus() } }
           Btn { visible: !!found.r?.drop; h: 40; icon: "delete"; Accessible.name: "Forget this"; onClicked: found.r.drop() }
         }
       }
