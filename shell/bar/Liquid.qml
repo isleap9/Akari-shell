@@ -13,9 +13,9 @@ ShaderEffect {
   property var glower: null                // Lamp.qml
   readonly property vector4d lamp: glower?.light ?? none      // no color: Qt multiplies those by their opacity
   // The frame only glows along the bar: how far a point is from there (normal x, y, offset), and how far the light reaches.
-  readonly property vector4d beam: { const h = hole, e = bar.edge, r = glower?.reach ?? 1; return bar.pod ? Qt.vector4d(0, 0, 0, r) : e === "top" ? Qt.vector4d(0, 1, -h.y, r) : e === "bottom" ? Qt.vector4d(0, -1, h.w, r) : e === "left" ? Qt.vector4d(1, 0, -h.x, r) : Qt.vector4d(-1, 0, h.z, r) }
-  readonly property vector4d area: Qt.vector4d(width, height, 0, bar.pod ? Math.max(1, bar.r) : 0)
-  readonly property vector4d hole: bar.pod ? Qt.vector4d(bar.isle.x, bar.isle.y, bar.isle.x + bar.isle.width, bar.isle.y + bar.isle.height) : Qt.vector4d(bar.drawn("left"), bar.drawn("top"), width - bar.drawn("right"), height - bar.drawn("bottom"))
+  readonly property vector4d beam: { const h = hole, e = bar.edge, r = glower?.reach ?? 1; return e === "top" ? Qt.vector4d(0, 1, -h.y, r) : e === "bottom" ? Qt.vector4d(0, -1, h.w, r) : e === "left" ? Qt.vector4d(1, 0, -h.x, r) : Qt.vector4d(-1, 0, h.z, r) }
+  readonly property vector4d area: Qt.vector4d(width, height, bar.afloat && !bar.rimAt("top") && !bar.rimAt("bottom") && !bar.rimAt("left") && !bar.rimAt("right") ? 0.01 : round_, 0)      // without a frame an island has no corners around it either
+  readonly property vector4d hole: Qt.vector4d(bar.drawn("left"), bar.drawn("top"), width - bar.drawn("right"), height - bar.drawn("bottom"))
   readonly property vector4d none: Qt.vector4d(0, 0, 0, 0)
   readonly property vector4d d0: drops[0]?.blob ?? none
   readonly property vector4d d1: drops[1]?.blob ?? none
@@ -25,12 +25,19 @@ ShaderEffect {
   readonly property vector4d d5: drops[5]?.blob ?? none
   readonly property vector4d d6: drops[6]?.blob ?? none
   readonly property vector4d d7: drops[7]?.blob ?? none
-  // The frame's bulges. They reach past the edge of the screen, so only their inner corners show.
-  function swell(i) { return bar.parted ? bar.slice(bar.segs[i].from, bar.segs[i].to, -60, bar.thick) : none }
+  // Which drawers belong to the island, so they don't melt with the frame.
+  function loose(i) { return drops[i]?.adrift ? 1 : 0 }
+  readonly property vector4d l0: Qt.vector4d(loose(0), loose(1), loose(2), loose(3))
+  readonly property vector4d l1: Qt.vector4d(loose(4), loose(5), loose(6), loose(7))
+  // The frame's bulges. They reach past the edge of the screen, so only their inner corners show, until they let go of it.
+  // Letting go starts just behind the frame, and the joint holds on until late, so a neck forms and breaks like that of a drop.
+  readonly property real up: Math.max(0, Math.min(1, bar.lift))
+  readonly property real foot: { const from = bar.rimAt(bar.edge) - bulge.x - 2; return up > 0 ? from + (bar.thick - bar.t - from) * up : -60 }
+  function swell(i) { return bar.parted ? bar.slice(bar.segs[i].from, bar.segs[i].to, foot, bar.thick) : none }
   readonly property vector4d g0: swell(0)
   readonly property vector4d g1: swell(1)
   readonly property vector4d g2: swell(2)
-  readonly property vector4d bulge: { const most = Math.max(1, (bar.thick - bar.rimAt(bar.edge)) / 2), k = Math.max(0, Math.min(1, bar.whole)), r = Math.min(round_, most); return Qt.vector4d(r, r + (round_ - r) * k, form ? 1 : 0, bar.parted ? 1 : 0) }
+  readonly property vector4d bulge: { const u = up, most = Math.max(1, (bar.thick - bar.rimAt(bar.edge)) / 2 * (1 - u) + bar.t / 2 * u), k = Math.max(0, Math.min(1, bar.whole)), r = Math.min(round_, most); return Qt.vector4d(r, form ? bar.walled ? soft : 0 : (r + (round_ - r) * k) * (1 - Math.pow(u, 4) * Math.min(1, bar.c.gap / 6)), form && bar.afloat ? 2 : !form && bar.lift > 0 ? 1 : 0, bar.parted ? 1 : 0) }
 
   // The pieces of a form, in place of the frame's bar or the island.
   readonly property var form: bar.form
@@ -64,7 +71,5 @@ ShaderEffect {
   readonly property color line: form?.line ? Bars.paint(form.line.color) : Qt.rgba(0, 0, 0, 0)
   readonly property color glow: form?.glow ? Bars.paint(form.glow) : Qt.rgba(0, 0, 0, 1)
   readonly property vector4d trim: Qt.vector4d(form?.line?.width ?? 0, form?.glow ? 26 : 16, Math.max(0.01, form?.melt ?? 0), bar.vertical ? 1 : 0)
-  // One pixel outside the screen, so the wall itself never shows.
-  readonly property vector4d wall: { const on = bar.walled ? 1 : 0, e = bar.edge; return e === "top" ? Qt.vector4d(0, 1, 1, on) : e === "bottom" ? Qt.vector4d(0, -1, height + 1, on) : e === "left" ? Qt.vector4d(1, 0, 1, on) : Qt.vector4d(-1, 0, width + 1, on) }
   fragmentShader: Qt.resolvedUrl("../shaders/liquid.frag.qsb")
 }

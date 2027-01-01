@@ -1,7 +1,7 @@
 import QtQuick
 import qs.core
 import qs.ui
-// The power menu on the side of the frame, or in a row under the island: icons only, with arrow keys.
+// The power menu on the side of the frame: icons only, with arrow keys.
 Item {
   id: root
   required property var bar
@@ -9,14 +9,13 @@ Item {
     ["lock", "Lock", () => Sys.lock()],
     ["logout", "Log out", () => root.bar.dispatch("hl.dsp.exit()", "exit")], ["power_settings_new", "Shut down", () => Sys.sh("systemctl poweroff")],
     [], ["bedtime", "Sleep", () => Sys.sh("systemctl suspend")], ["cached", "Restart", () => Sys.sh("systemctl reboot")]]
-  readonly property bool flat: bar.pod && !bar.vertical
   readonly property int long: items.length * 96 - 16 + 32
   readonly property int side: bar.flipped ? 6 : 16
-  implicitWidth: flat ? long : bar.pod ? 112 : side + 80 + (bar.flipped ? 16 : 6); implicitHeight: flat ? 112 : long
+  implicitWidth: side + 80 + (bar.flipped ? 16 : 6); implicitHeight: long
   Along {
     id: list
     property int cur: 0
-    vertical: !root.flat; x: root.side; y: 16; spacing: 16; focus: true
+    vertical: true; x: root.side; y: 16; spacing: 16; focus: true
     Component.onCompleted: forceActiveFocus()
     function go(i) { root.bar.close(); root.items[i][2]() }
     function step(d) { let i = cur + d; if (root.items[i] && !root.items[i].length) i += d; if (root.items[i]) cur = i }

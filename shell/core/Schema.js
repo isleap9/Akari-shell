@@ -15,10 +15,10 @@ var EDGES = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "
 var SCREENS = [["all", "All displays"], ["main", "Main display"]]
 
 // hero = a custom block at the top of the page (see Heroes.qml)
-// When opening by pointing is on, for the shape the bar has.
-// Frame shapes that leave part of the edge thin, and bars whose length is free.
-var CUT = ["tabs", "ends", "notch"].map(function (s) { return "bar.style=frame&bar.shape=" + s }).join("|"), NOTCHED = "bar.style=island|bar.style=frame&bar.shape=notch"
-var FRAME_POINT = "bar.style=frame&bar.hover", POINT = FRAME_POINT + "|bar.style=island&bar.islandHover"
+// When opening by pointing is on, for the widgets of the bar.
+// CUT: bars that leave part of the edge thin. NOTCHED: those whose length is free.
+var CUT = "bar.style=island|bar.shape=tabs|bar.shape=ends|bar.shape=notch", NOTCHED = "bar.style=island&bar.shape=full|bar.shape=notch"
+var POINT = "bar.style=frame&bar.hover|bar.style=island&bar.islandHover"
 var PAGES = [
   { id: "network", icon: "wifi", n: "Network", hero: "network", groups: [] },
   { id: "bluetooth", icon: "bluetooth", n: "Bluetooth", hero: "bluetooth", groups: [] },
@@ -161,14 +161,14 @@ var PAGES = [
     { n: "Size and shape", rows: [
       rg("bar.size", "Thickness", 60, 32, 96, " px"),
       rg("bar.radius", "Roundness", 25, 0, 48, " px"),
-      rg("bar.rim", "Frame around the screen", 10, 0, 60, " px", "", { when: "bar.style=frame&bar.rims=false" }),
-      sw("bar.rims", "Size each side by itself", false, "The frame's four sides", { when: "bar.style=frame" }),
-      rg("bar.rimTop", "Top", 10, 0, 60, " px", "", { when: "bar.style=frame&bar.rims" }),
-      rg("bar.rimBottom", "Bottom", 10, 0, 60, " px", "", { when: "bar.style=frame&bar.rims" }),
-      rg("bar.rimLeft", "Left", 10, 0, 60, " px", "", { when: "bar.style=frame&bar.rims" }),
-      rg("bar.rimRight", "Right", 10, 0, 60, " px", "", { when: "bar.style=frame&bar.rims" }),
+      rg("bar.rim", "Frame around the screen", 10, 0, 60, " px", "", { when: "bar.rims=false" }),
+      sw("bar.rims", "Size each side by itself", false, "The frame's four sides"),
+      rg("bar.rimTop", "Top", 10, 0, 60, " px", "", { when: "bar.rims" }),
+      rg("bar.rimBottom", "Bottom", 10, 0, 60, " px", "", { when: "bar.rims" }),
+      rg("bar.rimLeft", "Left", 10, 0, 60, " px", "", { when: "bar.rims" }),
+      rg("bar.rimRight", "Right", 10, 0, 60, " px", "", { when: "bar.rims" }),
       sw("bar.clear", "Keep windows clear of the bar", true, "Off lets them fill the space between its bulges", { when: CUT }),
-      rg("bar.gap", "Gap from the edge", 8, 0, 40, " px", "", { when: "bar.style=island" }),
+      rg("bar.gap", "Gap from the frame", 8, 0, 40, " px", "", { when: "bar.style=island" }),
       rg("bar.length", "Shortest length", 0, 0, 100, "%", "Of the screen. 0 fits its widgets", { when: NOTCHED }),
       pk("bar.place", "Place", "center", [["start", "Start"], ["center", "Middle"], ["end", "End"]], "Along its edge", { when: NOTCHED }),
       rg("bar.air", "Space between widgets", 4, 0, 24, " px"),
@@ -176,25 +176,25 @@ var PAGES = [
       sw("bar.compact", "Shrink to the middle", false, "Shows only the middle widgets until you point at it", { when: "bar.style=island" }),
       sw("bar.shadow", "Shadow", true, "Off in game mode") ] },
     { n: "Pointing", rows: [
-      sw("bar.hover", "Open by pointing", true, "Off opens panels with a click or a shortcut", { when: "bar.style=frame" }),
-      sw("bar.islandHover", "Open by pointing", false, "Off opens panels with a click or a shortcut", { when: "bar.style=island" }) ] },
+      sw("bar.hover", "Open by pointing", true, "Off opens panels with a click or a shortcut"),
+      sw("bar.islandHover", "Open by pointing at the island", false, "Its widgets. Off opens their panels with a click", { when: "bar.style=island" }) ] },
     { n: "Opens when you point at", rows: [
       sw("drawers.statusHover", "Status icons", true, "Their small panels", { when: POINT }),
       sw("drawers.updatesHover", "Updates", false, "What is waiting", { when: POINT }),
       sw("drawers.aiHover", "AI usage", true, "The limits of your plans", { when: POINT }),
-      sw("drawers.levelsHover", "Volume and brightness", true, "The side of the screen", { when: FRAME_POINT }),
-      sw("drawers.sidebarHover", "Sidebar", false, "The top of its side", { when: FRAME_POINT }),
-      sw("drawers.launcherHover", "Launcher", false, "The bottom edge. Off opens it by dragging up", { when: FRAME_POINT }),
-      sw("drawers.toolsHover", "Tools", true, "The bottom corner", { when: FRAME_POINT }) ] },
+      sw("drawers.levelsHover", "Volume and brightness", true, "The side of the screen", { when: "bar.hover" }),
+      sw("drawers.sidebarHover", "Sidebar", false, "The top of its side", { when: "bar.hover" }),
+      sw("drawers.launcherHover", "Launcher", false, "The bottom edge. Off opens it by dragging up", { when: "bar.hover" }),
+      sw("drawers.toolsHover", "Tools", true, "The bottom corner", { when: "bar.hover" }) ] },
     { n: "What the bar shows", rows: [
       pk("bar.controls", "Quick settings as", "sidebar", [["sidebar", "Sidebar"], ["panel", "Panel"]]),
       sw("notif.island", "Notifications come out of the bar", true, "Off shows them in a corner of the screen"),
       sw("bar.shelf", "Catch files dragged onto the bar", true, "They wait on the shelf until you drag them out") ] },
     { n: "Advanced", rows: [
-      rg("drawers.launcherDrag", "Distance to pull out the launcher", 50, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame" }),
-      rg("drawers.sidebarDrag", "Distance to pull out the sidebar", 80, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame" }),
-      rg("drawers.powerDrag", "Distance to pull out the power menu", 30, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame" }),
-      rg("drawers.barDrag", "Distance to pull out a hidden bar", 20, 0, 200, " px", "", { step: 5, spin: true, when: "bar.style=frame&bar.hide" }) ] },
+      rg("drawers.launcherDrag", "Distance to pull out the launcher", 50, 0, 200, " px", "", { step: 5, spin: true }),
+      rg("drawers.sidebarDrag", "Distance to pull out the sidebar", 80, 0, 200, " px", "", { step: 5, spin: true }),
+      rg("drawers.powerDrag", "Distance to pull out the power menu", 30, 0, 200, " px", "", { step: 5, spin: true }),
+      rg("drawers.barDrag", "Distance to pull out a hidden bar", 20, 0, 200, " px", "", { step: 5, spin: true, when: "bar.hide" }) ] },
     { n: "Workspaces", rows: [
       pk("bar.spaces", "Show them as", "shapes", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
       rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces") ] },
@@ -420,15 +420,16 @@ var PRESETS = {
   tabs: ["Tabs", {"bar.style": "frame", "bar.shape": "tabs", "bar.edge": "top", "bar.size": 46, "bar.radius": 22, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar"}],
   ends: ["Ends", {"bar.style": "frame", "bar.shape": "ends", "bar.edge": "top", "bar.size": 46, "bar.radius": 22, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar"}],
   notch: ["Notch", {"bar.style": "frame", "bar.shape": "notch", "bar.edge": "top", "bar.size": 46, "bar.radius": 22, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.space": 20}],
+  // The same bulges, floating.
   island: ["Island", { "bar.style": "island", "bar.edge": "top", "bar.size": 48, "bar.radius": 24, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "ddd d", "bar.controls": "sidebar" }],
+  pills: ["Pills", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 23, "bar.gap": 8, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.shape": "tabs"}],
   // These have a form (see Bars.qml): pieces drawn in place of the plain frame or island.
-  pills: ["Pills", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 23, "bar.gap": 8, "bar.length": 96, "bar.space": 0, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"on": "start", "grow": [4, 4]}, {"on": "center", "grow": [4, 4]}, {"on": "end", "grow": [4, 4]}], "line": {"color": "faint", "width": 1}}}],
   blades: ["Neon Blades", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 6, "bar.gap": 8, "bar.length": 70, "bar.space": 0, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"on": "start", "slant": 14, "grow": [14, 14], "radius": 4, "fill": "primaryC"}, {"on": "center", "slant": 14, "grow": [14, 14], "radius": 4}, {"on": "end", "slant": 14, "grow": [14, 14], "radius": 4, "fill": "secondC"}], "line": {"color": "accent", "width": 2}, "glow": "accent"}}],
   beads: ["Beads", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 23, "bar.gap": 8, "bar.length": 90, "bar.space": 0, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"cross": [0.44, 0.56], "radius": 3, "fill": "ctl"}, {"on": "start", "grow": [4, 4], "fill": "card"}, {"on": "center", "grow": [4, 4], "fill": "card"}, {"on": "end", "grow": [4, 4], "fill": "card"}], "melt": 14}}],
   ticket: ["Ticket", {"bar.style": "island", "bar.edge": "top", "bar.size": 46, "bar.radius": 16, "bar.gap": 8, "bar.length": 0, "bar.space": 40, "bar.place": "center", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"grow": [16, 16], "radius": 14, "corner": "scoop", "fill": "primaryC", "fade": "thirdC"}], "line": {"color": "accent", "width": 1.5}}}],
   cockpit: ["Cockpit", {"bar.style": "island", "bar.edge": "bottom", "bar.size": 46, "bar.radius": 23, "bar.gap": 0, "bar.length": 0, "bar.space": 20, "bar.place": "start", "bar.compact": false, "bar.start": ["launcher", "workspaces"], "bar.center": ["island"], "bar.end": ["updates", "tray", "status", "session"], "bar.spaces": "dots", "bar.minSpaces": 4, "bar.date": "", "bar.controls": "sidebar", "bar.form": {"pieces": [{"edge": true, "corner": "cut", "radius": 16, "grow": [14, 14]}, {"on": "center", "cross": [0.88, 1.2], "radius": 6, "grow": [-60, -60], "cut": true}], "line": {"color": "third", "width": 2}}}]
 }
-var BAR_LOOKS = ["frame", "tabs", "ends", "notch", "island"]      // the ones without a form. All but the island are shapes of the frame
+var BAR_LOOKS = ["frame", "tabs", "ends", "notch", "island", "pills"]      // the ones without a form
 var BAR_STYLES = [["frame", "Frame"], ["island", "Island"]]
 var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces", "view_carousel"], ["apps", "Apps", "apps"],
   ["title", "Window title", "title"], ["clock", "Clock", "schedule"], ["weather", "Weather", "partly_cloudy_day"], ["updates", "Updates", "deployed_code_update"], ["command", "Command", "terminal"], ["island", "Live island", "blur_on"], ["shelf", "File shelf", "inventory_2"], ["mirror", "Mirror", "photo_camera_front"], ["ai", "Assistant", "auto_awesome"], ["usage", "AI usage", "data_usage"], ["media", "Media", "music_note"], ["stats", "System load", "memory"], ["utils", "Quick tools", "construction"],

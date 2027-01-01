@@ -67,7 +67,7 @@ Singleton {
   // What "go back" needs to put a layout back.
   function snap(more) { const was = { extra: o.extra }; for (const k of Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar), Object.keys(o.extra), more, "look.preset")) was[k] = get(k); return was }
   // The look the bar has now: a layout, a generated bar ("gen:..."), or the plain frame or island.
-  readonly property string barLook: Object.keys(o.bar.form).length ? o.look.preset : o.bar.style === "frame" && o.bar.shape !== "full" ? o.bar.shape : o.bar.style
+  readonly property string barLook: Object.keys(o.bar.form).length ? o.look.preset : o.bar.style === "island" ? o.bar.shape === "tabs" ? "pills" : "island" : o.bar.shape === "full" ? "frame" : o.bar.shape
   readonly property var furniture: ["bar.start", "bar.center", "bar.end", "bar.spaces", "bar.minSpaces", "bar.date"]
   // Only the look of a layout: your widgets and the edge stay. furnish() brings its widgets.
   function wear(id) {
@@ -79,14 +79,14 @@ Singleton {
   }
   function furnished(id) { const to = Schema.PRESETS[id]?.[1]; return !to || furniture.every((k) => JSON.stringify(get(k)) === JSON.stringify(to[k])) }
   function furnish(id) { const was = snap([]); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
-  // One of BAR_LOOKS: a shape of the frame, or the island. It takes off the form of a layout and what came with it.
+  // One of BAR_LOOKS: a shape of the frame, or one that floats: the island, or pills. It takes off the form of a layout and what came with it.
   function plain(look) {
     if (Object.keys(o.bar.form).length) {
       for (const k in o.extra) if (JSON.stringify(get(k)) === JSON.stringify(o.extra[k][1])) set(k, o.extra[k][0])
       for (const k in plainBar) set(k, plainBar[k])
       set("extra", {}); set("look.preset", "")
     }
-    set("bar.style", look === "island" ? look : "frame"); set("bar.shape", look === "frame" || look === "island" ? "full" : look)
+    set("bar.style", look === "island" || look === "pills" ? "island" : "frame"); set("bar.shape", look === "pills" ? "tabs" : look === "frame" || look === "island" ? "full" : look)
     if (o.look.preset !== look) set("look.preset", "")
   }
   function load(text) {
@@ -96,8 +96,8 @@ Singleton {
       const now = merge(Schema.defaults(), mine)
       now.bar.style = shape(now.bar.style)
       now.look.preset = shape(now.look.preset)
-      // Until January 2027 these two had a form. Now they are shapes of the frame.
-      if (["tabs", "notch"].includes(now.look.preset) && Object.keys(now.bar.form).length) { now.bar.style = "frame"; now.bar.shape = now.look.preset; now.bar.form = {} }
+      // Until January 2027 these had a form. Now they are shapes of the frame.
+      if (["tabs", "notch", "pills"].includes(now.look.preset) && Object.keys(now.bar.form).length) { const pills = now.look.preset === "pills"; now.bar.style = pills ? "island" : "frame"; now.bar.shape = pills ? "tabs" : now.look.preset; now.bar.form = {} }
       if (!["full", "tabs", "ends", "notch"].includes(now.bar.shape)) now.bar.shape = "full"
       // Until December 2026 the dashboard was called calendar.
       now.keys = now.keys.map((k) => k.a === "calendar" ? Object.assign({}, k, { a: "dashboard" }) : k)

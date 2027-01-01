@@ -4,8 +4,8 @@ import qs.panels
 import qs.ui
 // A drawer of the frame bar: a panel that pours out of one edge of the frame. This holds its place, its movement and its
 // content; Liquid.qml draws the surface from `blob`.
-// On the island (`bar.pod`) the surface starts as the island itself: a panel wider than the island takes its whole shape
-// along, a smaller one pours out underneath it.
+// Under a bulge of the frame, or an island, it comes out of that (`bulge`): a panel wider than it takes its whole shape along, a
+// smaller one pours out underneath.
 Item {
   id: root
   required property var bar
@@ -17,38 +17,37 @@ Item {
   property real push: 0                    // room taken by another drawer on the same edge
   property real reach: 400                 // how long it counts as before it has been open once
   readonly property bool sideways: edge === "left" || edge === "right"
-  readonly property bool pod: bar.pod
-  // The island along its edge: where it is going to be, and where it is now.
-  readonly property real isleAt: bar.pod ? bar.isleTo[0] : 0
-  readonly property real isleLen: bar.pod ? bar.isleTo[1] : 0
-  readonly property real nowAt: bulge ? bulge.from : sideways ? bar.isle.y : bar.isle.x
-  readonly property real nowEnd: bulge ? bulge.to : nowAt + (sideways ? bar.isle.height : bar.isle.width)
+  // The bulge along its edge, where it is now.
+  readonly property real nowAt: bulge ? bulge.from : 0
+  readonly property real nowEnd: bulge ? bulge.to : 0
+  // Whether the bar is over it. If not, it comes straight out of the thin frame, also on the bar's edge.
+  readonly property bool hung: edge === bar.edge && bar.under(along(wantLen, 0), along(wantLen, 0) + wantLen)
+  readonly property bool adrift: !!bulge && bar.afloat      // part of the island, so it stays off the frame
+  readonly property int clear: hung && bar.afloat ? bar.c.gap : 0
+  readonly property real inn: edge === bar.edge && !hung ? bar.rimAt(edge) : bar.inset(edge)      // how deep it begins
   // The bulge of the frame it comes out of, if there is one over it. It opens up from there, as on the island.
-  readonly property var bulge: !pod && edge === bar.edge && grow > 0 ? bar.bulgeFor(along2, along2 + (sideways ? h : w)) : null
-  readonly property bool over: pod && (sideways ? bareH : bareW) > bar.isleOwn - bar.melt * 2
-  function fit(size) { return pod && size < isleLen && isleLen - size < bar.melt * 8 ? isleLen : size }      // no slivers beside it
+  readonly property var bulge: hung && grow > 0 ? bar.bulgeFor(along2, along2 + (sideways ? h : w)) : null
   readonly property real roomW: bar.width - bar.inset("left") - bar.inset("right")
   readonly property real roomH: bar.height - bar.inset("top") - bar.inset("bottom")
+  // One that fills a side goes up to the thin frame where no bar is in its way.
+  readonly property real fillA: edge === "left" ? bar.rimAt("left") : bar.width - bar.rimAt("right") - bareW
+  readonly property real fillTop: bar.insetOver("top", fillA, fillA + bareW)
+  readonly property real fillH: bar.height - fillTop - bar.insetOver("bottom", fillA, fillA + bareW)
 
   // Size, and the place along the edge.
   readonly property real bareW: Math.min(content.implicitWidth, roomW - 48)
-  readonly property real wantW: sideways ? bareW : fit(bareW)
-  readonly property real bareH: align === "fill" ? roomH : Math.min(content.implicitHeight, roomH - 48)
-  readonly property real wantH: sideways ? fit(bareH) : bareH
+  readonly property real wantW: bareW
+  readonly property real bareH: align === "fill" ? fillH : Math.min(content.implicitHeight, roomH - 48)
+  readonly property real wantH: bareH
   property real w: wantW
   property real h: wantH
-  property real pos: along(sideways ? wantH : wantW)
+  property real pos: along(wantLen, clear)
   Behavior on w { enabled: root.grow > 0; Move { base: 440 } }
   Behavior on h { enabled: root.grow > 0 && root.align !== "fill"; Move { base: 440 } }
   Behavior on pos { enabled: root.grow > 0 && root.align === "at"; Move { base: 440 } }
-  function along(size) {
-    if (pod) {
-      const lo = bar.inset(sideways ? "top" : "left"), hi = lo + (sideways ? roomH : roomW) - size, end = isleAt + isleLen - size
-      if (size >= isleLen || align === "mid") return Math.max(lo, Math.min(hi, isleAt + (isleLen - size) / 2))
-      const q = at - size / 2, by = bar.melt * 2
-      return q < isleAt + by ? isleAt : q > end - by ? end : q
-    }
-    const a = bar.inset(sideways ? "top" : "left"), room = sideways ? roomH : roomW, last = a + room - size
+  function along(size, off) {
+    if (align === "fill") return fillTop
+    const a = bar.inset(sideways ? "top" : "left") + off, room = (sideways ? roomH : roomW) - off * 2, last = a + room - size
     if (align === "end") return last
     if (align === "mid") return a + (room - size) / 2
     if (align !== "at") return a
@@ -62,7 +61,7 @@ Item {
   Behavior on grow { Move { base: 440 } }
   readonly property real size: sideways ? w : h
   readonly property real hidden: bar.melt + 8          // far enough behind the edge not to dent it
-  readonly property real front: over ? Math.max(0, grow) * size : grow * (size + hidden) - hidden
+  readonly property real front: grow * (size + hidden) - hidden
   readonly property real depth: Math.max(0, front)
   Timer { id: soon; interval: 16; onTriggered: root.set = true }
   onOpenChanged: {
@@ -104,45 +103,38 @@ Item {
   }
   // left, top, right, bottom of the surface, reaching into the frame on every side that touches it.
   readonly property vector4d blob: {
-    if (pod) {
-      if (grow <= 0 || front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
-      const thin = Math.max(-6, Math.min(10, lead * 0.3)), i = bar.isle, near = push + front + lead
-      const p = a0 + thin + Math.min(0, sway), q = a1 - thin + Math.max(0, sway)
-      const thin2 = (sideways ? i.width : i.height) * (1 - bar.fuse)      // a bar in pieces is still flowing together behind it
-      return edge === "top" ? Qt.vector4d(p, i.y + thin2, q, i.y + i.height + near) : edge === "bottom" ? Qt.vector4d(p, i.y - near, q, i.y + i.height - thin2)
-        : edge === "left" ? Qt.vector4d(i.x + thin2, p, i.x + i.width + near, q) : Qt.vector4d(i.x - near, p, i.x + i.width - thin2, q)
-    }
     if (front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
     const back = hidden + 24, f = front + lead, thin = align === "fill" ? 0 : Math.max(-6, Math.min(10, lead * 0.3))
+    if (adrift) return bar.slice(a0 + Math.max(-6, Math.min(10, lead * 0.3)) + Math.min(0, sway), a1 - Math.max(-6, Math.min(10, lead * 0.3)) + Math.max(0, sway), bar.thick - bar.t, inn + push + front + lead)
     const a = bar.inset(sideways ? "top" : "left"), z = a + (sideways ? roomH : roomW), len = sideways ? h : w
     const from = along2 - a < 0.5 || align === "start" ? a - back : a0 + thin + Math.min(0, sway), p2 = along2 + len
     const to = z - p2 < 0.5 || align === "end" || align === "fill" ? z + back : a1 - thin + Math.max(0, sway)
-    const low = bulge ? bar.inset(edge) : bar.drawn(edge), base = low + (bar.inset(edge) - low) * Math.max(0, Math.min(1, grow)) + push
+    const low = bulge ? inn : bar.drawn(edge), base = low + (inn - low) * Math.max(0, Math.min(1, grow)) + push
     return edge === "top" ? Qt.vector4d(from, base - back, to, base + f) : edge === "bottom" ? Qt.vector4d(from, bar.height - base - f, to, bar.height - base + back)
       : edge === "left" ? Qt.vector4d(base - back, from, base + f, to) : Qt.vector4d(bar.width - base - f, from, bar.width - base + back, to)
   }
   // Where it is now: `pos` moves by itself when it follows a point, and otherwise goes with the size.
-  readonly property real along2: align === "at" ? pos : along(sideways ? h : w)
+  readonly property real along2: align === "at" ? pos : along(sideways ? h : w, clear)
   readonly property real wantLen: sideways ? wantH : wantW
   readonly property real wantDepth: sideways ? wantW : wantH
 
-  // The stretch of the edge it covers. On the island that opens up from the island's own ends.
+  // The stretch of the edge it covers. Under a bulge that opens up from the bulge's own ends.
   readonly property real part_: Math.max(0, grow)
   function from(v) { return Math.max(nowAt, Math.min(nowEnd, v)) }
-  readonly property real a0: pod || bulge ? from(along2) + (along2 - from(along2)) * part_ : along2
-  readonly property real a1: { const e = along2 + (sideways ? h : w); return pod || bulge ? from(e) + (e - from(e)) * part_ : e }
+  readonly property real a0: bulge ? from(along2) + (along2 - from(along2)) * part_ : along2
+  readonly property real a1: { const e = along2 + (sideways ? h : w); return bulge ? from(e) + (e - from(e)) * part_ : e }
 
   width: sideways ? depth : Math.max(0, a1 - a0); height: sideways ? Math.max(0, a1 - a0) : depth
-  x: edge === "left" ? bar.inset("left") + push : edge === "right" ? bar.width - bar.inset("right") - push - depth : a0
-  y: edge === "top" ? bar.inset("top") + push : edge === "bottom" ? bar.height - bar.inset("bottom") - push - depth : a0
+  x: edge === "left" ? inn + push : edge === "right" ? bar.width - inn - push - depth : a0
+  y: edge === "top" ? inn + push : edge === "bottom" ? bar.height - inn - push - depth : a0
   visible: depth > 0
   clip: true
 
   // Where it will sit once fully open. The mask uses this so the pointer can move into a drawer while it grows.
   readonly property rect target: {
     const d = wantDepth, len = wantLen
-    const x = edge === "left" ? bar.inset("left") + push : edge === "right" ? bar.width - bar.inset("right") - push - d : pos
-    const y = edge === "top" ? bar.inset("top") + push : edge === "bottom" ? bar.height - bar.inset("bottom") - push - d : pos
+    const x = edge === "left" ? inn + push : edge === "right" ? bar.width - inn - push - d : pos
+    const y = edge === "top" ? inn + push : edge === "bottom" ? bar.height - inn - push - d : pos
     return Qt.rect(x, y, sideways ? d : len, sideways ? len : d)
   }
   readonly property rect maskArea: open ? target : Qt.rect(0, 0, 0, 0)
@@ -155,12 +147,12 @@ Item {
   function spans(px, py) {
     const p = sideways ? py : px, g = bar.c.radius
     const len = open ? wantLen : grow > 0 ? (sideways ? h : w) : seen || reach
-    const a = open ? pos : grow > 0 ? along2 : along(len)
+    const a = open ? pos : grow > 0 ? along2 : along(len, clear)
     return p >= a - g && p <= a + len + g
   }
   function within(px, py, corner, all) {
     const deep = open ? wantDepth : align === "at" ? 0 : depth
-    const lim = deep > 0 || all || edge !== bar.edge ? Math.max(2, (deep > 0 ? bar.inset(edge) : bar.insetAt(edge, px, py)) + push + deep) + (corner ? bar.c.radius : 0) : 3
+    const lim = deep > 0 || all || edge !== bar.edge ? Math.max(2, (deep > 0 ? inn : bar.insetAt(edge, px, py)) + push + deep) + (corner ? bar.c.radius : 0) : bar.afloat ? Math.max(3, bar.rimAt(edge)) : 3
     return bar.dist(edge, px, py) <= lim && spans(px, py)
   }
   // Whether it is over the open drawer, with some room around it.
@@ -188,8 +180,7 @@ Item {
     PanelContent {
       id: content
       bar: root.bar
-      width: root.pod && !root.sideways ? Math.min(root.w, root.bareW) : root.w; height: root.pod && root.sideways ? Math.min(root.h, root.bareH) : root.h
-      x: (root.w - width) / 2; y: (root.h - height) / 2
+      width: root.w; height: root.h
     }
   }
 }

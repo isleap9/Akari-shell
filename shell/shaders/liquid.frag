@@ -11,18 +11,18 @@ layout(std140, binding = 0) uniform buf {
   float round_;    // corner radius
   float shade;     // strength of the shadow
   vec4 color;
-  vec4 area;       // width and height of the window, 0, the island's corner radius (0 = a frame)
-  vec4 hole;       // the frame's opening, or the island itself: left, top, right, bottom
+  vec4 area;       // width and height of the window, the corner radius of the frame's opening
+  vec4 hole;       // the frame's opening: left, top, right, bottom
   vec4 d0; vec4 d1; vec4 d2; vec4 d3; vec4 d4; vec4 d5; vec4 d6; vec4 d7;      // drawers, the same way
   vec4 g0; vec4 g1; vec4 g2;             // the frame's bulges, the same way
-  vec4 bulge;                            // their corner radius, how round they join the frame, 1 = a form takes the island's place, 1 = on
+  vec4 bulge;                            // their corner radius, how round they join the frame, what floats (1 = the bulges, 2 = the form), 1 = bulges on
+  vec4 l0; vec4 l1;                      // which drawers belong to what floats
   vec4 p0; vec4 p1; vec4 p2; vec4 p3; vec4 p4; vec4 p5;      // pieces: left, top, right, bottom
   vec4 s0; vec4 s1; vec4 s2; vec4 s3; vec4 s4; vec4 s5;      // corner radius, corner (0 round, 1 cut, 2 scooped), 1 = cuts away, slant
   vec4 c0; vec4 c1; vec4 c2; vec4 c3; vec4 c4; vec4 c5;      // colour where it begins
   vec4 e0; vec4 e1; vec4 e2; vec4 e3; vec4 e4; vec4 e5;      // and where it ends
   vec4 line; vec4 glow;                  // outline, and the shadow's colour
   vec4 trim;                             // outline width, shadow reach, how round pieces melt together, 1 = the bar stands upright
-  vec4 wall;                             // a line at the edge of the screen the pieces flare out to: normal x, y, offset, 1 = on
   vec4 lamp;                             // the glow's colour and strength
   vec4 beam;                             // distance from the frame's bar: normal x, y, offset (0 = everywhere), and how far the glow reaches
 };
@@ -87,28 +87,36 @@ void add(inout float d, inout vec4 col, vec2 p, vec4 r) {
   d = melt(d, e, soft);
 }
 
+void drop(inout float d, inout vec4 col, inout float e, inout vec2 n, inout vec4 tint, vec2 p, vec4 r, float own) {
+  if (own > 0.5) grow(e, n, tint, p, r); else add(d, col, p, r);
+}
+
 void main() {
   vec2 p = qt_TexCoord0 * area.xy;
-  bool pod = area.w > 0.0;
-  float d = pod ? bulge.z > 0.5 ? 10000.0 : slab(p, hole, area.w) : -slab(p, hole, round_);
-  vec4 col = color;
+  // `d` is the frame with what hangs from it, `e` what floats: an island, its drawers, or the pieces of a form.
+  float d = -slab(p, hole, area.z), e = 10000.0;
+  vec2 g = -way(p, hole, area.z), n = vec2(0.0);
+  vec4 col = color, tint = color;
+  bool adrift = bulge.z > 0.5;
   if (bulge.w > 0.5) {
-    float e = 10000.0;
-    vec2 n = vec2(0.0), g = -way(p, hole, round_);
     swell(e, n, p, g0); swell(e, n, p, g1); swell(e, n, p, g2);
-    fuse(d, g, e, n, bulge.y);
+    if (!adrift) { fuse(d, g, e, n, bulge.y); e = 10000.0; }
   }
-  put(d, col, p, p0, s0, c0, e0); put(d, col, p, p1, s1, c1, e1); put(d, col, p, p2, s2, c2, e2);
-  put(d, col, p, p3, s3, c3, e3); put(d, col, p, p4, s4, c4, e4); put(d, col, p, p5, s5, c5, e5);
-  bite(d, p, p0, s0); bite(d, p, p1, s1); bite(d, p, p2, s2); bite(d, p, p3, s3); bite(d, p, p4, s4); bite(d, p, p5, s5);
-  if (wall.w > 0.5 && d < soft) d = min(d, melt(d, dot(p, wall.xy) + wall.z, soft));
-  if (pod) {
-    vec2 g = way(p, hole, area.w);
-    grow(d, g, col, p, d0); grow(d, g, col, p, d1); grow(d, g, col, p, d2); grow(d, g, col, p, d3);
-    grow(d, g, col, p, d4); grow(d, g, col, p, d5); grow(d, g, col, p, d6); grow(d, g, col, p, d7);
+  if (bulge.z > 1.5) {
+    put(e, tint, p, p0, s0, c0, e0); put(e, tint, p, p1, s1, c1, e1); put(e, tint, p, p2, s2, c2, e2);
+    put(e, tint, p, p3, s3, c3, e3); put(e, tint, p, p4, s4, c4, e4); put(e, tint, p, p5, s5, c5, e5);
+    bite(e, p, p0, s0); bite(e, p, p1, s1); bite(e, p, p2, s2); bite(e, p, p3, s3); bite(e, p, p4, s4); bite(e, p, p5, s5);
+    if (!none(p0)) n = way(p, p0, s0.x);
   } else {
-    add(d, col, p, d0); add(d, col, p, d1); add(d, col, p, d2); add(d, col, p, d3);
-    add(d, col, p, d4); add(d, col, p, d5); add(d, col, p, d6); add(d, col, p, d7);
+    put(d, col, p, p0, s0, c0, e0); put(d, col, p, p1, s1, c1, e1); put(d, col, p, p2, s2, c2, e2);
+    put(d, col, p, p3, s3, c3, e3); put(d, col, p, p4, s4, c4, e4); put(d, col, p, p5, s5, c5, e5);
+    bite(d, p, p0, s0); bite(d, p, p1, s1); bite(d, p, p2, s2); bite(d, p, p3, s3); bite(d, p, p4, s4); bite(d, p, p5, s5);
+  }
+  drop(d, col, e, n, tint, p, d0, l0.x); drop(d, col, e, n, tint, p, d1, l0.y); drop(d, col, e, n, tint, p, d2, l0.z); drop(d, col, e, n, tint, p, d3, l0.w);
+  drop(d, col, e, n, tint, p, d4, l1.x); drop(d, col, e, n, tint, p, d5, l1.y); drop(d, col, e, n, tint, p, d6, l1.z); drop(d, col, e, n, tint, p, d7, l1.w);
+  if (adrift) {
+    col = mix(col, tint, smoothstep(-3.0, 3.0, d - e));
+    fuse(d, g, e, n, bulge.y);
   }
   float w = max(fwidth(d), 0.0001);
   float body = clamp(0.5 - d / w, 0.0, 1.0);

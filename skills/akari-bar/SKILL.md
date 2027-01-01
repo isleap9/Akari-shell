@@ -5,7 +5,7 @@ description: Invent a new bar (panel, taskbar, status bar) for the Akari desktop
 
 # Make an Akari bar
 
-The user describes a bar, and you draw it. Every generated bar runs on one of two engines, `frame` or `island`, which handle panels, pointing, dragging and notifications. On top of that it gets a **form** of its own: up to six pieces that make its silhouette. When a panel opens, the pieces flow together into the plain frame or island and part again afterwards. That works by itself for every form.
+The user describes a bar, and you draw it. There is always a thin frame around the screen. Every generated bar runs on one of two engines, `frame` (the bar is part of it) or `island` (the bar floats inside it), which handle panels, pointing, dragging and notifications. On top of that it gets a **form** of its own: up to six pieces that make its silhouette. When a panel opens, the pieces flow together into one plain bar and part again afterwards. That works by itself for every form.
 
 So a new bar needs a form. A file with only other sizes and widgets is the built-in bar again, and not what was asked for, unless the user really only wants that.
 
@@ -49,7 +49,7 @@ A piece, where everything is optional:
 | `span` | `[0, 1]` | Which stretch of that, as fractions. `[0.4, 0.6]` is the middle fifth |
 | `grow` | `[0, 0]` | Pixels added before and after. Negative makes it shorter |
 | `cross` | `[0, 1]` | From where to where across the bar's thickness, 0 at the side of the screen's edge, 1 at the inner side. -0.5 to 1.5, so `[0.44, 0.56]` is a thin wire and `[0.9, 1]` an underline |
-| `edge` | `false` | Reaches to the edge of the screen and flares out there, like a notch. Use `"bar.gap": 0` with it on an island |
+| `edge` | `false` | Grows out of the frame and flares out there, like a notch. Use `"bar.gap": 0` with it on an island |
 | `radius` | `bar.radius` | 0 to 60. Half of `bar.size` makes a pill |
 | `corner` | `round` | `round`, `cut` (straight, bevelled) or `scoop` (hollow, like a ticket) |
 | `slant` | 0 | -60 to 60 pixels, leans the piece over |
@@ -76,7 +76,7 @@ Mix these and go further. Most of them come with the shell already (`akari prese
 
 1. Read what is on now, so you can tell the user how to go back: `akari get look.preset` and `akari get --json bar`.
 2. Turn the description into a silhouette before you write anything: what outline would someone recognise? "Drifting capsule" could be a pill with two small drops melting off its ends, "circuit board" a wire with bevelled chips. Say it in a sentence. Ask one short question only if there is nothing to go on.
-3. Choose the engine: `frame` when it should surround the screen or grow from its edge all around, otherwise `island`.
+3. Choose the engine: `frame` when it should grow out of the frame along the whole edge, otherwise `island`. Plain tabs, ends, a notch, an island and pills are built in (`akari preset`), so offer those when that is all they want.
 4. Write the file. If the name is taken by another bar, pick another. A bar that is being changed keeps its name.
 5. `akari bar check <id>`, and fix what it reports. If it says "Not ready", the shell is reloading: wait a few seconds.
 6. `akari bar <id>` puts it on. Run it again after every edit.

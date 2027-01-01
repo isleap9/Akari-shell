@@ -19,7 +19,7 @@ Item {
   required property string kind
   readonly property var kinds: ({ net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools })
   // Beside the frame's thin edges the content sits closer to the edge.
-  readonly property bool rimmed: !bar.pod && (kind === "levels" || kind === "notices" || kind === "tools")
+  readonly property bool rimmed: (kind === "levels" || kind === "notices" || kind === "tools")
   readonly property int lead: rimmed && kind === "notices" && Cfg.o.notif.pos.startsWith("top") ? 6 : 16
   readonly property bool onLeft: rimmed && (kind === "notices" ? Cfg.o.notif.pos.endsWith("left") !== bar.flipped : bar.flipped)
   implicitWidth: ld.implicitWidth + (rimmed ? 22 : 32); implicitHeight: ld.implicitHeight + (rimmed && kind !== "levels" ? 22 : 32)
@@ -231,7 +231,7 @@ Item {
     id: levels
     Along {
       id: lv
-      vertical: !root.bar.pod || root.bar.vertical      // side by side under the island
+      vertical: true
       readonly property var screen: Bright.screens.find((s) => s.name === root.bar.screen?.name) ?? null
       Component.onCompleted: Bright.look()
       spacing: 12
