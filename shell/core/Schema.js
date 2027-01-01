@@ -387,14 +387,21 @@ var EXTRA = {
     { k: "SUPER + P", a: "session" }, { k: "SUPER + ALT + E", a: "custom", c: "thunar" }, { k: "SUPER + E", a: "files" },
     { k: "SUPER + SPACE", a: "launcher" }, { k: "SUPER + A", a: "dashboard" }, { k: "SUPER + X", a: "controls" },
     { k: "SUPER + TAB", a: "overview" }, { k: "SUPER + R", a: "reload" },
-    { k: "SUPER + D", a: "custom", c: "discord" }, { k: "SUPER + M", a: "custom", c: "spotify" },
+    { k: "SUPER + D", a: "chatSpace" }, { k: "SUPER + M", a: "musicSpace" },
     { k: "SUPER + W", a: "float" }, { k: "SUPER + F", a: "maximize" }, { k: "SUPER + SHIFT + F", a: "fullscreen" },
     { k: "SUPER + J", a: "focusLeft" }, { k: "SUPER + L", a: "focusRight" }, { k: "SUPER + I", a: "focusUp" }, { k: "SUPER + K", a: "focusDown" },
     { k: "SUPER + S", a: "scratch" }, { k: "SUPER + N", a: "controls" },
     { k: "SUPER + SHIFT + C", a: "clipboard" }, { k: "SUPER + SHIFT + S", a: "shotArea" }, { k: "SUPER + SHIFT + V", a: "capture" },
     { k: "SUPER + SHIFT + W", a: "wallpapers" }, { k: "SUPER + SHIFT + T", a: "themes" }, { k: "SUPER + ALT + SPACE", a: "controls" },
     { k: "SUPER + SHIFT + L", a: "lock" }, { k: "SUPER + SHIFT + P", a: "colorPick" },
-    { k: "SUPER + PERIOD", a: "emoji" }, { k: "SUPER + COMMA", a: "settings" }
+    { k: "SUPER + PERIOD", a: "emoji" }, { k: "SUPER + COMMA", a: "settings" },
+    { k: "SUPER + G", a: "gamebar" }, { k: "SUPER + SLASH", a: "cheatsheet" }, { k: "SUPER + SHIFT + A", a: "assistant" },
+    { k: "SUPER + SHIFT + M", a: "lyrics" }, { k: "CTRL + SHIFT + ESCAPE", a: "performance" }, { k: "SUPER + SHIFT + D", a: "shelf" },
+    { k: "SUPER + SHIFT + R", a: "record" }, { k: "SUPER + ALT + R", a: "recordArea" },
+    { k: "SUPER + SHIFT + X", a: "shotText" }, { k: "SUPER + SHIFT + Q", a: "shotCode" },
+    { k: "PRINT", a: "shotScreen" }, { k: "SUPER + ALT + S", a: "shotWindow" },
+    { k: "SUPER + ALT + W", a: "nextWall" }, { k: "SUPER + ALT + D", a: "arrange" }, { k: "SUPER + ALT + M", a: "mirror" },
+    { k: "SUPER + SHIFT + SPACE", a: "custom", c: "qs -c akari ipc call shell launch translate" }
   ]
 }
 

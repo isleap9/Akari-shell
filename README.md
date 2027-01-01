@@ -106,7 +106,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **AI:** ask Claude Code or OpenCode for a theme, a bar, a whole look or any other change, from Settings > AI or a terminal. See [Skills](#skills-for-claude-code-and-opencode).
 - **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Panels > App launcher and Settings > Panels > Bar > App launcher.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
-- **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Pick "Discord space" or "Spotify space" as the action of a shortcut in Settings > Input > Keybinds. From then on, that app always opens in its space.
+- **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Super + D and Super + M by default. While a shortcut uses a space, that app always opens in it. Setups from before this have to pick "Discord space" or "Spotify space" themselves, in Settings > Input > Keybinds.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
 - **Settings:** network, Bluetooth, displays, sound, input, fonts, colours, wallpaper, desktop widgets, lock and login, dashboard, bar, dock, notifications, windows, power, default apps, date and time.
 - **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Thunar, Kitty, fish, btop, cava, VS Code, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Thunar also follows the Opacity setting. Reopen Thunar to see new colours and transparency.
@@ -127,7 +127,8 @@ All of these can be changed in Settings > Input > Keybinds.
 | Super + Tab | Workspace overview |
 | Super + Comma | Settings |
 | Super + P | Power menu |
-| Super + T, B, C, D, M | Kitty, Chrome, VS Code, Discord, Spotify |
+| Super + T, B, C | Kitty, Chrome, VS Code |
+| Super + D, M | Discord and Spotify, each in a space of its own |
 | Super + E, Alt + E | Files, Thunar |
 | Super + Q, W, F, Shift + F | Close, float, maximise, fullscreen |
 | Super + J, L, I, K | Focus left, right, up, down |
@@ -138,6 +139,19 @@ All of these can be changed in Settings > Input > Keybinds.
 | Super + Shift + P | Pick a colour |
 | Super + Shift + L | Lock |
 | Super + R | Restart the shell |
+| Super + Slash | All keybinds |
+| Super + G | Game bar |
+| Super + Shift + A | Assistant |
+| Super + Shift + M | Lyrics and media |
+| Ctrl + Shift + Escape | Performance |
+| Super + Shift + D | File shelf |
+| Super + Shift + Space | Translate |
+| Super + Shift + R, Alt + R | Record the screen, record an area |
+| Print, Super + Alt + S | Screenshot a screen, a window |
+| Super + Shift + X, Q | Copy text from the screen, read a QR code |
+| Super + Alt + W | Next wallpaper |
+| Super + Alt + D | Arrange desktop widgets |
+| Super + Alt + M | Mirror |
 
 Workspaces (Super with 1 to 0, Shift to move a window there), mouse binds, brightness and media keys are in `~/.config/hypr/modules/`.
 
