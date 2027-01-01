@@ -64,7 +64,7 @@ That short link only loads [`install.sh`](install.sh) from this repo. It asks on
 - **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
 - **Snapshots:** Btrfs with Snapper. Every pacman run makes one, and the boot menu can start them. `limine-snapper-restore` makes the one you started permanent.
 - **Repositories:** Arch's own, plus CachyOS's as the last one, so it only gives packages that Arch doesn't have (the Limine tools and `yay`).
-- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation and monitor brightness tools, installed in a terminal when you choose them. Open it again from the app launcher, Settings > About or `akari hello`, or give it a shortcut in Settings > Input > Keybinds.
+- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation, dictation and monitor brightness tools, installed in a terminal when you choose them. Open it again from the app launcher, Settings > About or `akari hello`, or give it a shortcut in Settings > Input > Keybinds.
 - **Also:** optional disk encryption, compressed swap in memory, and drivers for AMD, Intel and NVIDIA.
 
 ### On an Arch you already have
@@ -100,6 +100,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Hot corners:** rest the pointer in a corner of the screen to open the overview, the launcher, a screenshot and so on. Off until you choose something in Settings > Panels > Hot corners.
 - **Rules per app:** let an app open floating, maximised, on a certain workspace or screen, see-through, or hidden from screen sharing. In Settings > Windows > Rules per app.
 - **Websites as apps:** give a name and an address, and the site opens in a window of its own, without tabs or an address bar. It gets its own icon, and works in the launcher, the dock, shortcuts and the rules per app. In Settings > Apps > Websites as apps. It takes Chrome, Chromium, Brave, Edge, Vivaldi or Helium.
+- **Dictation:** hold a shortcut and talk, or press it to start and again to stop, and the text is typed into the window you are in. The bar shows that it listens. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) does it on your PC, in the language you speak, and nothing goes online apart from downloading the model once (574 MB). It wants a graphics card. Get "Dictation" in Akari Hello, then the model and a shortcut in Settings > Audio > Dictation.
 - **File shelf:** drag files onto the bar and drag them out later.
 - **Notifications:** grouped by app, with a history. One with a verification code has a button that copies just the code.
 - **A wallpaper for each screen:** choose all screens or one at the top of the wallpaper switcher. Colours, lock and login screen follow the main screen.

@@ -45,7 +45,7 @@ var PAGES = [
       sw("media.lyrics", "Synced lyrics", true, "Sends the song and artist to lrclib.net") ] } ] },
   { id: "dictation", icon: "speech_to_text", n: "Dictation", hero: "dictation", groups: [
     { n: "Behaviour", rows: [
-      pk("dictate.lang", "Language", "auto", [["auto", "Detect"], ["en", "English"], ["it", "Italian"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["pt", "Portuguese"], ["nl", "Dutch"], ["pl", "Polish"], ["ru", "Russian"], ["uk", "Ukrainian"], ["tr", "Turkish"], ["ja", "Japanese"], ["zh", "Chinese"], ["ko", "Korean"]], "Detecting it works for each sentence on its own"),
+      pk("dictate.lang", "Language", "auto", [["auto", "Detect"], ["en", "English"], ["it", "Italian"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["pt", "Portuguese"], ["nl", "Dutch"], ["pl", "Polish"], ["ru", "Russian"], ["uk", "Ukrainian"], ["tr", "Turkish"], ["ja", "Japanese"], ["zh", "Chinese"], ["ko", "Korean"]], "Detect lets you switch languages from one time to the next"),
       pk("dictate.keep", "Free the graphics memory", 5, [[1, "After a minute"], [5, "After 5 minutes"], [30, "After 30 minutes"]], "It holds about 1 GB. Loading it again takes half a second"),
       sw("status.talk", "Show it in the bar", true, "With the status icons, only while it listens") ] } ] },
   { id: "pointer", icon: "mouse", n: "Mouse and pointer", hero: "pointer", groups: [
