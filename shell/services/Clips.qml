@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.core
 
 // Favourites of the clipboard. cliphist forgets old things, so each favourite is a copy of its own:
@@ -42,7 +43,14 @@ Singleton {
     save(all.filter((y) => y.f !== x.f))
     Sys.sh("cliphist store < " + Sys.q(dir + "/" + x.f) + " && rm -f " + Sys.q(dir + "/" + x.f))
   }
-  function use(x) { Sys.sh("wl-copy " + (x.pic ? "" : "--type text/plain ") + "< " + Sys.q(dir + "/" + x.f)) }
+  function use(x, paste) { give("wl-copy " + (x.pic ? "" : "--type text/plain ") + "< " + Sys.q(dir + "/" + x.f), x.pic, paste) }
+  // Runs a command that copies something, then presses paste in the window you were in. Terminals want Shift for text, but not
+  // for a picture, which only programs in them can read. Without a window there it is only copied.
+  function give(copy, pic, paste) {
+    const w = paste ? Hyprland.activeToplevel : null, here = w && (w.workspace === Hyprland.focusedWorkspace || w.workspace?.name.startsWith("special"))
+    const shift = !pic && (Sys.entryFor(w?.wayland?.appId ?? "")?.categories.includes("TerminalEmulator") ?? false)
+    Sys.sh(copy + (here ? " && sleep 0.15 && hyprctl dispatch " + Sys.q("hl.dsp.send_shortcut({ mods = \"CTRL" + (shift ? " SHIFT" : "") + "\", key = \"V\", window = \"address:0x" + w.address.replace(/^0x/, "") + "\" })") : ""))
+  }
   // Empties the history. cliphist counts from 1 again after that, so the old numbers mean nothing.
   function wipe(pics) { Sys.sh("cliphist wipe; rm -rf " + Sys.q(pics)); if (all.length) save(all.map((x) => Object.assign({}, x, { id: "" }))) }
 }

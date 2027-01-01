@@ -345,6 +345,7 @@ var PAGES = [
     { n: "Tools", rows: [
       sw("launcher.clipboard", "Clipboard history", true, "The ; shortcut and its button"),
       sw("launcher.emoji", "Emoji picker", true, "The : shortcut and its button"),
+      sw("launcher.paste", "Paste what you pick", true, "From the clipboard history and the emoji, into the window you were in. Shift + Enter only copies", { when: "launcher.clipboard|launcher.emoji" }),
       sw("launcher.translate", "Translate", true, "The @ shortcut and its button"),
       sw("launcher.files", "File search", true, "Start with / to find files in your home folder") ] },
     { n: "Results", rows: [

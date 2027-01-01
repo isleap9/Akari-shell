@@ -180,9 +180,9 @@ Item {
       return clipRow(fav && !pic ? fav.text : line, line, pic, unpacked ? "file://" + pics + "/" + id : "", fav, {
         star: () => fav ? Clips.remove(fav) : Clips.add(id, line, pic),
         drop: () => { Sys.sh("printf %s " + Sys.q(l) + " | cliphist delete"); clips = clips.filter((x) => x !== l) },
-        run: () => Sys.sh("cliphist decode " + Sys.q(id) + " | wl-copy") })
+        run: (paste) => Clips.give("cliphist decode " + Sys.q(id) + " | wl-copy", pic, paste) })
     })
-    return rows.concat(Clips.all.filter((x) => !seen.includes(x.f)).map((x) => clipRow(x.text, x.line, x.pic, "file://" + Clips.dir + "/" + x.f, x, { star: () => { Clips.remove(x); clipAgain.restart() }, run: () => Clips.use(x) })))
+    return rows.concat(Clips.all.filter((x) => !seen.includes(x.f)).map((x) => clipRow(x.text, x.line, x.pic, "file://" + Clips.dir + "/" + x.f, x, { star: () => { Clips.remove(x); clipAgain.restart() }, run: (paste) => Clips.use(x, paste) })))
   }
   Timer { id: clipAgain; interval: 300; onTriggered: if (root.kind === "clipboard") clipP.running = true }
   function wipeClips() { if (!wiping) { wiping = true; return } wiping = false; Clips.wipe(pics); unpacked = false; clips = []; list.currentIndex = 0 }
@@ -214,7 +214,7 @@ Item {
         return hits.length ? hits : none(f ? "No matches" : clipGroup === "star" ? "No favourites yet" : "Nothing copied yet", clipGroup === "star" && !f ? "Ctrl + S keeps the chosen one" : "")
       }
       const hits = emoji.filter((e) => f.split(" ").every((w) => e.n.toLowerCase().includes(w))).slice(0, 300)
-      return hits.length ? hits.map((e) => ({ name: e.n, emoji: e.c, run: () => Quickshell.clipboardText = e.c })) : none("No matches")
+      return hits.length ? hits.map((e) => ({ name: e.n, emoji: e.c, run: (paste) => Clips.give("printf %s " + Sys.q(e.c) + " | wl-copy", false, paste) })) : none("No matches")
     }
     const out = [], n = c.calc && t ? sum(t) : null
     if (n !== null && n !== "") out.push({ name: String(n), sub: "Copy the result", icon: "calculate", run: () => Quickshell.clipboardText = String(n) })
@@ -240,11 +240,13 @@ Item {
     }
     return out
   }
-  function run(r) { if (r) { bar.close(); r.run() } }
+  // What was copied goes into the window you were in, unless you only want to copy it.
+  readonly property bool pastes: c.paste && (kind === "clipboard" || kind === "emoji")
+  function run(r, copy) { if (r) { const p = pastes && !copy; bar.close(); r.run(p) } }
   function mode(m) { if (!root.c[m]) return; field.text = kind === m ? "" : ({ clipboard: ";", emoji: ":", translate: "@" })[m]; q = field.text; list.currentIndex = 0; faces.currentIndex = 0; field.input.forceActiveFocus(); field.input.cursorPosition = field.text.length }
-  function go() {
-    if (listing) run(results[list.currentIndex])
-    else if (kind === "emoji") run(results[faces.currentIndex])
+  function go(copy) {
+    if (listing) run(results[list.currentIndex], copy)
+    else if (kind === "emoji") run(results[faces.currentIndex], copy)
     else if (listStyle) { const a = shownApps[appList.currentIndex]; if (a) { bar.close(); start(a) } }
     else { const a = shownApps[grid.currentIndex]; if (a) { bar.close(); start(a) } }
   }
@@ -299,7 +301,7 @@ Item {
     input.Keys.onLeftPressed: (e) => { if (root.listing || (root.listStyle && root.kind !== "emoji")) e.accepted = false; else area.moveCurrentIndexLeft() }
     input.Keys.onRightPressed: (e) => { if (root.listing || (root.listStyle && root.kind !== "emoji")) e.accepted = false; else area.moveCurrentIndexRight() }
     input.Keys.onTabPressed: { if (root.kind === "clipboard") { root.clipGroup = root.clipGroups[(root.clipGroups.findIndex((g) => g[0] === root.clipGroup) + 1) % root.clipGroups.length][0]; list.currentIndex = 0; return } if (root.q || !root.c.groups) return; const i = root.groups.findIndex((g) => g[0] === root.group); root.group = root.groups[(i + 1) % root.groups.length][0]; root.resetApps() }
-    input.Keys.onReturnPressed: root.go()
+    input.Keys.onReturnPressed: (e) => root.go((e.modifiers & Qt.ShiftModifier) !== 0)
     input.Keys.onEscapePressed: { if (root.q) { text = ""; root.q = "" } else root.bar.close() }
   }
   Row {
@@ -377,11 +379,11 @@ Item {
     enabled: !root.q && root.listStyle
     visible: opacity > 0; opacity: root.q || !root.listStyle ? 0 : 1
     Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
-    anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; topMargin: 8; bottomMargin: 6 }
+    anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; topMargin: 8; bottomMargin: 22 }
     clip: true; boundsBehavior: Flickable.StopAtBounds
     spacing: root.listGap
     model: root.shownApps
-    highlightMoveDuration: Theme.ms(260)
+    highlightMoveDuration: Theme.ms(260); highlightResizeDuration: 0
     highlight: Rectangle { radius: 20; color: Theme.secondC }
     delegate: Item {
       id: appRow
@@ -496,7 +498,8 @@ Item {
         RowLayout {
           visible: !found.r?.idle      // a hint has nothing to copy or open
           Layout.fillWidth: true; spacing: 6
-          Btn { Layout.fillWidth: true; h: 40; on: true; text: found.r?.entry ? "Open" : root.kind === "clipboard" || root.kind === "translate" ? "Copy" : "Go"; onClicked: root.run(found.r) }
+          Btn { Layout.fillWidth: true; h: 40; on: true; text: found.r?.entry ? "Open" : root.pastes ? "Paste" : root.kind === "clipboard" || root.kind === "translate" ? "Copy" : "Go"; onClicked: root.run(found.r) }
+          Btn { visible: root.pastes; h: 40; icon: "content_copy"; Accessible.name: "Only copy"; onClicked: root.run(found.r, true) }
           Btn { visible: !!found.r?.reveal; h: 40; icon: "folder_open"; text: "Folder"; Accessible.name: "Show in folder"; onClicked: { root.bar.close(); Sys.sh("xdg-open " + Sys.q(found.r.reveal)) } }
           Btn { visible: !!found.r?.entry; h: 40; readonly property bool held: !!found.r?.entry && root.pinned(found.r.entry); on: held; square: held; icon: "keep"; Accessible.name: "Keep in the dock"; onClicked: root.pin(found.r.entry) }
           Btn { visible: !!found.r?.link; h: 40; icon: "open_in_new"; Accessible.name: "Open the link"; onClicked: { const u = found.r.link; root.bar.close(); Qt.openUrlExternally(u) } }
