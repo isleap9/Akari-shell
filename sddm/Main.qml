@@ -296,12 +296,13 @@ Rectangle {
       id: picker
       property bool open: false
       property int at: 0
+      property real wide: 0      // the longest name
       function show() { at = Math.max(0, root.sessionIndex); open = true; forceActiveFocus() }
       function close() { open = false; root.toField() }
       function pick(i) { root.sessionIndex = i; close() }
       onActiveFocusChanged: if (!activeFocus) open = false
       anchors { left: parent.left; leftMargin: 32; bottom: parent.bottom; bottomMargin: 32 + desk.height + 8 }
-      width: Math.min(parent.width - 64, Math.max(240, desk.width, names.implicitWidth + 16)); height: Math.min(names.implicitHeight + 16, parent.height - 160)
+      width: Math.min(parent.width - 64, Math.max(240, desk.width, wide + 16)); height: Math.min(names.implicitHeight + 16, parent.height - 160)
       radius: 26; color: config.card
       visible: opacity > 0; enabled: open
       opacity: open ? 1 : 0; scale: open ? 1 : 0.92; transformOrigin: Item.BottomLeft
@@ -331,13 +332,13 @@ Rectangle {
               required property int index
               readonly property bool chosen: index === root.sessionIndex
               readonly property color tone: chosen ? config.secondInk : config.fg
-              width: list.width; implicitWidth: what.implicitWidth + 74; height: 48; radius: 18
+              width: list.width; height: 48; radius: 18
               color: chosen ? config.secondC : "transparent"
               Accessible.role: Accessible.ListItem
               Accessible.name: modelData.name
               Rectangle { anchors.fill: parent; radius: parent.radius; color: line.tone; opacity: press.pressed ? 0.12 : picker.at === line.index ? 0.08 : 0 }
               I { x: 14; anchors.verticalCenter: parent.verticalCenter; visible: line.chosen; text: "check"; color: line.tone }
-              T { id: what; anchors { left: parent.left; leftMargin: 48; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: line.modelData.name; color: line.tone; weight: line.chosen ? Font.DemiBold : Font.Medium }
+              T { onImplicitWidthChanged: picker.wide = Math.max(picker.wide, implicitWidth + 66); anchors { left: parent.left; leftMargin: 48; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: line.modelData.name; color: line.tone; weight: line.chosen ? Font.DemiBold : Font.Medium }
               HoverHandler { cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) picker.at = line.index }
               TapHandler { id: press; onTapped: picker.pick(line.index) }
             }
