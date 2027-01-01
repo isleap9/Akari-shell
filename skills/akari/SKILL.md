@@ -13,6 +13,9 @@ akari get dock.size          # read one
 akari set dock.hide true     # change one
 akari toggle desk.on         # flip a switch
 akari settings bar           # open that page of Settings for the user
+akari hello                  # open Akari Hello
+akari hello list --json      # optional groups, packages and what is installed
+akari hello install <id>...  # install chosen groups or packages in a terminal
 akari help                   # everything else
 ```
 
@@ -43,5 +46,5 @@ Find the right setting with `akari describe` and a prefix (none lists everything
 1. `akari doctor` checks programs, Hyprland's config, the install links, settings, the shell log, Qt and the login screen without changing anything.
 2. `akari status` says whether the shell runs. `akari start` starts it. `qs -c akari log` prints what the shell reported; look for `ERROR` and `WARN` near the end.
 3. For screens, windows and shortcuts: `hyprctl configerrors`.
-4. If a panel or widget lacks its data, a helper program is often missing: `cava` for the visualiser, `ddcutil` for monitor brightness, `cliphist` for the clipboard, `gpu-screen-recorder` for recording.
+4. If a panel or widget lacks its data, a helper program is often missing: `cava` for the visualiser, `ddcutil` for monitor brightness, `cliphist` for the clipboard, `gpu-screen-recorder` for recording. Optional helpers live in Akari Hello (`akari hello list`, then `akari hello install <id>`) rather than in the base install.
 5. If the shell's code is at fault, explain what you found and offer to report it at https://github.com/isleap9/akari-shell. Don't patch it unasked.

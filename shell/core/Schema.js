@@ -439,8 +439,8 @@ var MODULES = [["launcher", "Launcher", "grid_view"], ["workspaces", "Workspaces
 // Shortcut actions. ipc = tell the shell, lua = a Hyprland dispatcher, app = one of the default apps.
 // Spaces that slide in over your windows, each for one app: the window classes that live there, in lower case, and what starts it.
 var SPACES = {
-  chat: [["discord", "vesktop", "equibop"], "for a in discord vesktop equibop; do command -v $a >/dev/null && exec $a; done; notify-send -a Akari 'Install Discord to use its space'"],
-  music: [["spotify"], "command -v spotify >/dev/null && exec spotify; notify-send -a Akari 'Install Spotify to use its space'"]
+  chat: [["discord", "vesktop", "equibop"], "for a in discord vesktop equibop; do command -v $a >/dev/null && exec $a; done; notify-send -a Akari 'Get Discord in Akari Hello to use its space'"],
+  music: [["spotify"], "command -v spotify >/dev/null && exec spotify; notify-send -a Akari 'Get Spotify in Akari Hello to use its space'"]
 }
 var ACTIONS = [
   { a: "launcher", n: "Open launcher", ipc: "panel launcher" }, { a: "controls", n: "Open quick settings", ipc: "panel controls" },
@@ -452,7 +452,7 @@ var ACTIONS = [
   { a: "record", n: "Record the screen", ipc: "record screen" }, { a: "recordArea", n: "Record an area", ipc: "record area" },
   { a: "brightUp", n: "Brightness up", ipc: "brightness 5" }, { a: "brightDown", n: "Brightness down", ipc: "brightness -5" },
   { a: "clipboard", n: "Clipboard history", ipc: "launch clipboard" }, { a: "emoji", n: "Emoji picker", ipc: "launch emoji" },
-  { a: "settings", n: "Open settings", ipc: "settings" }, { a: "wallpapers", n: "Wallpaper switcher", ipc: "panel wallpapers" }, { a: "themes", n: "Choose theme", ipc: "page appearance" },
+  { a: "settings", n: "Open settings", ipc: "settings" }, { a: "hello", n: "Open Akari Hello", ipc: "hello welcome" }, { a: "wallpapers", n: "Wallpaper switcher", ipc: "panel wallpapers" }, { a: "themes", n: "Choose theme", ipc: "page appearance" },
   { a: "session", n: "Power menu", ipc: "panel session" }, { a: "lock", n: "Lock", ipc: "lock" },
   { a: "nextWall", n: "Next wallpaper", ipc: "nextWallpaper" }, { a: "barStyle", n: "Next bar shape", ipc: "nextBarStyle" },
   { a: "reload", n: "Restart the shell", cmd: "qs -c akari kill; qs -c akari" },

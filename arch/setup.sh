@@ -180,20 +180,16 @@ ask_crypt() {
     if [ "$go" = next ]; then return 0; fi
   done
 }
-ask_extras() {
-  ui_value=(apps games); ui_label=("Apps: Chrome, VS Code, Discord, Spotify, Thunar, Firefox" "Games: Steam, Wine and what games need")
-  ui_checks "Anything extra?" "These install by themselves after the first start."
-}
 # Everything at a glance. Enter on a line goes back to that question.
 ask_review() {
   local on=install where typed=""
   while :; do
     if [ "$how" = erase ]; then where="ALL of $disk is erased, $(size_of "$disk")"; else where="$(human "$room") of free space on $disk, the rest stays"; fi
-    ui_value=(install disk keymap zone lang user pass host crypt extras stop)
+    ui_value=(install disk keymap zone lang user pass host crypt stop)
     ui_label=("Install now"
       "Disk        $where" "Keyboard    $keymap" "Time zone   $zone" "Language    $lang"
       "User name   $user" "Password    set" "Computer    $host"
-      "Encrypted   $([ "$crypting" = no ] && echo no || echo yes)" "Extras      apps $apps, games $games"
+      "Encrypted   $([ "$crypting" = no ] && echo no || echo yes)"
       "Stop, and change nothing")
     ui_list on "Is this right?" "Pick a line to change it."
     if [ "$go" = back ]; then return 0; fi
@@ -212,14 +208,14 @@ ask_review() {
   done
 }
 
-keymap=us disk="${disks[0]}" zone=UTC lang=en_US.UTF-8 user="" pass="" host=akari crypting=no disk_pass="" apps=yes games=yes
+keymap=us disk="${disks[0]}" zone=UTC lang=en_US.UTF-8 user="" pass="" host=akari crypting=no disk_pass=""
 asked_space="" jump="" changing=""
 ui_open
 ui_wait "Looking at your disks"
 windows=()
 for d in "${disks[@]}"; do if has_windows "$d"; then windows+=("$d"); fi; done
 
-questions=(keymap disk space zone lang user pass host crypt extras review)
+questions=(keymap disk space zone lang user pass host crypt review)
 last_one=$((${#questions[@]} - 1)) at=0
 while ((at <= last_one)); do
   q="${questions[at]}"; ui_at=$((at + 1)); ui_of=${#questions[@]}
@@ -351,7 +347,6 @@ cp "$here/arch/cachyos.gpg" "$root/root/cachyos.gpg"
 in_root pacman-key --add /root/cachyos.gpg
 in_root pacman-key --lsign-key 882DCFE48E2051D48E2562ABF3B607488DB35A47
 rm "$root/root/cachyos.gpg"
-if [ "$games" = yes ]; then sed -i '/^#\[multilib\]/,/^#Include/s/^#//' "$root/etc/pacman.conf"; fi
 sed -i -E 's/^#?ParallelDownloads.*/ParallelDownloads = 12/' "$root/etc/pacman.conf"
 # While this runs, pacman doesn't make the boot image after every other package. It is made once, further down.
 install -d "$root/etc/akari-no-image"
@@ -436,32 +431,11 @@ as_user git clone -b "$branch" "$repo" "$place"
 echo "$user ALL=(ALL:ALL) NOPASSWD: ALL" > "$root/etc/sudoers.d/zz-akari-install"
 chmod 440 "$root/etc/sudoers.d/zz-akari-install"
 desktop=ok
-as_user AKARI_AUTO=1 AKARI_APPS="$apps" AKARI_GAMES="$games" AKARI_LATER="/home/$user/.akari-later" bash "$place/install.sh" || desktop=failed
+as_user AKARI_AUTO=1 bash "$place/install.sh" || desktop=failed
 rm -f "$root/etc/sudoers.d/zz-akari-install"
 images_again
 # Only the NVIDIA driver changes what belongs in the boot image.
 if in_root pacman -Qq nvidia-utils >/dev/null 2>&1; then in_root limine-mkinitcpio; fi
-
-stage="the apps for later"
-if [ -s "$home/.akari-later" ]; then
-  install -Dm644 "$home/.akari-later" "$root/var/lib/akari-apps/packages"
-  install -Dm755 "$here/arch/apps.sh" "$root/usr/local/lib/akari/apps.sh"
-  cat > "$root/etc/systemd/system/akari-apps.service" <<TEXT
-[Unit]
-Description=Install the apps picked during the Akari installation
-ConditionPathExists=/var/lib/akari-apps/packages
-
-[Service]
-ExecStart=/usr/local/lib/akari/apps.sh $user
-Nice=10
-IOSchedulingClass=idle
-
-[Install]
-WantedBy=multi-user.target
-TEXT
-  in_root systemctl enable akari-apps.service
-fi
-rm -f "$home/.akari-later"
 
 stage="the snapshots"; ui_next
 in_root snapper --no-dbus -c root create-config /

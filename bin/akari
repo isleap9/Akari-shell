@@ -268,14 +268,14 @@ cmd_doctor() {
   local -a optional=(
     "hyprsunset|hyprsunset|hyprsunset|night light"
     "hyprpicker|hyprpicker|hyprpicker|the colour picker"
-    "ddcutil|ddcutil|ddcutil|monitor brightness"
-    "cava|cava|cava|the music visualiser"
-    "gpu-screen-recorder|gpu-screen-recorder|gpu-screen-recorder|screen recording"
-    "tesseract|tesseract|tesseract tesseract-data-eng|reading text from the screen"
-    "zbar|zbarimg|zbar|reading QR codes"
-    "EasyEffects|easyeffects|easyeffects|the equaliser"
-    "translate-shell|trans|translate-shell|translating from the launcher"
-    "songrec|songrec|songrec|finding the song playing"
+    "ddcutil|ddcutil|ddcutil|monitor brightness|brightness"
+    "cava|cava|cava|the music visualiser|sound"
+    "gpu-screen-recorder|gpu-screen-recorder|gpu-screen-recorder|screen recording|record"
+    "tesseract|tesseract|tesseract tesseract-data-eng|reading text from the screen|record"
+    "zbar|zbarimg|zbar|reading QR codes|record"
+    "EasyEffects|easyeffects|easyeffects|the equaliser|sound"
+    "translate-shell|trans|translate-shell|translating from the launcher|translate"
+    "songrec|songrec|songrec|finding the song playing|sound"
     "btop|btop|btop|the btop theme"
     "pacman-contrib|checkupdates|pacman-contrib|counting updates"
     "ffmpeg|ffmpeg|ffmpeg|video wallpaper thumbnails"
@@ -311,9 +311,9 @@ cmd_doctor() {
     doc_ok "All $opt_total optional programs are present."
   else
     for entry in "${opt_missing[@]}"; do
-      IFS='|' read -r name cmd pkg why <<<"$entry"
+      IFS='|' read -r name cmd pkg why hello <<<"$entry"
       doc_note "optional: $name ($cmd): $why"
-      doc_fix "sudo pacman -S --needed $pkg"
+      if [[ -n ${hello:-} ]]; then doc_fix "akari hello install $hello"; else doc_fix "sudo pacman -S --needed $pkg"; fi
     done
   fi
 
@@ -1105,6 +1105,8 @@ cmd_describe() {
 # ---- AI ----
 
 repo_dir() { dirname -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"; }
+# shellcheck source=../arch/hello.sh
+source "$(repo_dir)/arch/hello.sh"
 
 # Claude Code and OpenCode both read this folder.
 skills_dir="$HOME/.claude/skills"
@@ -1177,6 +1179,8 @@ ai_chat() { # claude|opencode akari|talk [--session id] [--model m] [--effort e]
   mkdir -p "$themes_dir" "$looks_dir" "$bars_dir"
   cd "$conf/akari"
   if [[ $may == akari ]]; then cmd_skills install >/dev/null 2>&1 || true; fi
+  # The chat may not install packages, even when a rule matcher misses a command.
+  export AKARI_CHAT=1
   case $agent in
     claude)
       args=(-p --output-format stream-json --verbose --include-partial-messages --strict-mcp-config
@@ -1184,7 +1188,7 @@ ai_chat() { # claude|opencode akari|talk [--session id] [--model m] [--effort e]
         --append-system-prompt "$(sed '1,/^---$/{/^---$/!d}; /^---$/,/^---$/d' "$from")")
       if [[ $may == akari ]]; then
         args+=(--tools "Bash,Read,Edit,Write,Glob,Skill,WebSearch"
-          --allowedTools "Bash(akari *),Skill,WebSearch,Edit(./themes/**),Edit(./bars/**),Edit(./looks/**)" --disallowedTools "Read(./*.key),Bash(akari ai *),Bash(akari update*)")
+          --allowedTools "Bash(akari *),Skill,WebSearch,Edit(./themes/**),Edit(./bars/**),Edit(./looks/**)" --disallowedTools "Read(./*.key),Bash(akari ai *),Bash(akari update*),Bash(akari hello install*),Bash(akari*hello*install*)")
       else
         args+=(--tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch")
       fi
@@ -1370,6 +1374,156 @@ cmd_ai() {
   exec opencode --prompt "@$skill${ask:+ $ask}"
 }
 
+# ---- Akari Hello ----
+
+hello_pick_json() { # catalog ids-json
+  jq --argjson ids "$2" '
+    . as $cat
+    | [ $ids[] as $id
+        | (([$cat.groups[] | select(.id == $id)][0])
+          // ([$cat.groups[] | (.items // [])[] | select(.id == $id)][0])) as $t
+        | { id: $id, packages: ($t.packages // []), missing: ($t.missing // []), installed: ($t.installed // false), requires: ($t.requires // []) } ] as $pick
+    | { ids: $ids,
+        packages: ([$pick[].packages[]] | unique),
+        missing: ([$pick[].missing[]] | unique),
+        requires: ([$pick[].requires[]] | unique),
+        installed: ([$pick[].installed] | all) }
+  ' <<<"$1"
+}
+
+hello_retry() {
+  printf 'Retry: akari hello install' >&2
+  printf ' %q' "$@" >&2
+  printf '\n' >&2
+}
+
+cmd_hello() {
+  local what=${1:-open}
+  if (($#)); then shift; fi
+  case $what in
+    open)
+      if (($#)); then usage_error "usage: akari hello"; fi
+      shell_ipc hello "welcome"
+      ;;
+    list) cmd_hello_list "$@" ;;
+    install) cmd_hello_install "$@" ;;
+    *) usage_error "usage: akari hello [list [--json] | install <id>...]" ;;
+  esac
+}
+
+cmd_hello_list() {
+  local json=0
+  while (($#)); do
+    case $1 in
+      --json) json=1 ;;
+      *) usage_error "usage: akari hello list [--json]" ;;
+    esac
+    shift
+  done
+  need_jq
+  [[ -r $HELLO_EXTRAS ]] || die "the optional package list is missing ($HELLO_EXTRAS)"
+  local data
+  data=$(hello_catalog_json) || die "couldn't read the optional package list"
+  if ((json)); then
+    printf '%s\n' "$data"
+    return 0
+  fi
+  jq -r '
+    .groups[] |
+    if ((.items // []) | length) > 0 then
+      .name,
+      ((.items // [])[] | "  \(if .installed then "installed" else "missing  " end)  \(.id)  \(.name)")
+    else
+      "\(if .installed then "installed" else "missing  " end)  \(.id)  \(.name)" +
+      (if ((.requiresMissing // []) | length) > 0 then "  (needs " + ((.requiresMissing // []) | join(", ")) + ")" else "" end)
+    end
+  ' <<<"$data"
+}
+
+cmd_hello_install() {
+  (($#)) || usage_error "usage: akari hello install <id>..."
+  if [[ ${AKARI_CHAT:-} == 1 ]]; then
+    printf "akari: the AI chat can't install packages. Open Akari Hello, or run: akari hello install" >&2
+    printf ' %q' "$@" >&2
+    printf '\n' >&2
+    return 1
+  fi
+  need_jq
+  command -v pacman >/dev/null 2>&1 || die "pacman isn't installed"
+  [[ -r $HELLO_EXTRAS ]] || die "the optional package list is missing ($HELLO_EXTRAS)"
+  if hello_busy; then return 1; fi
+  local catalog id ids selected
+  catalog=$(hello_catalog_json) || die "couldn't read the optional package list"
+  for id in "$@"; do
+    if ! jq -e --arg id "$id" 'any(.groups[]; .id == $id or any((.items // [])[]; .id == $id))' <<<"$catalog" >/dev/null; then
+      die "unknown package or group '$id' (run 'akari hello list')"
+    fi
+  done
+  ids=$(jq -cn --args '$ARGS.positional | unique' "$@") || die "couldn't read the chosen ids"
+  selected=$(hello_pick_json "$catalog" "$ids") || die "couldn't read the chosen packages"
+  if ! jq -e '(.missing | length) > 0' <<<"$selected" >/dev/null; then
+    printf 'Already installed: %s\n' "$*"
+    return 0
+  fi
+  if hello_busy; then return 1; fi
+
+  if jq -e '.requires | index("multilib") != null' <<<"$selected" >/dev/null && ! hello_multilib_on; then
+    if ! hello_enable_multilib hello_confirm; then
+      hello_retry "$@"
+      return 1
+    fi
+    # pacman's sync database only knows multilib's packages after a sync.
+    if hello_busy; then return 1; fi
+    if ! sudo pacman -Syu --needed; then
+      printf 'Failed to update package databases after turning on multilib.\n' >&2
+      hello_retry "$@"
+      return 1
+    fi
+  fi
+
+  local p
+  local -a repo=() aur=()
+  while IFS= read -r p; do
+    [[ -n $p ]] || continue
+    if pacman -Si -- "$p" >/dev/null 2>&1; then repo+=("$p"); else aur+=("$p"); fi
+  done < <(jq -r '.missing[]' <<<"$selected")
+
+  if ((${#repo[@]})); then
+    if hello_busy; then return 1; fi
+    printf 'Installing with pacman: %s\n' "${repo[*]}"
+    if ! sudo pacman -Syu --needed "${repo[@]}"; then
+      printf 'Failed to install with pacman: %s\n' "${repo[*]}" >&2
+      hello_retry "$@"
+      return 1
+    fi
+  fi
+
+  if ((${#aur[@]})); then
+    if ! hello_ensure_yay hello_confirm; then
+      printf 'Skipped AUR packages: %s\n' "${aur[*]}" >&2
+      hello_retry "$@"
+      return 1
+    fi
+    if hello_busy; then return 1; fi
+    printf 'Installing with yay: %s\n' "${aur[*]}"
+    if ! yay -Syu --needed "${aur[@]}"; then
+      printf 'Failed to install with yay: %s\n' "${aur[*]}" >&2
+      hello_retry "$@"
+      return 1
+    fi
+  fi
+
+  local after left
+  after=$(hello_catalog_json) || die "installed packages, but couldn't check them again"
+  left=$(hello_pick_json "$after" "$ids" | jq -r '.missing[]')
+  if [[ -n $left ]]; then
+    printf 'Still missing: %s\n' "$(tr '\n' ' ' <<<"$left" | sed 's/ $//')" >&2
+    hello_retry "$@"
+    return 1
+  fi
+  printf 'Installed: %s\n' "$*"
+}
+
 # ---- raw IPC and misc ----
 
 # New commits of Akari itself. --check prints them as "Akari old -> new", like checkupdates, and nothing when there are none.
@@ -1466,6 +1620,11 @@ DESKTOP
   theme check|delete <name>  Check or delete a theme of your own
   looks [list|use|save|delete] [name]  Saved looks
 
+AKARI HELLO
+  hello                    Open Akari Hello
+  hello list [--json]      Show optional groups and packages, and what is installed
+  hello install <id>...    Install chosen groups or packages
+
 SETTINGS
   get [key] [--json]       Read a setting, or all of them
   set <key> <value>        Change a setting
@@ -1521,6 +1680,7 @@ main() {
     toggle) cmd_toggle "$@" ;;
     keys) cmd_keys "$@" ;;
     describe) cmd_describe "$@" ;;
+    hello) cmd_hello "$@" ;;
     ai) cmd_ai "$@" ;;
     skills | skill) cmd_skills "$@" ;;
     ipc) cmd_ipc "$@" ;;

@@ -58,13 +58,13 @@ Start the official [Arch ISO](https://archlinux.org/download) in UEFI mode, with
 bash <(curl -L https://isleap9.github.io/akari)
 ```
 
-That short link only loads [`install.sh`](install.sh) from this repo. It asks one thing at a time: keyboard, disk, time zone, language, account, encryption and extra apps. Esc goes back, and long lists narrow as you type. At the end you see every answer, can change any of them, and it starts once you type the name of the disk. Then it runs by itself, with its progress on the screen, until you restart into the login screen.
+That short link only loads [`install.sh`](install.sh) from this repo. It asks one thing at a time: keyboard, disk, time zone, language, account and encryption. Esc goes back, and long lists narrow as you type. At the end you see every answer, can change any of them, and it starts once you type the name of the disk. Then it runs by itself, with its progress on the screen, until you restart into the login screen.
 
 - **Disk:** it uses the free space on a disk and leaves the rest alone, or erases the whole disk. To install beside Windows on one disk, first shrink its partition in Windows' Disk Management and leave at least 30 GB empty.
 - **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
 - **Snapshots:** Btrfs with Snapper. Every pacman run makes one, and the boot menu can start them. `limine-snapper-restore` makes the one you started permanent.
 - **Repositories:** Arch's own, plus CachyOS's as the last one, so it only gives packages that Arch doesn't have (the Limine tools and `yay`).
-- **Apps and games:** what you picked installs by itself after the first start, while you already use the desktop. A notification tells you when it is done, and `journalctl -fu akari-apps` shows how far it is.
+- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation and monitor brightness tools, installed in a terminal when you choose them. Open it again from Settings > About, the action list or `akari hello`.
 - **Also:** optional disk encryption, compressed swap in memory, and drivers for AMD, Intel and NVIDIA.
 
 ### On an Arch you already have
@@ -79,7 +79,7 @@ cd akari-shell
 
 The installer asks before it installs packages, downloads the fonts, links `shell/` to `~/.config/quickshell/akari`, backs up any `hyprland.lua` you already have, and sets up SDDM. Then put some pictures in `~/Pictures/Wallpapers` and restart.
 
-It can also turn on `multilib` and install the apps that the default shortcuts and dock open (Chrome, VS Code, Discord, Spotify, Thunar with its trash, drive and thumbnail helpers, and Firefox), Steam with what games need (Wine, GameMode, MangoHud, Gamescope and 32-bit libraries), and the open NVIDIA driver if your card has none. It lists what is missing and asks about each group first. Some of the apps come from the AUR, so it installs `yay` if you don't have it.
+It installs the desktop itself, including Thunar with its trash, drive and thumbnail helpers, and offers the open NVIDIA driver if your card has none. Everything optional, from Chrome, VS Code, Discord, Spotify and Firefox to Steam and what games need, the equaliser, screen recording, text and QR reading, translation, monitor brightness and the music visualiser, lives in Akari Hello. Run `akari hello`, or open Settings > About; pick what you want and it installs in a terminal. Some picks come from the AUR, so Akari Hello can offer to install `yay` if it is missing.
 
 To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again if the login screen changed.
 
@@ -109,6 +109,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Super + D and Super + M by default. While a shortcut uses a space, that app always opens in it. Setups from before this have to pick "Discord space" or "Spotify space" themselves, in Settings > Input > Keybinds.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
 - **Settings:** network, Bluetooth, displays, sound, input, fonts, colours, wallpaper, desktop widgets, lock and login, dashboard, bar, dock, notifications, windows, power, default apps, date and time.
+- **Akari Hello:** a welcome window with your main shortcuts, optional packages and links to make the desktop yours, plus doctor, all keybinds and the project page. It opens once on a new install and any time with `akari hello`.
 - **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Thunar, Kitty, fish, btop, cava, VS Code, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Thunar also follows the Opacity setting. Reopen Thunar to see new colours and transparency.
 - **Spotify in your colours:** turn on "Spotify too" in Settings > Wallpaper & style > Colours. It needs [Spicetify](https://spicetify.app), already set up. Turning it off brings your earlier Spicetify theme back.
 - **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Wallpaper & style.
@@ -191,6 +192,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/akari/ai.key` | You make this one, only if your assistant's server needs a key |
 | `~/.local/state/akari/notifications.json` | Notification history, readable only by you |
 | `~/.local/state/akari/colors.json` | The full Material palette, for your own templates and scripts |
+| `~/.local/state/akari/hello`, `hello-install` | The first-start marker for Akari Hello, and the running install's process file |
 | `~/.local/share/easyeffects/output/akari.json` | The equaliser, once you turn it on |
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
 | `/var/lib/akari/` | Colours, wallpaper and your picture for the login screen |
@@ -211,7 +213,7 @@ Put your own Hyprland lines in `~/.config/hypr/custom.lua`. It is loaded last, s
 
 Everything is in `shell/`, and saving a file reloads the shell.
 
-- **A new setting:** add one line to `shell/Schema.js`. It gets a row in Settings, is saved, and is readable as `Cfg.o.<key>`.
+- **A new setting:** add one line to `shell/core/Schema.js`. It gets a row in Settings, is saved, and is readable as `Cfg.o.<key>`.
 - **A bar widget:** write a component in `Mod.qml`, add it to `parts`, and list it in `MODULES` in `Schema.js`.
 - **A panel:** write a component in `PanelContent.qml` and add it to `parts`.
 - **A theme:** put a JSON file in `~/.config/akari/themes/` ([an example](skills/akari-theme/SKILL.md)), check it with `akari theme check <name>` and put it on with `akari theme <name>`. Built-in ones are lines in `THEMES` in `Schema.js`.

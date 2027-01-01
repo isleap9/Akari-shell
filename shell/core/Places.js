@@ -94,7 +94,7 @@ var PAGES = [
     { hero: "skills", n: "Skills", finds: [["Install the skills", "Teach Claude Code and OpenCode about this shell"]] }, { from: "assistant", g: "Chat" }, { from: "assistant", g: "Translate" } ] },
 
   { id: "about", cat: "about", icon: "info", n: "About", s: "This PC, backup, reset", body: [
-    { hero: "about", finds: [["System information", "Kernel, processor, graphics, memory, storage"], ["Run the doctor", "Check programs, Hyprland, links, settings, the log and the login screen"], ["Back up your settings", "Saves a copy next to settings.json"], ["Edit settings by hand", "Opens settings.json"], ["Reset everything", "Puts every setting back to how it came"]] } ] }
+    { hero: "about", finds: [["System information", "Kernel, processor, graphics, memory, storage"], ["Run the doctor", "Check programs, Hyprland, links, settings, the log and the login screen"], ["Open Akari Hello", "Optional apps and tools, shortcuts and help"], ["Back up your settings", "Saves a copy next to settings.json"], ["Edit settings by hand", "Opens settings.json"], ["Reset everything", "Puts every setting back to how it came"]] } ] }
 ]
 
 // Ids from before pages were grouped, for shortcuts, the bar's panels and the akari command: [page, block to scroll to].
