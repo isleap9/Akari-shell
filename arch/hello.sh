@@ -91,6 +91,7 @@ hello_multilib_on() {
 hello_enable_multilib() {
   local ask="${1:-hello_confirm}" stamp backup
   if hello_multilib_on; then return 0; fi
+  if hello_busy; then return 1; fi
   if ! grep -q '^#[[:space:]]*\[multilib\]' "$HELLO_PACMAN_CONF" 2>/dev/null; then
     echo "The [multilib] section isn't in $HELLO_PACMAN_CONF, so it can't be turned on here." >&2
     return 1
@@ -120,7 +121,7 @@ hello_confirm() {
   local answer=n
   if [ -t 0 ]; then
     read -r -p "$1 [y/N] " answer || answer=n
-  elif [ -r /dev/tty ]; then
+  elif (exec </dev/tty) 2>/dev/null; then
     read -r -p "$1 [y/N] " answer </dev/tty || answer=n
   fi
   [[ $answer == [yY]* ]]
@@ -132,6 +133,7 @@ hello_has_yay() { command -v yay >/dev/null 2>&1; }
 hello_ensure_yay() {
   local ask="${1:-hello_confirm}" tmp
   if hello_has_yay; then return 0; fi
+  if hello_busy; then return 1; fi
   if ! "$ask" "Install yay, for packages from the AUR?"; then return 1; fi
   echo "Installing yay, for the AUR"
   if ! sudo pacman -Syu --needed git base-devel; then
