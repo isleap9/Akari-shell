@@ -288,15 +288,16 @@ Item {
     id: updates
     Pill {
       id: up
-      shown: Updates.count > 0; spacing: root.vertical ? 0 : 6; pad: 10; fill: root.vivid ? Theme.thirdC : Theme.card; rest: root.vivid ? Theme.thirdInk : Theme.fg
-      // Left installs, right opens the menu and the middle button looks again. `panel` would give the left button to the menu.
+      readonly property bool some: Updates.count > 0
+      shown: some || Cfg.o.updates.on && Cfg.o.updates.always; spacing: root.vertical ? 0 : 6; pad: 10; fill: !some ? "transparent" : root.vivid ? Theme.thirdC : Theme.card; rest: some && root.vivid ? Theme.thirdInk : Theme.fg
+      // Left installs, or opens the menu when nothing waits. Right opens the menu and the middle button looks again. `panel` would give the left button to the menu.
       active: root.bar.panel === "updates"
       Component.onCompleted: root.bar.homes.updates = up
       Component.onDestruction: if (root.bar.homes.updates === up) delete root.bar.homes.updates
       Spot { bar: root.bar; to: "updates"; active: Cfg.o.drawers.updatesHover }
-      onClicked: (e) => { if (e.button === Qt.LeftButton) Updates.install(); else if (e.button === Qt.RightButton) root.bar.toggle("updates", up); else Updates.check() }
+      onClicked: (e) => { if (e.button === Qt.LeftButton && up.some) Updates.install(); else if (e.button !== Qt.MiddleButton) root.bar.toggle("updates", up); else Updates.check() }
       Icon { name: "deployed_code_update"; size: root.ic - 2; color: up.ink }
-      Txt { text: Updates.count; step: -1; weight: Font.Bold; color: up.ink }
+      Txt { visible: up.some; text: Updates.count; step: -1; weight: Font.Bold; color: up.ink }
     }
   }
   // The first line a command of yours prints.

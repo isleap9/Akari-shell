@@ -36,7 +36,7 @@ Find the right setting with `akari describe` and a prefix (none lists everything
 - Copy a Hyprland file before editing it. It is Lua: comments are `--` and dispatchers are `hl.dsp.*`. Look things up at https://wiki.hypr.land, because older examples use another syntax. Afterwards run `hyprctl reload` and `hyprctl configerrors`, and fix what it reports.
 - Don't install packages, use sudo or change the login screen without asking. Show the command instead.
 - Never print or copy `~/.config/akari/ai.key`.
-- Don't lock the screen, start a recording or restart the shell unless that is what the user asked for or agreed to.
+- Don't lock the screen, start a recording, restart the shell or run `akari update` (it pulls a new version and restarts) unless that is what the user asked for or agreed to.
 
 ## When something is wrong
 

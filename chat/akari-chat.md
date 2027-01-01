@@ -14,6 +14,7 @@ permissions:
   - { action: websearch, resource: "*", effect: allow }
   - { action: shell, resource: "akari *", effect: allow }
   - { action: shell, resource: "akari ai *", effect: deny }
+  - { action: shell, resource: "akari update*", effect: deny }
   - { action: shell, resource: "*>*", effect: deny }
   - { action: edit, resource: "themes/*.json", effect: allow }
   - { action: edit, resource: "bars/*.json", effect: allow }

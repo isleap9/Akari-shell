@@ -1184,7 +1184,7 @@ ai_chat() { # claude|opencode akari|talk [--session id] [--model m] [--effort e]
         --append-system-prompt "$(sed '1,/^---$/{/^---$/!d}; /^---$/,/^---$/d' "$from")")
       if [[ $may == akari ]]; then
         args+=(--tools "Bash,Read,Edit,Write,Glob,Skill,WebSearch"
-          --allowedTools "Bash(akari *),Skill,WebSearch,Edit(./themes/**),Edit(./bars/**),Edit(./looks/**)" --disallowedTools "Read(./*.key),Bash(akari ai *)")
+          --allowedTools "Bash(akari *),Skill,WebSearch,Edit(./themes/**),Edit(./bars/**),Edit(./looks/**)" --disallowedTools "Read(./*.key),Bash(akari ai *),Bash(akari update*)")
       else
         args+=(--tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch")
       fi
@@ -1372,6 +1372,44 @@ cmd_ai() {
 
 # ---- raw IPC and misc ----
 
+# New commits of Akari itself. --check prints them as "Akari old -> new", like checkupdates, and nothing when there are none.
+cmd_update() {
+  local only=0
+  if [[ ${1:-} == --check ]]; then only=1; shift; fi
+  if (($#)); then usage_error "usage: akari update [--check]"; fi
+  command -v git >/dev/null 2>&1 || die "git isn't installed"
+  local repo old new n
+  repo=$(repo_dir)
+  # A copy without git, or a branch that follows nothing, has no updates.
+  if ! git -C "$repo" rev-parse --verify -q '@{upstream}' >/dev/null 2>&1; then
+    if ((only)); then return 0; fi
+    die "$repo doesn't follow a branch on a server, so there is nothing to update from"
+  fi
+  # Nobody may be there to answer a question about a password.
+  if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" timeout 40 git -C "$repo" fetch -q 2>/dev/null; then
+    die "couldn't look for a new version of Akari"
+  fi
+  old=$(git -C "$repo" rev-parse --short HEAD)
+  new=$(git -C "$repo" rev-parse --short '@{upstream}')
+  n=$(git -C "$repo" rev-list --count 'HEAD..@{upstream}')
+  if ((only)); then
+    if ((n)); then printf 'Akari %s -> %s\n' "$old" "$new"; fi
+    return 0
+  fi
+  if ((n == 0)); then printf 'Akari is up to date (%s).\n' "$old"; return 0; fi
+  printf 'New in Akari:\n'
+  git -C "$repo" --no-pager log --format='  %s' 'HEAD..@{upstream}'
+  # Only ever forward, and git refuses when a file with changes of your own is in the way.
+  if ! git -C "$repo" merge -q --ff-only --no-autostash '@{upstream}'; then
+    die "Akari was not updated, and nothing was changed. Commit or put away your own changes in $repo first."
+  fi
+  printf 'Updated Akari from %s to %s.\n' "$old" "$new"
+  if ! git -C "$repo" diff --quiet "$old" "$new" -- install.sh hypr sddm; then
+    printf 'This one also changed the installer, the Hyprland files or the login screen. Run %s/install.sh to get those too.\n' "$repo"
+  fi
+  if command -v qs >/dev/null 2>&1 && shell_running; then cmd_restart; fi
+}
+
 cmd_ipc() {
   if (($# == 0)); then usage_error "usage: akari ipc <method> [args...]"; fi
   need_shell
@@ -1399,6 +1437,7 @@ SHELL
   stop                     Stop the shell
   restart                  Restart the shell (picks up QML changes)
   status                   Show whether the shell is running
+  update [--check]         Update Akari itself, or only look for a new version
   doctor                   Check programs, Hyprland, links, settings, log and login
 
 PANELS
@@ -1455,6 +1494,7 @@ main() {
     stop) cmd_stop "$@" ;;
     restart) cmd_restart "$@" ;;
     status) cmd_status "$@" ;;
+    update) cmd_update "$@" ;;
     doctor) cmd_doctor "$@" ;;
     panel) cmd_panel "$@" ;;
     close) cmd_close "$@" ;;

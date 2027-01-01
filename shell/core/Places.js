@@ -46,7 +46,7 @@ var PAGES = [
   { id: "lock", cat: "system", icon: "lock", n: "Lock and login", s: "Lock screen, login screen", body: [
     { from: "lock", g: "Lock screen" }, { hero: "login", n: "Login screen", finds: [["Login screen", "SDDM, with a preview"]] }, { from: "login", g: "Look", n: "", join: true } ] },
   { id: "updates", cat: "system", icon: "update", n: "Updates", s: "System updates", body: [
-    { hero: "updates", finds: [["Install updates", "What is waiting, from Arch and the AUR"], ["Check now", "Look for updates"]] }, { from: "apps", g: "System updates", n: "Behaviour" } ] },
+    { hero: "updates", finds: [["Install updates", "What is waiting, from Arch, the AUR and Akari"], ["Check now", "Look for updates"]] }, { from: "apps", g: "System updates", n: "Behaviour" } ] },
 
   { id: "panels", cat: "shell", icon: "dock_to_bottom", n: "Panels", s: "Dashboard, bar, dock, launcher", body: [{ links: ["dashboard", "bar", "dock", "launcher"] }] },
   { id: "dashboard", up: "panels", icon: "dashboard", n: "Dashboard", s: "Tabs, widgets, opening", body: [

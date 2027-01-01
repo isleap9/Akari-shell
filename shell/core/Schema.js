@@ -332,7 +332,8 @@ var PAGES = [
     { n: "At login", rows: [
       tx("apps.startup", "Also start", "", "Commands separated by ;") ] },
     { n: "System updates", rows: [
-      sw("updates.on", "Look for updates", true, "Arch and AUR. The bar shows how many are waiting"),
+      sw("updates.on", "Look for updates", true, "Arch, the AUR and Akari itself. The bar shows how many are waiting"),
+      sw("updates.always", "Always show the icon", true, "Off hides it from the bar while nothing is waiting", { when: "updates.on" }),
       rg("updates.every", "Every", 3, 1, 24, " h", "", { when: "updates.on" }),
       tx("updates.cmd", "Update with", "", "Empty uses arch-update, yay, paru or pacman") ] } ] },
   { id: "capture", icon: "screenshot_region", n: "Capture", groups: [

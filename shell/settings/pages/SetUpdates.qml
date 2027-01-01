@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.services
 import qs.settings.pieces
-// Settings > Updates: what is waiting, from Arch and the AUR.
+// Settings > Updates: what is waiting, from Arch, the AUR and Akari itself.
 ColumnLayout {
   id: root
   spacing: 2
@@ -13,7 +13,7 @@ ColumnLayout {
   SetRow {
     first: true; icon: Updates.count ? "deployed_code_update" : "check_circle"; tint: Theme.accent; pt: 14
     title: Updates.busy ? "Looking for updates…" : !root.on ? "Not looking for updates" : Updates.count ? Updates.count + (Updates.count === 1 ? " update" : " updates") + " waiting" : "Up to date"
-    hint: "From Arch and the AUR"
+    hint: "From Arch, the AUR and Akari itself"
     SetTap { tone: "tonal"; text: "Check now"; enabled: root.on && !Updates.busy; onClicked: if (enabled) Updates.check() }
     SetTap { visible: Updates.count > 0; text: "Install"; onClicked: Updates.install() }
   }
