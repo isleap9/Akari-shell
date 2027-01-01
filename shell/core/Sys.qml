@@ -14,11 +14,11 @@ Singleton {
   readonly property var o: Cfg.o
   function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
   // What song is this? Records eight seconds of what the PC plays and asks Shazam through songrec.
-  function listen() { sh("command -v songrec >/dev/null || { notify-send -a Capture 'Install songrec to find songs'; exit; }; notify-send -a Capture 'Listening…'; f=$(mktemp --suffix=.wav); timeout 8 pw-record -P '{ stream.capture.sink=true }' \"$f\"; r=$(songrec audio-file-to-recognized-song \"$f\"); rm -f \"$f\"; s=$(printf %s \"$r\" | jq -r '.track | select(.) | .title + \" by \" + .subtitle'); [ -n \"$s\" ] && notify-send -a Capture \"$s\" || notify-send -a Capture 'No match for that song'") }
+  function listen() { sh("command -v songrec >/dev/null || { notify-send -a Capture 'Get songrec in Akari Hello to find songs'; exit; }; notify-send -a Capture 'Listening…'; f=$(mktemp --suffix=.wav); timeout 8 pw-record -P '{ stream.capture.sink=true }' \"$f\"; r=$(songrec audio-file-to-recognized-song \"$f\"); rm -f \"$f\"; s=$(printf %s \"$r\" | jq -r '.track | select(.) | .title + \" by \" + .subtitle'); [ -n \"$s\" ] && notify-send -a Capture \"$s\" || notify-send -a Capture 'No match for that song'") }
   // Drag over something on screen: its text, or what its QR code says, goes to the clipboard.
   function grab(what) {
     const tool = what === "code" ? "zbarimg" : "tesseract", read = what === "code" ? "zbarimg -q --raw -" : "tesseract - - -l " + q(Cfg.o.record.lang) + " 2>/dev/null"
-    sh("sleep 0.6; command -v " + tool + " >/dev/null || { notify-send -a Capture 'Install " + (what === "code" ? "zbar" : "tesseract and tesseract-data-eng") + " for this'; exit; }; area=$(slurp) || exit; t=$(grim -g \"$area\" - | " + read + "); [ -n \"$t\" ] && printf %s \"$t\" | wl-copy && notify-send -a Capture 'Copied' \"$t\" || notify-send -a Capture 'Nothing to read there'")
+    sh("sleep 0.6; command -v " + tool + " >/dev/null || { notify-send -a Capture 'Get " + (what === "code" ? "zbar" : "tesseract and tesseract-data-eng") + " in Akari Hello for this'; exit; }; area=$(slurp) || exit; t=$(grim -g \"$area\" - | " + read + "); [ -n \"$t\" ] && printf %s \"$t\" | wl-copy && notify-send -a Capture 'Copied' \"$t\" || notify-send -a Capture 'Nothing to read there'")
   }
   // Hands a request to Claude Code or OpenCode in a terminal: what = theme, look, bar or ask. The terminal stays open when something went wrong.
   readonly property string tool: Quickshell.shellDir + "/../bin/akari"
@@ -122,6 +122,16 @@ Singleton {
   property bool game: false
   onGameChanged: hypr.restart()
 
+  // ---- optional tools from Akari Hello ----
+  property bool hasCava: true
+  property bool hasDdc: true
+  Process {
+    id: helperTools
+    running: true
+    command: ["sh", "-c", "command -v cava >/dev/null || echo cava; command -v ddcutil >/dev/null || echo ddc"]
+    stdout: StdioCollector { onStreamFinished: { const l = text.split("\n"); root.hasCava = !l.includes("cava"); root.hasDdc = !l.includes("ddc") } }
+  }
+
   // ---- your picture ----
   property string face: ""               // ~/.face, or empty when there is none
   FileView { id: faceFile; path: Cfg.home + "/.face"; printErrors: false; onLoaded: { root.face = ""; root.face = "file://" + path } onLoadFailed: root.face = "" }
@@ -189,6 +199,20 @@ Singleton {
 
   // ---- Hyprland ----
   function hex(c) { return String(Qt.color(c)).slice(-6) }
+  property var appCommands: []         // [{ command, id, name }] from arch/extras.json
+  FileView {
+    id: extrasFile
+    path: Quickshell.shellDir + "/../arch/extras.json"
+    printErrors: false
+    onLoaded: {
+      try {
+        const list = []
+        for (const g of (JSON.parse(text()).groups ?? [])) for (const it of (g.items ?? [])) if (it.command) list.push({ command: it.command, id: it.id, name: it.name })
+        root.appCommands = list
+        if (Cfg.ready) hypr.restart()
+      } catch (e) { root.appCommands = [] }
+    }
+  }
   function action(id, custom) {
     const a = Schema.ACTIONS.find((x) => x.a === id), J = JSON.stringify
     if (!a) return ""
@@ -196,6 +220,11 @@ Singleton {
     if (a.space) return "function() akariSpace(" + J(a.space) + ", " + J(" " + Schema.SPACES[a.space][0].join(" ") + " ") + ", " + J(Schema.SPACES[a.space][1]) + ") end"
     const cmd = a.ipc ? "qs -c akari ipc call shell " + a.ipc : a.cmd ? a.cmd : a.app === "terminal" ? o.apps.terminal
       : a.app ? "gtk-launch " + (o.apps[a.app] || (a.app === "files" ? "thunar" : "firefox")).replace(/\.desktop$/, "") : custom || "true"
+    const app = root.appCommands.find((x) => x.command === cmd)
+    if (app) {
+      const run = "command -v " + q(cmd) + " >/dev/null || { notify-send -a Akari " + q(app.name + " is not installed") + " " + q("Open Akari Hello to get it") + "; exit; }; exec " + q(cmd)
+      return "hl.dsp.exec_cmd(" + J("sh -c " + q(run)) + ")"
+    }
     return "hl.dsp.exec_cmd(" + J(cmd) + ")"
   }
   // The files in ~/.config/hypr/akari, by name, in the order akari.lua loads them.

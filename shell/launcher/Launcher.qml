@@ -102,7 +102,7 @@ Item {
   readonly property var ask: { const m = q.match(/^@(?:([a-z]{2}) )?(.+)$/i); return m && kind === "translate" ? [m[1] ?? Cfg.o.translate.to, m[2].trim()] : null }
   onAskChanged: { turned = ""; if (ask) wait.restart() }
   Timer { id: wait; interval: 450; onTriggered: { trans.running = false; if (root.ask) trans.running = true } }
-  Process { id: trans; command: ["sh", "-c", "command -v trans >/dev/null || { echo 'Install translate-shell to translate'; exit; }; trans -b -no-ansi -t \"$1\" -- \"$2\"", "sh", root.ask?.[0] ?? "", root.ask?.[1] ?? ""]; stdout: StdioCollector { onStreamFinished: root.turned = text.trim() } }
+  Process { id: trans; command: ["sh", "-c", "command -v trans >/dev/null || { echo 'Get translate-shell in Akari Hello to translate'; exit; }; trans -b -no-ansi -t \"$1\" -- \"$2\"", "sh", root.ask?.[0] ?? "", root.ask?.[1] ?? ""]; stdout: StdioCollector { onStreamFinished: root.turned = text.trim() } }
   onKindChanged: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji" && !emoji.length) emojiP.running = true; if (kind !== "file") root.stopFiles() }
   Component.onCompleted: { if (kind === "clipboard") clipP.running = true; if (kind === "emoji") emojiP.running = true }
   function stopFiles() {

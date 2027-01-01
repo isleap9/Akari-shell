@@ -25,8 +25,7 @@ fi
 if [ -d /run/archiso ] && [ -z "${AKARI_AUTO:-}" ]; then exec bash "$here/arch/setup.sh"; fi
 source "$here/arch/ui.sh"
 
-# arch/setup.sh has asked everything already, and sets AKARI_AUTO=1, AKARI_APPS and AKARI_GAMES.
-# Apps and games then only go on the list AKARI_LATER, and arch/apps.sh installs them after the first start.
+# arch/setup.sh has asked everything already, and sets AKARI_AUTO=1.
 auto="${AKARI_AUTO:-}"
 quiet=(); if [ "$auto" ]; then quiet=(--noconfirm); fi
 conf="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -50,10 +49,10 @@ if [ -z "$auto" ]; then ui_banner "The Akari desktop, for Arch Linux and Hyprlan
 ui_say "Packages"
 want=(hyprland quickshell sddm qt6-svg qt6-imageformats qt6-wayland hyprlock hypridle hyprsunset
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber networkmanager
-  nm-connection-editor bluez upower power-profiles-daemon kitty grim slurp wl-clipboard papirus-icon-theme
+  nm-connection-editor bluez upower power-profiles-daemon kitty thunar gvfs thunar-volman tumbler grim slurp wl-clipboard papirus-icon-theme
   noto-fonts ttf-jetbrains-mono-nerd hyprshot hyprpicker cliphist unicode-emoji noto-fonts-emoji brightnessctl playerctl pciutils curl gtk3 adw-gtk-theme xdg-utils
-  cava ddcutil gpu-screen-recorder tesseract tesseract-data-eng zbar pacman-contrib btop libnotify
-  qt6-multimedia qt6-multimedia-ffmpeg ffmpeg easyeffects translate-shell songrec jq zenity)   # visualiser, monitor brightness, recording, text and QR codes, updates, processes, video wallpapers and mirror, equaliser, translating, finding songs, choosing your picture
+  pacman-contrib btop libnotify
+  qt6-multimedia qt6-multimedia-ffmpeg ffmpeg jq zenity)   # updates, processes, video wallpapers and mirror, choosing your picture
 if command -v pacman >/dev/null; then
   need=(); skip=()
   for p in "${want[@]}"; do
@@ -69,16 +68,7 @@ else
   echo "pacman isn't here, so install these yourself: ${want[*]}"
 fi
 
-# --- apps, gaming and driver --- (optional: what the default shortcuts and dock open, Steam, and NVIDIA)
-get=(); later=()
-offer() {   # offer "Name" answer package...: asks only about what is missing
-  local name="$1" answer="$2" miss; shift 2
-  mapfile -t miss < <(pacman -T "$@" || true)
-  if ((${#miss[@]} == 0)); then return; fi
-  echo "$name: ${miss[*]}"
-  if ! sure "Install these too?" "$answer"; then return; fi
-  if [ "${AKARI_LATER:-}" ] && [ "$name" != "NVIDIA driver" ]; then later+=("${miss[@]}"); else get+=("${miss[@]}"); fi
-}
+# --- NVIDIA driver --- (only the open driver, if your card has none)
 multilib() { grep -q '^\[multilib\]' /etc/pacman.conf; }
 has_gpu() {   # has_gpu 0x10de: is there a graphics card from this maker
   local d
@@ -95,41 +85,16 @@ driver() {
   printf '%s\n' nvidia-utils nvidia-settings libva-nvidia-driver
   if multilib; then echo lib32-nvidia-utils; fi
 }
-ui_say "Apps, games and drivers"
-if command -v pacman >/dev/null; then
-  if ! multilib && grep -q '^#\[multilib\]' /etc/pacman.conf; then
-    if sure "Turn on the multilib repository? Steam and games need it." "${AKARI_GAMES:-}"; then
-      sudo cp /etc/pacman.conf "/etc/pacman.conf.bak-$stamp"
-      sudo sed -i '/^#\[multilib\]/,/^#Include/s/^#//' /etc/pacman.conf
-      echo "Kept the old file as /etc/pacman.conf.bak-$stamp"
-    fi
-  fi
-  offer "Apps" "${AKARI_APPS:-}" google-chrome visual-studio-code-bin discord spotify thunar gvfs thunar-volman tumbler firefox
-  # Steam, Wine for other Windows games, the 32-bit Vulkan and sound libraries, an overlay, and fonts games expect.
-  games=(steam gamemode lib32-gamemode mangohud lib32-mangohud gamescope wine winetricks protontricks umu-launcher
-    vulkan-icd-loader lib32-vulkan-icd-loader vulkan-tools lib32-pipewire lib32-libpulse lib32-alsa-plugins
-    ttf-liberation wqy-zenhei)
-  # Named here, because pacman would pick any maker's driver by itself.
-  if has_gpu 0x1002; then games+=(lib32-vulkan-radeon); fi
-  if has_gpu 0x8086; then games+=(lib32-vulkan-intel); fi
-  if multilib; then offer "Gaming" "${AKARI_GAMES:-}" "${games[@]}"; else echo "Steam and gaming are left out, because multilib is off."; fi
-  if has_gpu 0x10de && [ -n "$(pacman -T NVIDIA-MODULE || true)" ]; then   # a driver that is already there stays
-    mapfile -t drv < <(driver)
-    offer "NVIDIA driver" yes "${drv[@]}"
-  fi
-  if ((${#later[@]})); then printf '%s\n' "${later[@]}" > "$AKARI_LATER"; fi
-  if ((${#get[@]})) && [ "$auto" ]; then   # only the driver is left, and that isn't in the AUR
-    sudo pacman -Syu --needed --noconfirm "${get[@]}" || echo "That didn't install. Later: sudo pacman -Syu --needed ${get[*]}"
-  elif ((${#get[@]})); then
-    echo "This updates the whole system too, and some apps come from the AUR."
-    if ! command -v yay >/dev/null; then
-      echo "Installing yay, for the AUR"
-      tmp="$(mktemp -d)"
-      if ! { sudo pacman -Syu --needed git base-devel && git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" && (cd "$tmp/yay-bin" && makepkg -si); }; then echo "Couldn't install yay."; fi
-      rm -rf "$tmp"
-    fi
-    if ! command -v yay >/dev/null || ! yay -Syu --needed "${get[@]}"; then
-      echo "That didn't finish, so the rest goes on without it. Later: yay -Syu --needed ${get[*]}"
+ui_say "NVIDIA driver"
+if command -v pacman >/dev/null && has_gpu 0x10de && [ -n "$(pacman -T NVIDIA-MODULE || true)" ]; then   # a driver that is already there stays
+  mapfile -t drv < <(driver)
+  mapfile -t miss < <(pacman -T "${drv[@]}" || true)
+  if ((${#miss[@]})); then
+    echo "NVIDIA driver: ${miss[*]}"
+    if sure "Install the NVIDIA driver?" yes; then
+      if ! sudo pacman -Syu --needed "${quiet[@]}" "${miss[@]}"; then
+        echo "That didn't install. Later: sudo pacman -Syu --needed ${miss[*]}"
+      fi
     fi
   fi
 fi
@@ -263,3 +228,4 @@ ui_say "Done"
 echo "Put pictures in ~/Pictures/Wallpapers, then restart and log in to Hyprland."
 echo "Type 'akari help' to control the shell from a terminal."
 echo "Super+Space: launcher   Super+Comma: settings   Super+X: quick settings"
+echo "Akari Hello has the optional apps and tools: open it from the launcher or run 'akari hello'."
