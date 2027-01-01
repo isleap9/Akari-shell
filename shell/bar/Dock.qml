@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs.core
 import qs.ui
 
+// The dock on a screen without a bar. Everywhere else it is a drawer of the frame (`apps` in Bar.qml).
 PanelWindow {
   id: win
   readonly property var c: Cfg.o.dock

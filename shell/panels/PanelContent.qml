@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
 import qs.ai
+import qs.bar
 import qs.core
 import qs.launcher
 import qs.services
@@ -17,7 +18,7 @@ Item {
   id: root
   required property var bar
   property string name
-  readonly property var parts: ({ launcher, controls, dashboard, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools, wallpapers })
+  readonly property var parts: ({ launcher, controls, dashboard, media, session, overview, capture, keys, tray, shelf, mirror, ai, net, blue, sound, locks, battery, usage, updates, layout, window, levels, notices, tools, wallpapers, dock })
   implicitWidth: ld.item?.implicitWidth ?? 0
   implicitHeight: ld.item?.implicitHeight ?? 0
   Loader {
@@ -60,6 +61,14 @@ Item {
   Component { id: levels; Peeks { bar: root.bar; kind: "levels" } }
   Component { id: notices; Peeks { bar: root.bar; kind: "notices" } }
   Component { id: tools; Peeks { bar: root.bar; kind: "tools" } }
+  Component {
+    id: dock
+    Item {
+      readonly property bool flat: root.bar.dockEdge === "top" || root.bar.dockEdge === "bottom"
+      implicitWidth: row.implicitWidth + (flat ? 20 : 12); implicitHeight: row.implicitHeight + (flat ? 12 : 20)
+      AppRow { id: row; anchors.centerIn: parent; vertical: !parent.flat; size: Cfg.o.dock.size; running: Cfg.o.dock.running }
+    }
+  }
   Component { id: keys; Binds { bar: root.bar } }
   Component { id: wallpapers; Wallpapers { bar: root.bar } }
 

@@ -41,7 +41,7 @@ ShellRoot {
     }
   }
   Variants {
-    model: Cfg.ready && Cfg.o.dock.on ? Quickshell.screens.filter((s) => Sys.shows(Cfg.o.dock.screens, s)) : []
+    model: Cfg.ready && Cfg.o.dock.on ? Quickshell.screens.filter((s) => Sys.shows(Cfg.o.dock.screens, s) && !Sys.shows(Cfg.o.bar.screens, s)) : []
     Scope { required property var modelData; Dock { screen: modelData } }
   }
   Toasts { screen: root.screenFor(Cfg.o.notif.screen === "focused" ? Notifs.on : "") }

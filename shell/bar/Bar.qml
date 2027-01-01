@@ -59,7 +59,7 @@ PanelWindow {
   Timer { id: ready; interval: Theme.ms(560); onTriggered: if (!win.form) win.take() }
   onWornKeyChanged: reform()
   Component.onCompleted: take()
-  readonly property bool busy: [popout, dashboard, finder, power, levels, sidebar, tools, notices].some((s) => s.open && s.hung)      // something is open on the bar's edge
+  readonly property bool busy: [popout, dashboard, finder, power, levels, sidebar, tools, notices, apps].some((s) => s.open && s.hung)      // something is open on the bar's edge
   property real joined: !form || busy || leaving ? 1 : 0
   onJoinedChanged: reform()
   Behavior on joined { enabled: !!win.form; Move { base: 440 } }
@@ -176,6 +176,12 @@ PanelWindow {
   property bool deep: false            // a tray submenu or the AI chat is in use: it has the keyboard and stays until it is clicked away
   readonly property bool chatTab: aiTab && Cfg.o.dash === "ai"
   property bool nearLevels: false
+  // The dock is a drawer too. It stands there all the time, or while you point at it, and steps aside for a panel in its place.
+  readonly property bool docked: Cfg.o.dock.on && Sys.shows(Cfg.o.dock.screens, screen)
+  readonly property string dockEdge: Cfg.o.dock.edge
+  property bool nearDock: false
+  function seekDock(near) { if (near) { linked.stop(); nearDock = true } else if (nearDock && !linked.running) linked.restart() }
+  Timer { id: linked; interval: 300; onTriggered: win.nearDock = false }
   property bool pointed: false         // the pointer is on a bar icon that has something to show
   readonly property bool points: c.hover                            // opening by pointing is the user's choice, for the edges
   readonly property bool barPoints: afloat ? c.islandHover : points  // and for the widgets of an island
@@ -230,6 +236,7 @@ PanelWindow {
     nearBar = on && bulged(vertical ? y : x) && dist(edge, x, y) <= inset(edge) && (!afloat || away || dist(edge, x, y) >= thick - t)
     if (nearBar) lured = true
     else if (!on) lured = false
+    seekDock(on && docked && Cfg.o.dock.hide && !panel && apps.within(x, y))
     followFrame(on, x, y)
   }
   function followFrame(on, x, y) {
@@ -244,7 +251,8 @@ PanelWindow {
     else if (!s && !(nearBar && pointed)) {
       // On the bar's own edge a closed drawer leaves the widgets alone, except the clock.
       const free = (n) => !shares(n) || !loose && dist(edge, x, y) <= (afloat ? Math.max(3, rimAt(edge)) : 3) && (afloat || !widget(x, y) || n === "dashboard" && overHeart(x, y))
-      if (glance("dashboard") && dashboard.within(x, y) && free("dashboard")) at = "dashboard"
+      if (nearDock && (apps.open || !panel)) at = airy ? panel : ""
+      else if (glance("dashboard") && dashboard.within(x, y) && free("dashboard")) at = "dashboard"
       else if (glance("tools") && tools.within(x, y, true) && free("tools")) at = "tools"
       else if (points && D.sidebarHover && c.controls === "sidebar" && (panel === "controls" ? sidebar.within(x, y) : !nearBar && dist(drawerEdge, x, y) <= Math.max(2, rimAt(drawerEdge)) && y <= Math.max(200, notices.y + notices.height + rimAt("bottom")))) at = "controls"
       else if (points && D.launcherHover && finder.within(x, y) && free("launcher")) at = "launcher"
@@ -279,7 +287,7 @@ PanelWindow {
     if (!inside && !onFrame && panel && !passive) { close(); return }
     shut = ""
     grab = { x: x, y: y, bar: !inside && dist(edge, x, y) <= insetAt(edge, x, y), rim: out <= Math.max(2, inset(drawerEdge)), side: sidebar.depth > 0 && out <= inset(drawerEdge) + sidebar.depth,
-      power: power.within(x, y, false, true), dash: dashboard.within(x, y, false, true), finder: finder.within(x, y, false, true) }
+      power: power.within(x, y, false, true), dash: dashboard.within(x, y, false, true), finder: finder.within(x, y, false, true) || apps.edge === "bottom" && apps.holds(x, y, 0) }
     pulling = true
   }
   function release() { if (!pulling) return; pulling = false; shut = "" }
@@ -359,6 +367,7 @@ PanelWindow {
     Region { x: sidebar.maskArea.x; y: sidebar.maskArea.y; width: sidebar.maskArea.width; height: sidebar.maskArea.height }
     Region { x: tools.maskArea.x; y: tools.maskArea.y; width: tools.maskArea.width; height: tools.maskArea.height }
     Region { x: notices.maskArea.x; y: notices.maskArea.y; width: notices.maskArea.width; height: notices.maskArea.height }
+    Region { x: apps.maskArea.x; y: apps.maskArea.y; width: apps.maskArea.width; height: apps.maskArea.height }
     Region { x: popout.maskArea.x; y: popout.maskArea.y; width: popout.maskArea.width; height: popout.maskArea.height }
     // The frame itself listens for the pointer, also when it is too thin to see.
     Region { width: win.width; height: Math.max(2, win.rimAt("top")) }
@@ -389,6 +398,19 @@ PanelWindow {
     exclusiveZone: win.c.hide && !win.pinned || win.cut && !win.c.clear ? win.rimAt(win.edge) : win.base + win.t
     color: "transparent"
     mask: Region {}
+  }
+
+  // The same for a dock that is always there, on top of what the edge keeps already.
+  LazyLoader {
+    active: win.docked && !Cfg.o.dock.hide && apps.wanted
+    PanelWindow {
+      screen: win.screen
+      WlrLayershell.namespace: "akari-reserve"
+      anchors { top: win.dockEdge !== "bottom"; bottom: win.dockEdge !== "top"; left: win.dockEdge !== "right"; right: win.dockEdge !== "left" }
+      implicitWidth: 1; implicitHeight: 1; exclusiveZone: Cfg.o.dock.size + 18
+      color: "transparent"
+      mask: Region {}
+    }
   }
 
   // The frame's other three sides.
@@ -464,15 +486,22 @@ PanelWindow {
       x: win.vertical && win.far ? win.width - win.thick : 0; y: !win.vertical && win.far ? win.height - win.thick : 0
       width: win.vertical ? win.thick : win.width; height: win.vertical ? win.height : win.thick
     }
-    readonly property var drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout]
+    readonly property var drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout, apps]
     Liquid { anchors.fill: parent; bar: win; drops: stage.drops; glower: lantern }
     Lamp { id: lantern; bar: win }
     // The drawers.
+    Spill {
+      id: apps
+      bar: win; part: "dock"; edge: win.dockEdge
+      readonly property bool wanted: win.docked && (Cfg.o.dock.pinned.length > 0 || Cfg.o.dock.running)
+      readonly property bool blocked: [popout, dashboard, finder, power, sidebar, tools, notices].some((s) => (s.open || s.grow > 0.3) && s.edge === edge && s.pos < pos + wantLen && s.pos + s.wantLen > pos)
+      open: wanted && !win.covered && !blocked && (!Cfg.o.dock.hide || win.nearDock)
+    }
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
     Spill { id: dashboard; bar: win; part: "dashboard"; edge: "top"; reach: 854; open: win.panel === "dashboard" }
     Spill { id: finder; bar: win; part: "launcher"; edge: "bottom"; reach: 630; open: win.panel === "launcher" }
     Spill { id: power; bar: win; part: "session"; edge: win.drawerEdge; push: sidebar.depth; reach: 496; open: win.panel === "session" || win.beside }
-    Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: sidebar.depth + power.depth; open: !win.covered && (win.showLevels || win.nearLevels) }
+    Spill { id: levels; bar: win; part: "levels"; edge: win.drawerEdge; push: sidebar.depth + power.depth + (apps.edge === edge ? apps.depth : 0); open: !win.covered && (win.showLevels || win.nearLevels) }
     Spill { id: sidebar; bar: win; part: "controls"; edge: win.drawerEdge; align: "fill"; open: win.panel === "controls" && win.c.controls === "sidebar" }
     Spill { id: tools; bar: win; part: "tools"; edge: "bottom"; align: win.flipped ? "start" : "end"; reach: 432; open: win.panel === "tools" }
     Spill { id: notices; bar: win; part: "notices"; push: popout.edge === edge && popout.x < x + width && popout.x + popout.width > x ? popout.depth : 0; edge: Cfg.o.notif.pos.startsWith("top") ? "top" : "bottom"; align: (Cfg.o.notif.pos.endsWith("left") !== win.flipped) ? "start" : "end"; open: win.host && Notifs.popups.length > 0 }
