@@ -23,14 +23,16 @@ SetRow {
       id: pop
       property real grow: 0
       property real drop: -16            // top of the panel, counted from the button
-      function shut() { back.start(); to.stop() }
+      function shut() { close() }
       readonly property real w: root.wide + 16
       readonly property real h: root.tall + 16
-      padding: 0; margins: 0; focus: true; closePolicy: Popup.NoAutoClose; modal: true; dim: false
+      padding: 0; margins: 0; focus: true; closePolicy: Popup.CloseOnPressOutside; modal: true; dim: false
       x: 8 - w - 16; y: drop - 16; width: w + 16 + 29 + 16; height: h + 32
-      onAboutToShow: { const at = spot.mapToItem(null, 0, 0).y, room = spot.Window.window?.height ?? 9999; drop = Math.max(12 - at, Math.min(-16, room - 12 - h - at)); back.stop(); grow = 0; to.start() }
+      onAboutToShow: { const at = spot.mapToItem(null, 0, 0).y, room = spot.Window.window?.height ?? 9999; drop = Math.max(12 - at, Math.min(-16, room - 12 - h - at)); grow = 0; to.start() }
+      onAboutToHide: to.stop()
+      onClosed: { root.quiet = true; root.forceActiveFocus() }
       Move { id: to; target: pop; property: "grow"; to: 1; base: 440 }
-      SequentialAnimation { id: back; Ease { target: pop; property: "grow"; to: 0 } ScriptAction { script: { pop.close(); root.quiet = true; root.forceActiveFocus() } } }
+      exit: Transition { Ease { target: pop; property: "grow"; to: 0 } }
       background: MouseArea {
         onClicked: (e) => { if (!panel.contains(mapToItem(panel, e.x, e.y))) pop.shut() }
         Melt {
@@ -51,8 +53,6 @@ SetRow {
           Loader { anchors { fill: parent; margins: 8 } focus: true; active: pop.visible; sourceComponent: root.body }
         }
       }
-      // A press outside closes it.
-      MouseArea { parent: Overlay.overlay; visible: pop.visible; anchors.fill: parent; z: -1; onClicked: pop.shut(); onWheel: (e) => e.accepted = true }
     }
   }
 }
