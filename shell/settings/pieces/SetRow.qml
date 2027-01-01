@@ -6,6 +6,7 @@ import qs.ui
 SetBox {
   id: root
   property string icon
+  property string app                  // the icon of an app, in its place
   property bool fill: true             // of the icon
   property color tint: Theme.dim       // of the icon
   property string title
@@ -22,7 +23,8 @@ SetBox {
     spacing: 12
     opacity: root.enabled ? 1 : 0.5
     Behavior on opacity { Ease {} }
-    Icon { visible: root.icon; name: root.icon; on: root.fill; size: 24; color: root.tint }
+    AppIcon { visible: root.app; icon: root.app; size: 32 }
+    Icon { visible: root.icon && !root.app; name: root.icon; on: root.fill; size: 24; color: root.tint }
     ColumnLayout {
       Layout.fillWidth: true; Layout.minimumWidth: 90
       spacing: 0
