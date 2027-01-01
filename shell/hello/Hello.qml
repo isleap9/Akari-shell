@@ -19,8 +19,11 @@ Scope {
   property bool busy: false
   property string trouble: ""
   property bool fromMarker: false
+  property bool markerChecked: false
+  property double installStarted: 0
   readonly property var win: ld.item
   readonly property string stateMarker: Sys.stateDir + "/hello"
+  readonly property string installPidFile: Sys.stateDir + "/hello-install"
 
   readonly property var pages: [
     { id: "welcome", name: "Welcome", icon: "waving_hand" },
@@ -108,18 +111,33 @@ Scope {
     root.close()
     Sys.sh("qs -c akari ipc call shell page " + Sys.q(id))
   }
-  function waitScript() { return "\"$@\" || { echo; printf \"Press Enter to close \"; read x; }" }
+  function waitScript(always) {
+    return always
+      ? "\"$@\"; s=$?; echo; printf \"Press Enter to close \"; read x; exit $s"
+      : "\"$@\" || { echo; printf \"Press Enter to close \"; read x; }"
+  }
   function startInstall() {
     const ids = chosenIds.slice()
-    if (!ids.length || installProc.running) return
+    if (!ids.length || busy) return
     const args = [Sys.tool, "hello", "install"].concat(ids)
-    installProc.command = ["sh", "-c", Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript()) + " sh " + args.map(Sys.q).join(" ")]
-    installProc.running = true
+    const cmd = Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript(false)) + " sh " + args.map(Sys.q).join(" ")
+    const wrapper = `pidfile=$1; cmd=$2
+printf '%s\\n' "$$" > "$pidfile" || exit 1
+trap 'rm -f -- "$pidfile"' EXIT
+trap 'exit 129' HUP
+trap 'exit 143' TERM
+sh -c "$cmd"`
+    busy = true
+    installStarted = Date.now()
+    Quickshell.execDetached(["setsid", "-f", "sh", "-c", wrapper, "sh", installPidFile, cmd])
   }
   function runDoctor() {
-    if (doctorProc.running) return
-    doctorProc.command = ["sh", "-c", Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript()) + " sh " + Sys.q(Sys.tool) + " doctor"]
-    doctorProc.running = true
+    const cmd = Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript(true)) + " sh " + Sys.q(Sys.tool) + " doctor"
+    Quickshell.execDetached(["setsid", "-f", "sh", "-c", cmd])
+  }
+  function syncInstall() {
+    if (checkInstall.running) return
+    checkInstall.running = true
   }
   function clearMarker() {
     if (!fromMarker) return
@@ -131,7 +149,6 @@ Scope {
     markerChecked = true
     markerCheck.running = true
   }
-  property bool markerChecked: false
 
   Process {
     id: listProc
@@ -155,10 +172,21 @@ Scope {
   property string listText: ""
 
   Process {
-    id: installProc
-    onRunningChanged: { root.busy = running; if (!running) root.refresh() }
+    id: checkInstall
+    command: ["sh", "-c", "f=$1; [ -s \"$f\" ] || exit 1; p=$(cat \"$f\"); [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null", "sh", root.installPidFile]
+    onExited: (code) => {
+      if (code === 0) { root.busy = true; return }
+      if (!root.busy) return
+      if (Date.now() - root.installStarted < 1500) return
+      root.busy = false
+      root.refresh()
+    }
   }
-  Process { id: doctorProc }
+  Timer {
+    interval: 500; repeat: true
+    running: root.busy && root.win !== null && root.win.visible
+    onTriggered: root.syncInstall()
+  }
 
   Process {
     id: markerCheck
@@ -170,7 +198,7 @@ Scope {
     command: ["rm", "-f", "--", root.stateMarker]
   }
   Connections { target: Cfg; function onReadyChanged() { root.lookForMarker() } }
-  Component.onCompleted: root.lookForMarker()
+  Component.onCompleted: { root.lookForMarker(); root.syncInstall() }
 
   LazyLoader {
     id: ld
@@ -186,12 +214,13 @@ Scope {
       onVisibleChanged: {
         if (visible) {
           root.clearMarker()
+          root.syncInstall()
           root.refresh()
           face.forceActiveFocus()
           Qt.callLater(win.top)
         } else ld.active = false
       }
-      Component.onCompleted: Qt.callLater(win.top)
+      Component.onCompleted: { Qt.callLater(win.top); root.syncInstall() }
       function top() { flick.contentY = -flick.topMargin }
 
       Item {
@@ -204,15 +233,29 @@ Scope {
         Rectangle {
           id: header
           anchors { left: parent.left; right: parent.right; top: parent.top }
-          height: Math.min(202, Math.max(166, Math.round(face.height * 0.29)))
+          height: Math.min(202, Math.max(146, Math.round(face.height * 0.29)))
           color: Theme.tint(Theme.low, Math.min(0.96, Theme.opacity + 0.22))
           bottomLeftRadius: Math.min(38, Theme.radius + 10)
           bottomRightRadius: bottomLeftRadius
+          readonly property real hero: Math.max(48, Math.min(92, height - 94))
+          readonly property real badge: hero + 18
+          readonly property real heroY: Math.max(6, Math.round((height - 56 - badge) / 2))
 
-          Form { x: 20; y: 20; width: 112; height: 112; kind: "sunny"; color: Theme.primaryC }
-          Lantern { x: 30; y: 28; width: 92; height: 92; mood: root.busy ? "music" : "rest" }
-          Say { x: 150; y: 32; text: "Akari Hello"; pt: 28; weight: Font.Medium }
-          Say { x: 152; y: 76; width: Math.max(120, header.width - 152 - 72); text: root.sub; pt: 11; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 2 }
+          Form { x: 18; y: header.heroY; width: header.badge; height: header.badge; kind: "sunny"; color: Theme.primaryC }
+          Lantern {
+            x: 18 + (header.badge - header.hero) / 2
+            y: header.heroY + (header.badge - header.hero) / 2
+            width: header.hero; height: header.hero
+            mood: root.busy ? "music" : "rest"
+          }
+          Column {
+            x: 18 + header.badge + 14
+            y: face.height < 560 ? 10 : 22
+            width: Math.max(100, header.width - (18 + header.badge + 14) - 56)
+            spacing: 1
+            Say { text: "Akari Hello"; pt: face.height < 560 ? 24 : 28; weight: Font.Medium }
+            Say { width: parent.width; text: root.sub; pt: 11; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 2 }
+          }
 
           Item {
             id: shut
