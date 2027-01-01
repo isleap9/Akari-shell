@@ -90,6 +90,13 @@
       "packages": ["translate-shell"]
     },
     {
+      "id": "dictation",
+      "name": "Dictation",
+      "description": "Talk and it is typed for you. Runs on this PC, best with a graphics card.",
+      "icon": "speech_to_text",
+      "packages": ["whisper-cpp", "ggml-vulkan", "wtype"]
+    },
+    {
       "id": "brightness",
       "name": "Monitor brightness",
       "description": "External monitor brightness through DDC/CI.",

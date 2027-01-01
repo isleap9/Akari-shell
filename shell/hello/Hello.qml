@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.core
 import qs.settings.pieces
+import qs.services
 import qs.ui
 import "../core/Schema.js" as Schema
 
@@ -184,6 +185,7 @@ sh -c "$cmd"`
       root.busy = false
       root.refresh()
       Sys.checkTools()
+      Dictate.look()
     }
   }
   Timer {

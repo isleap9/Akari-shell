@@ -67,6 +67,8 @@ ShellRoot {
     function gamebar(): void { gameBar.toggle() }
     function shot(what: string): void { Shots.take(what) }
     function grab(what: string): void { Sys.grab(what) }
+    // start, stop, cancel, or nothing to switch between the first two.
+    function dictate(what: string): void { if (what === "start") Dictate.start(false); else if (what === "stop") Dictate.stop(); else if (what === "cancel") Dictate.cancel(); else Dictate.toggle(false) }
     function brightness(step: string): void { Bright.step(Number(step) / 100, Hyprland.focusedMonitor?.name) }
     function looks(name: string): void { Presets.use(name) }
     function saveLook(name: string): void { Presets.save(name) }
@@ -97,6 +99,11 @@ ShellRoot {
       return JSON.stringify(out)
     }
     function dump(): string { return JSON.stringify(Cfg.o) }
+  }
+  // Hyprland tells when this key goes down and up. Only there while a shortcut uses it: a second Akari asking for the same name would crash.
+  LazyLoader {
+    active: Cfg.ready && Cfg.o.keys.some((b) => b.k && b.a === "dictate")
+    GlobalShortcut { appid: "akari"; name: "dictate"; description: "Dictate"; onPressed: Dictate.press(); onReleased: Dictate.release() }
   }
   Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Reminders.all; Updates.count; Weather.now; Presets.names; Themes.all; Eq.bands }
 }

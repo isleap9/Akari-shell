@@ -276,6 +276,8 @@ cmd_doctor() {
     "EasyEffects|easyeffects|easyeffects|the equaliser|sound"
     "translate-shell|trans|translate-shell|translating from the launcher|translate"
     "songrec|songrec|songrec|finding the song playing|sound"
+    "whisper.cpp|whisper-server|whisper-cpp ggml-vulkan|dictation|dictation"
+    "wtype|wtype|wtype|typing what you dictate|dictation"
     "btop|btop|btop|the btop theme"
     "pacman-contrib|checkupdates|pacman-contrib|counting updates"
     "ffmpeg|ffmpeg|ffmpeg|video wallpaper thumbnails"

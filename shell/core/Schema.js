@@ -43,6 +43,11 @@ var PAGES = [
     { n: "Media", rows: [
       sw("media.colors", "Colours from the album cover", true, "For the music panels, the song in the bar and its glow"),
       sw("media.lyrics", "Synced lyrics", true, "Sends the song and artist to lrclib.net") ] } ] },
+  { id: "dictation", icon: "speech_to_text", n: "Dictation", hero: "dictation", groups: [
+    { n: "Behaviour", rows: [
+      pk("dictate.lang", "Language", "auto", [["auto", "Detect"], ["en", "English"], ["it", "Italian"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["pt", "Portuguese"], ["nl", "Dutch"], ["pl", "Polish"], ["ru", "Russian"], ["uk", "Ukrainian"], ["tr", "Turkish"], ["ja", "Japanese"], ["zh", "Chinese"], ["ko", "Korean"]], "Detecting it works for each sentence on its own"),
+      pk("dictate.keep", "Free the graphics memory", 5, [[1, "After a minute"], [5, "After 5 minutes"], [30, "After 30 minutes"]], "It holds about 1 GB. Loading it again takes half a second"),
+      sw("status.talk", "Show it in the bar", true, "With the status icons, only while it listens") ] } ] },
   { id: "pointer", icon: "mouse", n: "Mouse and pointer", hero: "pointer", groups: [
     { n: "Pointer", rows: [
       rg("pointer.size", "Size", 24, 16, 96, " px", "", { step: 4 }),
@@ -494,6 +499,7 @@ var ACTIONS = [
   { a: "shotWindow", n: "Screenshot a window", cmd: shot("window", "window") },
   { a: "shotScreen", n: "Screenshot a screen", cmd: shot("screen", "output") },
   { a: "shotText", n: "Copy text from the screen", ipc: "grab text" }, { a: "shotCode", n: "Read a QR code", ipc: "grab code" },
+  { a: "dictate", n: "Dictate", lua: "hl.dsp.global(\"akari:dictate\")" },
   { a: "colorPick", n: "Pick a colour", cmd: "hyprpicker -a" },
   { a: "custom", n: "Run a command" }
 ]
