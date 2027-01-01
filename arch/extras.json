@@ -1,0 +1,100 @@
+{
+  "groups": [
+    {
+      "id": "apps",
+      "name": "Apps",
+      "description": "Browsers, editor, chat and music, picked one by one.",
+      "icon": "apps",
+      "each": true,
+      "items": [
+        {
+          "id": "google-chrome",
+          "name": "Google Chrome",
+          "description": "The browser the default shortcut opens.",
+          "icon": "public",
+          "packages": ["google-chrome"],
+          "command": "google-chrome-stable"
+        },
+        {
+          "id": "visual-studio-code-bin",
+          "name": "Visual Studio Code",
+          "description": "Code editor, with Akari's colours.",
+          "icon": "code",
+          "packages": ["visual-studio-code-bin"],
+          "command": "code"
+        },
+        {
+          "id": "discord",
+          "name": "Discord",
+          "description": "Chat, with a space of its own.",
+          "icon": "chat",
+          "packages": ["discord"],
+          "command": "discord"
+        },
+        {
+          "id": "spotify",
+          "name": "Spotify",
+          "description": "Music, with a space of its own and Akari's colours.",
+          "icon": "music_note",
+          "packages": ["spotify"],
+          "command": "spotify"
+        },
+        {
+          "id": "firefox",
+          "name": "Firefox",
+          "description": "A browser pinned to the dock by default.",
+          "icon": "language",
+          "packages": ["firefox"],
+          "command": "firefox"
+        }
+      ]
+    },
+    {
+      "id": "gaming",
+      "name": "Gaming",
+      "description": "Steam, Wine, GameMode, MangoHud, Gamescope and 32-bit libraries.",
+      "icon": "sports_esports",
+      "requires": ["multilib"],
+      "packages": [
+        "steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud", "gamescope",
+        "wine", "winetricks", "protontricks", "umu-launcher",
+        "vulkan-icd-loader", "lib32-vulkan-icd-loader", "vulkan-tools",
+        "lib32-pipewire", "lib32-libpulse", "lib32-alsa-plugins",
+        "ttf-liberation", "wqy-zenhei"
+      ],
+      "hardware": [
+        { "vendor": "0x1002", "packages": ["lib32-vulkan-radeon"] },
+        { "vendor": "0x8086", "packages": ["lib32-vulkan-intel"] },
+        { "vendor": "0x10de", "ifInstalled": "nvidia-utils", "packages": ["lib32-nvidia-utils"] }
+      ]
+    },
+    {
+      "id": "record",
+      "name": "Recording and text from the screen",
+      "description": "Record the screen, copy text or read a QR code from it.",
+      "icon": "screenshot_region",
+      "packages": ["gpu-screen-recorder", "tesseract", "tesseract-data-eng", "zbar"]
+    },
+    {
+      "id": "sound",
+      "name": "Sound",
+      "description": "Equaliser, finding songs and the music visualiser.",
+      "icon": "graphic_eq",
+      "packages": ["easyeffects", "songrec", "cava"]
+    },
+    {
+      "id": "translate",
+      "name": "Translate",
+      "description": "Translate from the launcher with @.",
+      "icon": "translate",
+      "packages": ["translate-shell"]
+    },
+    {
+      "id": "brightness",
+      "name": "Monitor brightness",
+      "description": "External monitor brightness and contrast through DDC/CI.",
+      "icon": "brightness_6",
+      "packages": ["ddcutil"]
+    }
+  ]
+}
