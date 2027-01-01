@@ -357,7 +357,7 @@ var PAGES = [
       tx("updates.cmd", "Update with", "", "Empty uses arch-update, yay, paru or pacman") ] } ] },
   { id: "capture", icon: "screenshot_region", n: "Capture", groups: [
     { n: "Screenshots", rows: [
-      sw("shot.on", "Show a preview", true, "A small picture to copy, drag into an app or throw away"),
+      sw("shot.on", "Show a preview", true, "A small picture to edit, copy, drag into an app or throw away"),
       rg("shot.time", "Stay for", 6, 2, 30, " s", "It waits while you point at it", { when: "shot.on" }),
       pk("shot.pos", "Appear at", "bottom-left", [["top-left", "Top left"], ["top-right", "Top right"], ["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"]], "", { when: "shot.on" }) ] },
     { n: "Screen recording", rows: [

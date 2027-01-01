@@ -89,7 +89,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Wallpapers by time of day:** one each for morning, day, evening and night, and the colours follow
 - **Clock styles:** two shapes, stacked numbers, one line or hands, on the wallpaper, lock and login screens. After unlocking, the letters of your password gather into one shape and fly to the bar
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
-- **Capture:** screenshots, screen recording, text and QR codes from anywhere on the screen
+- **Capture:** screenshots with a small preview to drag into an app, and an editor to crop, draw, write and hide things; screen recording, text and QR codes from anywhere on the screen
 - **Live island:** a bar widget with the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.
 - **Bar:** one frame around the screen that morphs into every bar: the whole edge, tabs, two ends, a notch, or an island and pills that let go of it like a drop. On any edge, with the frame as thick or thin as you like, each side by itself. On an empty workspace it can take another look by itself. Panels and the dock grow out of it as one shape. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket, Cockpit) or drag widgets around in Settings > Panels > Bar.
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.

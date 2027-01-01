@@ -33,10 +33,13 @@ Singleton {
   function hide() { if (!lifting) file = next = "" }
   // Read before it is shown, so the drawer knows its size from the start.
   readonly property size small: Qt.size(560, 360)
-  Image { id: early; source: root.address(root.next); sourceSize: root.small; asynchronous: true; onStatusChanged: if (status === Image.Ready && root.next) { const f = root.next; root.size = Qt.size(implicitWidth, implicitHeight); root.file = f; root.next = "" } }
+  Image { id: early; source: root.address(root.next); sourceSize: root.small; asynchronous: true; cache: false; onStatusChanged: if (status === Image.Ready && root.next) { const f = root.next; root.size = Qt.size(implicitWidth, implicitHeight); root.file = f; root.next = "" } }
   property size size: small
   function copy() { Sys.sh("wl-copy --type image/png < " + Sys.q(file)) }
-  function view() { Sys.sh("xdg-open " + Sys.q(file)); hide() }
+  // The ones open in the editor (shot/Editor.qml), a window each.
+  property var drafts: []
+  function edit() { if (file && !drafts.includes(file)) drafts = drafts.concat([file]); hide() }
+  function closed(path) { drafts = drafts.filter((f) => f !== path) }
   function folder() { Sys.sh("xdg-open " + Sys.q(dir)); hide() }
   // Into the bin, so a slip can be undone.
   function remove() { Sys.sh("gio trash " + Sys.q(file) + " || notify-send -a Capture \"Couldn't delete the screenshot\""); hide() }

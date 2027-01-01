@@ -5,7 +5,7 @@ import qs.core
 import qs.services
 import qs.ui
 
-// The last screenshot, small: drag it into an app, or copy, find or delete it. It goes after a while, but never from under the pointer.
+// The last screenshot, small: click to edit, drag it into an app, or copy, find or delete it. It goes after a while, but never from under the pointer.
 Item {
   id: root
   readonly property bool atTop: Cfg.o.shot.pos.startsWith("top")
@@ -29,19 +29,19 @@ Item {
     x: root.atLeft ? root.edge : 16; y: root.atTop ? root.edge : 16
     width: Math.max(200, Math.round(root.full.width * root.fit)); height: Math.max(64, Math.round(root.full.height * root.fit))
     radius: 18; color: Theme.card
-    Image { anchors.centerIn: parent; width: Math.round(root.full.width * root.fit); height: Math.round(root.full.height * root.fit); source: root.pic; sourceSize: Shots.small; asynchronous: true; mipmap: true }
+    Image { anchors.centerIn: parent; width: Math.round(root.full.width * root.fit); height: Math.round(root.full.height * root.fit); source: root.pic; sourceSize: Shots.small; asynchronous: true; cache: false; mipmap: true }
     Rectangle { anchors.fill: parent; radius: box.radius; color: "transparent"; border.width: 1; border.color: Theme.tint(Theme.fg, 0.16) }      // or a dark picture can't be told from the drawer
     Item {
       id: grip
       anchors.fill: parent
-      Accessible.role: Accessible.Button; Accessible.name: "Open the screenshot"
+      Accessible.role: Accessible.Button; Accessible.name: "Edit the screenshot"
       Drag.active: lift.active; Drag.dragType: Drag.Automatic; Drag.supportedActions: Qt.CopyAction
       Drag.mimeData: ({ "text/uri-list": root.pic + "\r\n" })
       Drag.imageSource: root.pic; Drag.imageSourceSize: Qt.size(160, 120)
       Drag.onDragStarted: Shots.lifting = true
       Drag.onDragFinished: (got) => { Shots.lifting = false; if (got !== Qt.IgnoreAction) Shots.hide() }
       DragHandler { id: lift; target: null }
-      TapHandler { onTapped: { Shots.view() } }
+      TapHandler { onTapped: { Shots.edit() } }
       HoverHandler { cursorShape: Qt.OpenHandCursor }
     }
   }
@@ -51,6 +51,7 @@ Item {
     spacing: 6; uniformCellSizes: true
     component Key: Pad { Layout.fillWidth: true; tone: "tonal"; size: 20; pad: 7 }
     Key { icon: root.done ? "check" : "content_copy"; Accessible.name: "Copy"; onClicked: { Shots.copy(); root.done = true; back.restart() } }
+    Key { icon: "edit"; Accessible.name: "Edit"; onClicked: Shots.edit() }
     Key { icon: "folder_open"; Accessible.name: "Open the folder"; onClicked: Shots.folder() }
     Key { icon: "delete"; fill: Theme.badC; ink: Theme.badInk; Accessible.name: "Delete"; onClicked: Shots.remove() }
   }

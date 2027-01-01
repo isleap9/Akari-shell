@@ -13,6 +13,7 @@ import qs.lock
 import qs.notifications
 import qs.services
 import qs.settings
+import qs.shot
 import "core/Schema.js" as Schema
 
 ShellRoot {
@@ -47,6 +48,7 @@ ShellRoot {
   }
   Toasts { screen: root.screenFor(Cfg.o.notif.screen === "focused" ? Notifs.on : "") }
   ShotCard {}
+  Variants { model: Shots.drafts; Editor {} }
   Osd { screen: Quickshell.screens.find((s) => s.name === Sys.mainScreen) ?? null }
   Prefs { id: prefs }
   Hello { id: helloScreen }
