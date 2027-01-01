@@ -87,7 +87,8 @@ var PAGES = [
   { id: "apps", cat: "shell", icon: "apps", n: "Apps", s: "Default apps, what starts at login", body: [{ from: "apps", g: "Open with", n: "Default applications" }, { from: "apps", g: "At login" }] },
   { id: "services", cat: "shell", icon: "build", n: "Services", s: "Notifications, screenshots, recording", body: [
     { n: "Notifications", links: ["notifications"] }, { from: "capture", g: "Screenshots" }, { from: "capture", g: "Screen recording" }, { from: "capture", g: "Text from the screen" } ] },
-  { id: "notifications", up: "services", icon: "notifications", n: "Notifications", s: "Where, how long, do not disturb", body: [{ from: "notifications", g: "Notifications", n: "" }] },
+  { id: "notifications", up: "services", icon: "notifications", n: "Notifications", s: "Where, how long, do not disturb, each app", body: [{ from: "notifications", g: "Notifications", n: "" },
+    { hero: "notifApps", n: "For each app", finds: [["Notifications per app", "No popups, always show or block"], ["Mute an app", "Its notifications only wait in the sidebar"], ["Block an app", "None of its notifications"]] }] },
   { id: "region", cat: "shell", icon: "globe", n: "Language & region", s: "Weather, time zone, focus timer", body: [
     { from: "weather", g: "Weather" }, { from: "date", g: "Clock", n: "Time & date" }, { from: "date", g: "Focus timer" } ] },
 

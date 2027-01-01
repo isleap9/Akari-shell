@@ -285,7 +285,7 @@ var PAGES = [
       pk("dock.screens", "Show on", "main", SCREENS) ] } ] },
   { id: "notifications", icon: "notifications", n: "Notifications", groups: [
     { n: "Notifications", rows: [
-      sw("notif.dnd", "Do not disturb", false, "Critical ones still appear"),
+      sw("notif.dnd", "Do not disturb", false, "Critical ones still appear, and apps you always show"),
       pk("notif.pos", "Appear at", "top-right", [["top-right", "Top right"], ["top-left", "Top left"], ["bottom-right", "Bottom right"], ["bottom-left", "Bottom left"]]),
       pk("notif.screen", "Show on", "focused", [["focused", "Screen in use"], ["main", "Main display"]]),
       rg("notif.time", "Stay for", 6, 2, 30, " s"),
@@ -402,7 +402,7 @@ var EXTRA = {
   "tray.hiddenIcons": [], "tray.iconSubs": [],
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "extra": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "wall.each": {}, "wall.part": "", "pointer.theme": "",
-  "displays.main": "", "displays.each": {},
+  "displays.main": "", "displays.each": {}, "notif.apps": {},
   "gamebar": { "pinned": [], "at": {} }, "reminders": [],
   "dock.pinned": ["firefox", "kitty", "thunar", "steam"], "launcher.hidden": [],
   // isleap's own binds. Workspaces 1 to 0, mouse and media keys are in hypr/modules.

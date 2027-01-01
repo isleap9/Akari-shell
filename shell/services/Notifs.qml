@@ -13,7 +13,7 @@ Singleton {
   // Waiting ones, one group per app, newest first: [{ app, list }]
   readonly property var groups: {
     const by = new Map()
-    for (const n of all.slice().reverse()) { const k = n.appName || "Other"; if (!by.has(k)) by.set(k, []); by.get(k).push(n) }
+    for (const n of all.slice().reverse()) { const k = root.named(n); if (!by.has(k)) by.set(k, []); by.get(k).push(n) }
     return [...by].map(([app, list]) => ({ app: app, list: list }))
   }
   property var popups: []
@@ -37,6 +37,18 @@ Singleton {
         return named[e.toLowerCase()] ?? m
       })
   }
+  // What an app may do: "" the usual, "quiet" no popups, "off" nothing at all, "always" popups even when it should be quiet.
+  function named(n) { return n?.appName || "Other" }
+  function mode(app) { const m = Cfg.o.notif.apps[app]; return m === "quiet" || m === "off" || m === "always" ? m : "" }
+  function tune(app, to) {
+    const next = Object.assign({}, Cfg.o.notif.apps)
+    if (to) next[app] = to; else delete next[app]
+    Cfg.set("notif.apps", next)
+    if (to === "quiet" || to === "off") popups = popups.filter((n) => named(n) !== app)
+  }
+  // Every app there is something to choose for: the ones that sent something, as far as it is remembered.
+  property var met: []             // since the shell started, also without a history
+  readonly property var apps: all.map(named).concat(past.map((d) => d.app || "Other"), met, Object.keys(Cfg.o.notif.apps)).filter((a, i, l) => l.indexOf(a) === i).sort((a, b) => a.localeCompare(b))
   property bool listed: false      // quick settings is open and already shows them
   property string on: ""        // the screen in use when the first popup came; the rest join it there
   function hide(n) { popups = popups.filter((x) => x !== n) }
@@ -60,11 +72,15 @@ Singleton {
     id: server
     keepOnReload: true; actionsSupported: true; bodySupported: true; imageSupported: true; persistenceSupported: true
     onNotification: (n) => {
+      const app = root.named(n), mode = root.mode(app)
+      if (!root.met.includes(app)) root.met = root.met.concat([app])
+      if (mode === "off" && !n.lastGeneration) return      // not tracked, so the server lets go of it
       n.tracked = true
       root.stamp(n)
       if (!n.lastGeneration) root.remember(n)
       const critical = n.urgency === NotificationUrgency.Critical, full = Hyprland.focusedWorkspace?.hasFullscreen ?? false
-      if (!critical && (Cfg.o.notif.dnd || Sys.game || (Cfg.o.notif.fullscreen && full))) return
+      if (mode === "quiet" || mode === "off") return
+      if (!critical && mode !== "always" && (Cfg.o.notif.dnd || Sys.game || (Cfg.o.notif.fullscreen && full))) return
       if (root.listed) return
       if (!root.popups.length) root.on = Hyprland.focusedMonitor?.name ?? ""
       root.popups = [n].concat(root.popups).slice(0, Cfg.o.notif.max)

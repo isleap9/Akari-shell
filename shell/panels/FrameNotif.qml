@@ -84,5 +84,14 @@ Rectangle {
         }
       }
     }
+    // Only when it is unfolded, so it can't be hit by accident.
+    Pad {
+      readonly property string app: Notifs.named(root.n)
+      readonly property bool quiet: Notifs.mode(app) === "quiet"
+      visible: root.wide && !!root.n && Notifs.mode(app) !== "off"
+      tone: "text"; size: 18; pad: 4; pt: 11; ink: root.critical && root.one ? Theme.second : Theme.dim
+      icon: quiet ? "notifications_active" : "notifications_paused"; text: quiet ? "Show popups again" : "No popups from this app"
+      onClicked: Notifs.tune(app, quiet ? "" : "quiet")
+    }
   }
 }
