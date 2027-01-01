@@ -174,6 +174,7 @@ PanelWindow {
     if (s === popout) popout.part = name
     stage.forceActiveFocus()
     if (name === "controls") Notifs.popups = []     // they are listed in there
+    opener = item ?? null
     panel = name                       // first, since it unfolds a small island
     if (s === popout) s.at = i ? middle(i) : len / 2
   }
@@ -181,6 +182,7 @@ PanelWindow {
   function close() { panel = ""; mode = ""; soft = false; airy = false; beside = false; deep = false }
 
   // ---- following the pointer ----
+  property var opener: null            // the widget or icon it was opened from
   property bool airy: false            // opened by pointing, so it closes when the pointer leaves
   property bool pinned: false          // a hidden bar that was dragged out
   property bool nearBar: false
