@@ -13,7 +13,9 @@ Singleton {
   readonly property bool on: Cfg.o.sound.together
   // The chosen ones, also those that are unplugged now: { n: node name, l: what it is called }
   readonly property var outs: Cfg.o.sound.outs.filter((x) => x && typeof x.n === "string" && x.n)
-  readonly property var here: Sys.sinks.filter((s) => has(s))
+  // EasyEffects plays into the joint output itself, so with it in there sound would go round in circles.
+  readonly property var choices: Sys.sinks.filter((s) => s.name !== "easyeffects_sink")
+  readonly property var here: choices.filter((s) => has(s))
   readonly property var away: outs.filter((x) => !Sys.sinks.some((s) => s.name === x.n))
   // Its name says which outputs are in it, so a shell that starts sees whether it still fits.
   readonly property string want: on && outs.length > 1 && here.length ? "akari-together-" + Qt.md5(outs.map((x) => x.n).sort().join("\n")).slice(0, 10) : ""
@@ -26,10 +28,10 @@ Singleton {
   // ---- what the switch and the ticks do ----
   function toggle() {
     if (!on) {
-      const now = Sys.sinks.includes(Sys.sink) ? Sys.sink : null
+      const now = choices.includes(Sys.sink) ? Sys.sink : null
       Cfg.set("sound.before", now?.name ?? "")
-      // The ones from last time, if they can play together again.
-      if (now && here.length < 2) Cfg.set("sound.outs", [entry(now)])
+      // The ones from last time, if they can play together again and what you hear now is one of them.
+      if (now && (here.length < 2 || !has(now))) Cfg.set("sound.outs", [entry(now)])
       Cfg.set("sound.together", true)
       return
     }

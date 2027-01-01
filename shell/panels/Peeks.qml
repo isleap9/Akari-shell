@@ -137,7 +137,7 @@ Item {
       spacing: 12; width: 320
       Head { text: "Output device" }
       Repeater {
-        model: ScriptModel { values: Sys.sinks }
+        model: ScriptModel { values: Together.on ? Together.choices : Sys.sinks }
         ColumnLayout {
           id: out
           required property var modelData
@@ -148,7 +148,7 @@ Item {
         }
       }
       Repeater { model: Together.on ? Together.away : []; FrameRadio { required property var modelData; many: true; on: true; opacity: 0.6; label: modelData.l + ", not connected"; onPicked: Together.drop(modelData.n) } }
-      FrameSwitch { visible: Sys.sinks.length > 1 || Together.on; Layout.topMargin: 4; label: "Several at once"; on: Together.on; onToggled: Together.toggle() }
+      FrameSwitch { visible: Together.choices.length > 1 || Together.on; Layout.topMargin: 4; label: "Several at once"; on: Together.on; onToggled: Together.toggle() }
       Sub { visible: Together.on && Together.outs.length < 2; text: "Tick another output to play through both"; wrapMode: Text.Wrap }
       Head { Layout.topMargin: 12; text: (Together.active ? "All together" : "Volume") + (Sys.muted ? " (muted)" : " (" + Math.round(Sys.volume * 100) + "%)") }
       FrameLoud { visible: Together.active; h: 36; node: Sys.sink; label: "All together" }

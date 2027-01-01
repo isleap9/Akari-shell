@@ -13,9 +13,10 @@ ColumnLayout {
   SetSlide { first: true; icon: Sys.volumeIcon; title: Together.active ? "All together" : "Output"; to: Sys.maxVolume; step: 0.01; value: Sys.volume; enabled: !!Sys.sink; shown: Math.round(Sys.volume * 100) + "%"; onMoved: (v) => Sys.setVolume(v) }
   SetFlip { title: "Muted"; enabled: !!Sys.sink; on: Sys.muted; onToggled: Sys.mute() }
   SetEmpty { visible: !Sys.sinks.length; last: true; icon: "speaker"; text: "No output devices" }
-  SetFlip { visible: Sys.sinks.length > 1 || Together.on; title: "Several outputs at once"; hint: Together.on && Together.outs.length < 2 ? "Tick another output to play through both" : "Speakers and a headset, for example. The volume above turns them all up or down"; on: Together.on; onToggled: Together.toggle() }
+  SetFlip { visible: Together.choices.length > 1 || Together.on; title: "Several outputs at once"; hint: Together.on && Together.outs.length < 2 ? "Tick another output to play through both" : "Speakers and a headset, for example. The volume above turns them all up or down"; on: Together.on; onToggled: Together.toggle() }
   Repeater {
-    model: ScriptModel { values: root.sorted(Sys.sinks) }
+    id: list
+    model: ScriptModel { values: root.sorted(Together.on ? Together.choices : Sys.sinks) }
     ColumnLayout {
       id: out
       required property var modelData
@@ -23,7 +24,7 @@ ColumnLayout {
       readonly property var a: modelData.audio
       readonly property bool on: Together.on ? Together.has(modelData) : modelData.id === Sys.sink?.id
       readonly property bool loud: Together.active && on
-      readonly property bool last: index === Sys.sinks.length - 1 && !(Together.on && Together.away.length)
+      readonly property bool last: index === list.count - 1 && !(Together.on && Together.away.length)
       spacing: 2
       SetDevice { last: out.last && !out.loud; icon: "speaker"; name: Sys.nodeName(out.modelData); many: Together.on; on: out.on; onClicked: Together.on ? Together.tick(out.modelData) : Sys.useSink(out.modelData) }
       SetSlide {
