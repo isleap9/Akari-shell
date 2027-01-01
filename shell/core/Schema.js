@@ -168,14 +168,16 @@ var PAGES = [
       rg("bar.rimBottom", "Bottom", 10, 0, 60, " px", "", { when: "bar.rims" }),
       rg("bar.rimLeft", "Left", 10, 0, 60, " px", "", { when: "bar.rims" }),
       rg("bar.rimRight", "Right", 10, 0, 60, " px", "", { when: "bar.rims" }),
+      rg("bar.air", "Space between widgets", 4, 0, 24, " px"),
+      sw("bar.shadow", "Shadow", true, "Off in game mode") ] },
+    // What only some of the looks use. Settings > Bar links to these as "Options for ...".
+    { n: "Only for this look", rows: [
       sw("bar.clear", "Keep windows clear of the bar", true, "Off lets them fill the space between its bulges", { when: CUT }),
       rg("bar.gap", "Gap from the frame", 8, 0, 40, " px", "", { when: "bar.style=island" }),
       rg("bar.length", "Shortest length", 0, 0, 100, "%", "Of the screen. 0 fits its widgets", { when: NOTCHED }),
       pk("bar.place", "Place", "center", [["start", "Start"], ["center", "Middle"], ["end", "End"]], "Along its edge", { when: NOTCHED }),
-      rg("bar.air", "Space between widgets", 4, 0, 24, " px"),
       rg("bar.space", "Space between start, middle and end", 0, 0, 200, " px", "", { when: NOTCHED }),
-      sw("bar.compact", "Shrink to the middle", false, "Shows only the middle widgets until you point at it", { when: "bar.style=island" }),
-      sw("bar.shadow", "Shadow", true, "Off in game mode") ] },
+      sw("bar.compact", "Shrink until you point at it", false, "Keeps only the middle widgets, or the first ones if the middle is empty", { when: "look=island|look=pills" }) ] },
     { n: "Pointing", rows: [
       sw("bar.hover", "Open by pointing", true, "Off opens panels with a click or a shortcut"),
       sw("bar.islandHover", "Open by pointing at the island", false, "Its widgets. Off opens their panels with a click", { when: "bar.style=island" }) ] },

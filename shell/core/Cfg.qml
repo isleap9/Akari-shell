@@ -29,7 +29,7 @@ Singleton {
   }
   // Whether a row of Schema.js belongs on screen now: `when` names a switch, or a setting and its value ("bar.style=island").
   // "a&b" needs both, "a|b" one of them, and & goes first.
-  function meets(when) { return !when || when.split("|").some((any) => any.split("&").every((w) => { const p = w.split("="); return p.length > 1 ? String(get(p[0])) === p[1] : !!get(p[0]) })) }
+  function meets(when) { return !when || when.split("|").some((any) => any.split("&").every((w) => { const p = w.split("="); return p[0] === "look" ? barLook === p[1] : p.length > 1 ? String(get(p[0])) === p[1] : !!get(p[0]) })) }
   // Shapes the bar no longer has turn into the closest one it does.
   function shape(s) { return ["live", "split", "floating"].includes(s) ? "island" : ["hug", "full"].includes(s) ? "frame" : s }
   function set(key, value) {
@@ -71,21 +71,31 @@ Singleton {
   readonly property var furniture: ["bar.start", "bar.center", "bar.end", "bar.spaces", "bar.minSpaces", "bar.date"]
   // Only the look of a layout: your widgets and the edge stay. furnish() brings its widgets.
   function wear(id) {
-    if (id === barLook) return
-    if (Schema.BAR_LOOKS.includes(id)) { const was = snap([]); plain(id); set("saved", was); return }
+    if (id === barLook && !hollow(id)) return
+    const was = snap([])
+    if (Schema.BAR_LOOKS.includes(id)) plain(id); else dressUp(id)
+    if (hollow(id)) fill()
+    set("saved", was)
+  }
+  // Looks of three parts need something in the middle. If you have nothing there, your clock moves in, or the live island comes
+  // for as long as you wear such a look.
+  function hollow(id) { return ["tabs", "pills", "blades", "beads"].includes(id) && !o.bar.center.length }
+  function fill() {
+    for (const w of ["island", "clock"]) for (const k of ["bar.start", "bar.end"]) if (get(k).includes(w)) { set(k, get(k).filter((x) => x !== w)); set("bar.center", [w]); return }
+    set("bar.center", ["island"]); set("extra", Object.assign({}, o.extra, { "bar.center": [[], ["island"]] }))
+  }
+  function dressUp(id) {
     const to = Object.assign({}, Schema.PRESETS[id][1])
     for (const k of furniture.concat("bar.edge", "bar.controls")) delete to[k]
     dress(to, id, ["bar.size", "bar.radius"])      // your own thickness and roundness come back with the plain bar
   }
   function furnished(id) { const to = Schema.PRESETS[id]?.[1]; return !to || furniture.every((k) => JSON.stringify(get(k)) === JSON.stringify(to[k])) }
-  function furnish(id) { const was = snap([]); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
+  function furnish(id) { const was = snap([]), extra = Object.assign({}, o.extra); delete extra["bar.center"]; set("extra", extra); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
   // One of BAR_LOOKS: a shape of the frame, or one that floats: the island, or pills. It takes off the form of a layout and what came with it.
   function plain(look) {
-    if (Object.keys(o.bar.form).length) {
-      for (const k in o.extra) if (JSON.stringify(get(k)) === JSON.stringify(o.extra[k][1])) set(k, o.extra[k][0])
-      for (const k in plainBar) set(k, plainBar[k])
-      set("extra", {}); set("look.preset", "")
-    }
+    for (const k in o.extra) if (JSON.stringify(get(k)) === JSON.stringify(o.extra[k][1])) set(k, o.extra[k][0])
+    set("extra", {})
+    if (Object.keys(o.bar.form).length) { for (const k in plainBar) set(k, plainBar[k]); set("look.preset", "") }
     set("bar.style", look === "island" || look === "pills" ? "island" : "frame"); set("bar.shape", look === "pills" ? "tabs" : look === "frame" || look === "island" ? "full" : look)
     if (o.look.preset !== look) set("look.preset", "")
   }

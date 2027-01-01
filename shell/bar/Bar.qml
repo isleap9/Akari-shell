@@ -478,8 +478,9 @@ PanelWindow {
     Keys.onEscapePressed: win.close()
 
     // Where the three rows of widgets start along the bar, and where the bar itself starts and how long it is.
+    readonly property int core: row1.any ? 1 : row0.any ? 0 : 2      // what a shrunk island keeps
     readonly property var plan: {
-      const L = win.len, a = win.shrunk ? 0 : row0.len, b = row1.len, c = win.shrunk ? 0 : row2.len, shape = win.shape, float = win.afloat
+      const L = win.len, part = (row) => win.shrunk && row.i !== stage.core ? 0 : row.len, a = part(row0), b = part(row1), c = part(row2), shape = win.shape, float = win.afloat
       // A bulge reaches a little past its widgets, for its round corners, and is gone when there are none. On an island it stays
       // off the sides of the frame as well.
       const gap = win.c.gap, out = float ? 4 : 8, A = float ? win.rimAt(win.vertical ? "top" : "left") + gap : 0, Z = L - (float ? win.rimAt(win.vertical ? "bottom" : "right") + gap : 0)
@@ -526,7 +527,7 @@ PanelWindow {
       id: mods
       property int i
       property var names: []
-      readonly property bool gone: (i !== 1 && win.shrunk)
+      readonly property bool gone: win.shrunk && i !== stage.core
       readonly property real len: names.length ? (win.vertical ? grid.implicitHeight : grid.implicitWidth) + (any ? pad * 2 : 0) : 0
       readonly property bool any: (win.vertical ? grid.implicitHeight : grid.implicitWidth) > 0
       readonly property int pad: 6

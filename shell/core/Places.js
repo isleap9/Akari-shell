@@ -59,6 +59,7 @@ var PAGES = [
     { hero: "barEdge", n: "Place", finds: [["Edge", "Which side of the screen the bar is on"]] }, { from: "bar", g: "Bar", n: "", join: true },
     { hero: "barWidgets", n: "Arrange widgets", finds: [["Bar widgets", "Drag them between the three parts, click one for its settings"]] } ] },
   { id: "barShape", up: "bar", icon: "rounded_corner", n: "Size and shape", s: "Thickness, roundness, spacing", body: [{ from: "bar", g: "Size and shape", n: "" }] },
+  { id: "barOwn", up: "bar", icon: "tune", n: "Only for this look", s: "Gap, length, place, shrinking", body: [{ from: "bar", g: "Only for this look", n: "" }] },
   { id: "barOpening", up: "bar", icon: "web_traffic", n: "Opening panels", s: "Pointing, quick settings, notifications, files", body: [
     { from: "bar", g: "Pointing", n: "" }, { from: "bar", g: "Opens when you point at" }, { from: "bar", g: "What the bar shows" }, { from: "bar", g: "Advanced" } ] },
   { id: "barWave", up: "bar", icon: "graphic_eq", n: "Music visualiser", s: "Style, place, colour", body: [{ from: "bar", g: "Music visualiser", n: "" }] },

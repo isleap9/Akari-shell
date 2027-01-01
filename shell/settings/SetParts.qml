@@ -45,7 +45,7 @@ Item {
   Component { id: pointer; SetPointer { last: !root.glued } }
   Component { id: keybinds; SetKeys {} }
   Component { id: updates; SetUpdates {} }
-  Component { id: barLook; SetBarLook {} }
+  Component { id: barLook; SetBarLook { onGo: (id) => root.go(id) } }
   Component {
     id: barEdge
     SetPick {
