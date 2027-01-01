@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.core
 import qs.ui
-// The list of apps inside a SetPop. options: [[desktop id, name], ...].
+// The list of apps inside a SetPop. options: [[desktop id, name], ...]. Something that isn't a desktop entry brings its own icon and hint: [value, name, icon, hint].
 FocusScope {
   id: root
   focus: true
@@ -24,17 +24,17 @@ FocusScope {
       id: app
       required property var modelData
       readonly property bool here: modelData[0] === root.value
-      readonly property var entry: DesktopEntries.byId(modelData[0].replace(/\.desktop$/, ""))
+      readonly property var entry: modelData.length > 2 ? null : DesktopEntries.byId(modelData[0].replace(/\.desktop$/, ""))
       readonly property color ink: here ? Theme.thirdInk : Theme.secondInk
       width: list.width; height: 56; radius: here ? 20 : 12
       color: here ? Theme.thirdC : ListView.isCurrentItem ? Theme.tint(Theme.fg, 0.08) : "transparent"
       Accessible.role: Accessible.ListItem; Accessible.name: modelData[1]; Accessible.selected: here
       SetWave { area: am; ink: app.ink }
-      AppIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; size: 32; icon: app.entry?.icon ?? "" }
+      AppIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; size: 32; icon: app.modelData[2] ?? app.entry?.icon ?? "" }
       Column {
         anchors { left: parent.left; right: parent.right; leftMargin: 56; rightMargin: 12; verticalCenter: parent.verticalCenter }
         Say { width: parent.width; text: app.modelData[1]; color: app.ink }
-        Say { width: parent.width; visible: text; text: app.entry?.comment || app.entry?.genericName || ""; pt: 11; color: app.ink; opacity: 0.75 }
+        Say { width: parent.width; visible: text; text: app.modelData[3] || app.entry?.comment || app.entry?.genericName || ""; pt: 11; color: app.ink; opacity: 0.75 }
       }
       MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.picked(app.modelData[0]) }
     }

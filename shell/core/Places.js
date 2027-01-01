@@ -84,7 +84,8 @@ var PAGES = [
     { from: "launcher", g: "Hero image" }, { from: "launcher", g: "Apps" }, { from: "launcher", g: "Search" }, { from: "launcher", g: "Tools" }, { from: "launcher", g: "Results" },
     { hero: "launcher", n: "Hidden apps", finds: [["Hidden apps", "Keep apps out of the launcher"]] } ] },
   { id: "corners", up: "panels", icon: "pip", n: "Hot corners", s: "What a corner of the screen does", body: [{ from: "bar", g: "Hot corners", n: "" }] },
-  { id: "windows", cat: "shell", icon: "select_window", n: "Windows", s: "Tiling, gaps, blur, animation", body: [{ from: "windows", g: "Tiling" }, { from: "windows", g: "Look" }, { from: "windows", g: "Animation" }] },
+  { id: "windows", cat: "shell", icon: "select_window", n: "Windows", s: "Tiling, gaps, blur, animation, each app", body: [{ links: ["appRules"] }, { from: "windows", g: "Tiling" }, { from: "windows", g: "Look" }, { from: "windows", g: "Animation" }] },
+  { id: "appRules", up: "windows", icon: "rule", n: "Rules per app", s: "How and where the windows of an app open", body: [{ hero: "appRules", finds: [["Rules per app", "How and where its windows open"], ["Float an app", "Always open it floating"], ["Open an app on a workspace", "Or on a certain screen"], ["Hide an app from screen sharing", "Others see a black window"]] }] },
   { id: "apps", cat: "shell", icon: "apps", n: "Apps", s: "Default apps, what starts at login", body: [{ from: "apps", g: "Open with", n: "Default applications" }, { from: "apps", g: "At login" }] },
   { id: "services", cat: "shell", icon: "build", n: "Services", s: "Notifications, screenshots, recording", body: [
     { n: "Notifications", links: ["notifications"] }, { from: "capture", g: "Screenshots" }, { from: "capture", g: "Screen recording" }, { from: "capture", g: "Text from the screen" } ] },

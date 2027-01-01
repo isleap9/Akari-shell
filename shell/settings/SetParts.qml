@@ -11,7 +11,7 @@ Item {
   property bool glued: false           // a group continues right under the block
   signal go(string id)
   readonly property var of: ({ preview: preview, wallpaper: wallpaper, themes: themes, fonts: fonts, looks: looks, desktop: desktop, power: power, login: login,
-    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, notifApps: notifApps, barLook: barLook, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
+    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, notifApps: notifApps, appRules: appRules, barLook: barLook, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
   readonly property var status: ({
     fonts: Cfg.o.fonts.ui + ", " + Cfg.o.fonts.size + " px",
     looks: Presets.names.length ? Presets.names.length + " saved" : undefined,
@@ -26,6 +26,7 @@ Item {
     dashboard: Cfg.o.dashboard.enabled ? "Enabled" : "Disabled",
     dock: Cfg.o.dock.on ? Cfg.o.dock.pinned.length + " pinned" + (Cfg.o.dock.hide ? ", hides itself" : "") : "Off",
     launcher: (Cfg.o.launcher.style === "list" ? "List" : Cfg.o.launcher.columns + " by " + Cfg.o.launcher.rows) + (Cfg.o.launcher.hidden.length ? ", " + Cfg.o.launcher.hidden.length + " hidden" : ""),
+    appRules: Sys.appRules.length ? Sys.appRules.length + (Sys.appRules.length === 1 ? " app" : " apps") : undefined,
     notifications: Cfg.o.notif.dnd ? "Do not disturb is on" : Object.keys(Cfg.o.notif.apps).length ? Object.keys(Cfg.o.notif.apps).length + (Object.keys(Cfg.o.notif.apps).length === 1 ? " app" : " apps") + " with a rule of its own" : undefined
   })
   Component { id: preview; SetPreview { onGo: (id) => root.go(id) } }
@@ -46,6 +47,7 @@ Item {
   Component { id: keybinds; SetKeys {} }
   Component { id: updates; SetUpdates {} }
   Component { id: notifApps; SetNotifs {} }
+  Component { id: appRules; SetRules {} }
   Component { id: barLook; SetBarLook { onGo: (id) => root.go(id) } }
   Component { id: barWidgets; SetBar { onGo: (id) => root.go(id) } }
   Component { id: bars; SetBars {} }

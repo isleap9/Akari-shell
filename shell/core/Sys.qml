@@ -230,6 +230,14 @@ Singleton {
     }
     return "hl.dsp.exec_cmd(" + J(cmd) + ")"
   }
+  readonly property var spacesUsed: Object.keys(Schema.SPACES).filter((n) => o.keys.some((b) => b.k && Schema.ACTIONS.find((x) => x.a === b.a)?.space === n))
+  // The space an app always opens in, while a shortcut uses it. c: its window classes.
+  function spaceOf(c) { return spacesUsed.find((n) => c.some((x) => Schema.SPACES[n][0].includes(x.toLowerCase()))) ?? "" }
+  // What the user chose for each app, with anything that isn't right left out: [{ n: name, c: window classes, as, size, space, stay,
+  // screen, see: opacity, awake, hide }].
+  readonly property var appRules: (Array.isArray(o.win.rules) ? o.win.rules : []).filter((r) => r && Array.isArray(r.c) && r.c.length && r.c.every((c) => typeof c === "string" && c)).map((r) => ({
+    n: String(r.n || r.c[0]), c: r.c, as: ["float", "maximize", "fullscreen"].includes(r.as) ? r.as : "", size: [40, 60, 80].includes(r.size) ? r.size : 0, space: r.space >= 1 && r.space <= 10 ? Math.round(r.space) : 0, stay: r.stay === true,
+    screen: typeof r.screen === "string" ? r.screen : "", see: r.see >= 30 && r.see < 100 ? Math.round(r.see) : 100, awake: r.awake === true, hide: r.hide === true }))
   // The files in ~/.config/hypr/akari, by name, in the order akari.lua loads them.
   function lua() {
     const J = JSON.stringify, w = o.win, m = o.mouse, k = o.keyboard, t = o.touchpad, g = game, files = {}
@@ -291,7 +299,7 @@ hl.window_rule({ name = "akari-hello", match = { class = "^org.quickshell$", tit
 hl.window_rule({ name = "akari-shot", match = { class = "^org.quickshell$", title = "^Edit screenshot$" }, float = true, center = true })`)
     // Only the spaces that have a shortcut, or their apps would open where you can't get to them.
     file("spaces")
-    const used = Object.keys(Schema.SPACES).filter((n) => o.keys.some((b) => b.k && Schema.ACTIONS.find((x) => x.a === b.a)?.space === n))
+    const used = spacesUsed
     if (used.length) add(`-- Shows or hides a space. Starts its app when it isn't running, and fetches its windows from other workspaces.
 function akariSpace(name, classes, cmd)
   local space, there, fetched = "special:" .. name, false, false
@@ -311,6 +319,23 @@ function akariSpace(name, classes, cmd)
 end`)
     for (const n of used) add(`hl.workspace_rule({ workspace = "special:${n}", gaps_out = 60 })
 hl.window_rule({ name = "akari-${n}", match = { class = "(?i)^(${Schema.SPACES[n][0].join("|")})$" }, workspace = "special:${n}" })`)
+    // After the spaces, because the last rule that fits wins.
+    file("apps")
+    appRules.forEach((r, i) => {
+      const own = "match = { class = " + J("^(?i:" + r.c.map((c) => c.replace(/[^\w\s-]/g, "\\$&")).join("|") + ")$"), name = "hl.window_rule({ name = \"akari-app-" + i, all = [], main = []
+      // What floats by itself is a dialog or something small, so how the app opens leaves that alone.
+      if (r.as === "float") { main.push("float = true", "center = true"); if (r.size) main.push("size = \"monitor_w*" + r.size / 100 + " monitor_h*" + r.size / 100 + "\"") }
+      else if (r.as) main.push(r.as + " = true")
+      if (!spaceOf(r.c)) {
+        if (r.space) all.push("workspace = \"" + r.space + (r.stay ? " silent" : "") + "\"")
+        else if (r.screen) all.push("monitor = " + J(r.screen))
+      }
+      if (r.see < 100) all.push("opacity = \"" + r.see / 100 + " " + r.see / 100 + " 1\"")
+      if (r.awake) all.push("idle_inhibit = \"focus\"")
+      if (r.hide) all.push("no_screen_share = true")
+      if (main.length) add(name + "-main\", " + own + ", float = false }, " + main.join(", ") + " })")
+      if (all.length) add(name + "\", " + own + " }, " + all.join(", ") + " })")
+    })
     file("binds")
     for (const b of o.keys) { const a = action(b.a, b.c); if (b.k && a) add("hl.bind(" + J(b.k) + ", " + a + ")") }
     // On release, and Hyprland itself skips it when Super was used for a shortcut, a drag or scrolling.

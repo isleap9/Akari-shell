@@ -10,7 +10,7 @@ Singleton {
   property var names: []
   // Only what makes the look. Nothing personal: no paths, commands, shortcuts, notes, screens or places.
   readonly property var keep: ["bar", "island", "look", "theme", "icons", "motion", "fonts", "desk", "dock", "launcher", "win", "notif"]
-  readonly property var never: ["bar.cmd", "bar.cmdClick", "desk.photo", "dock.pinned", "launcher.hidden", "launcher.hero", "launcher.heroImage", "launcher.heroHeight", "notif.dnd", "notif.history", "notif.apps"]
+  readonly property var never: ["bar.cmd", "bar.cmdClick", "desk.photo", "dock.pinned", "launcher.hidden", "launcher.hero", "launcher.heroImage", "launcher.heroHeight", "notif.dnd", "notif.history", "notif.apps", "win.rules"]
   function file(n) { return dir + "/" + clean(n) + ".json" }
   function clean(n) {
     return String(n ?? "").trim()
