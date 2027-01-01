@@ -53,10 +53,10 @@ var PAGES = [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Look, edge, widgets", body: [
-    { hero: "barLook", finds: [["Bar look", "Frame, Tabs, Ends, Notch, Island or Pills"]] },
+    { hero: "barLook", finds: [["Bar look", "Frame, Tabs, Ends, Notch, Island or Pills"], ["Position", "Which side of the screen the bar is on"]] },
     { n: "Widget settings", links: ["barTray", "barStatus", "barClock", "barSpaces", "barLauncher", "barTitle", "barIsland", "barCommand"] },
     { n: "The bar itself", links: ["barShape", "barOpening", "barWave", "barMade"] },
-    { hero: "barEdge", n: "Place", finds: [["Edge", "Which side of the screen the bar is on"]] }, { from: "bar", g: "Bar", n: "", join: true },
+    { from: "bar", g: "Bar", n: "When and where it shows" },
     { hero: "barWidgets", n: "Arrange widgets", finds: [["Bar widgets", "Drag them between the three parts, click one for its settings"]] } ] },
   { id: "barShape", up: "bar", icon: "rounded_corner", n: "Size and shape", s: "Thickness, roundness, spacing", body: [{ from: "bar", g: "Size and shape", n: "" }] },
   { id: "barOwn", up: "bar", icon: "tune", n: "Only for this look", s: "Gap, length, place, shrinking", body: [{ from: "bar", g: "Only for this look", n: "" }] },

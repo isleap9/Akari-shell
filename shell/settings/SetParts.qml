@@ -11,7 +11,7 @@ Item {
   property bool glued: false           // a group continues right under the block
   signal go(string id)
   readonly property var of: ({ preview: preview, wallpaper: wallpaper, themes: themes, fonts: fonts, looks: looks, desktop: desktop, power: power, login: login,
-    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, barLook: barLook, barEdge: barEdge, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
+    network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, barLook: barLook, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
   readonly property var status: ({
     fonts: Cfg.o.fonts.ui + ", " + Cfg.o.fonts.size + " px",
     looks: Presets.names.length ? Presets.names.length + " saved" : undefined,
@@ -46,13 +46,6 @@ Item {
   Component { id: keybinds; SetKeys {} }
   Component { id: updates; SetUpdates {} }
   Component { id: barLook; SetBarLook { onGo: (id) => root.go(id) } }
-  Component {
-    id: barEdge
-    SetPick {
-      first: true; last: !root.glued; icon: ({ top: "toolbar", bottom: "bottom_navigation", left: "side_navigation", right: "right_panel_open" })[Cfg.o.bar.edge]
-      key: "bar.edge"; title: "Edge"; hint: "The side of the screen it is on"; options: Schema.EDGES; value: Cfg.o.bar.edge; onPicked: (v) => Cfg.set("bar.edge", v)
-    }
-  }
   Component { id: barWidgets; SetBar { onGo: (id) => root.go(id) } }
   Component { id: bars; SetBars {} }
   Component {
