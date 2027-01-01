@@ -186,6 +186,7 @@ sh -c "$cmd"`
       root.refresh()
       Sys.checkTools()
       Dictate.look()
+      Eq.look()
     }
   }
   Timer {

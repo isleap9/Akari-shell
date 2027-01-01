@@ -309,6 +309,10 @@ cmd_doctor() {
     opt_missing+=("an AUR helper|yay|yay-bin|AUR updates and apps (or paru)")
     ((++opt_total))
   fi
+  # EasyEffects runs without these, but its equaliser then does nothing. They have no command to look for.
+  if command -v easyeffects >/dev/null 2>&1 && ! pacman -T lsp-plugins-lv2 >/dev/null 2>&1; then
+    opt_missing+=("LSP plugins|lsp-plugins-lv2|lsp-plugins-lv2|the equaliser does nothing without them|sound")
+  fi
   if ((${#opt_missing[@]} == 0)); then
     doc_ok "All $opt_total optional programs are present."
   else

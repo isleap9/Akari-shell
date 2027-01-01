@@ -80,7 +80,7 @@
       "name": "Sound",
       "description": "Equaliser, finding songs and the music visualiser.",
       "icon": "graphic_eq",
-      "packages": ["easyeffects", "songrec", "cava"]
+      "packages": ["easyeffects", "lsp-plugins-lv2", "songrec", "cava"]
     },
     {
       "id": "translate",

@@ -8,9 +8,15 @@ import qs.ui
 ColumnLayout {
   id: root
   spacing: 2
-  SetFlip { first: true; last: !Cfg.o.eq.on; icon: "equalizer"; title: "Equaliser"; hint: "Uses EasyEffects"; on: Cfg.o.eq.on; onToggled: Cfg.toggle("eq.on") }
+  Component.onCompleted: Eq.look()
+  SetRow {
+    visible: !Eq.ready
+    first: true; last: true; icon: "equalizer"; title: "Equaliser"; hint: "Needs EasyEffects and its LSP plugins. Get 'Sound' in Akari Hello"
+    SetTap { text: "Open Akari Hello"; onClicked: Sys.sh("qs -c akari ipc call shell hello get") }
+  }
+  SetFlip { visible: Eq.ready; first: true; last: !Cfg.o.eq.on; icon: "equalizer"; title: "Equaliser"; hint: "Uses EasyEffects"; on: Cfg.o.eq.on; onToggled: Cfg.toggle("eq.on") }
   SetBox {
-    visible: Cfg.o.eq.on; last: true; label: "Equaliser bands"
+    visible: Eq.ready && Cfg.o.eq.on; last: true; label: "Equaliser bands"
     implicitHeight: sets.height + 236
     Flow {
       id: sets
