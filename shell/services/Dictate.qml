@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.core
+import "Strokes.js" as Strokes
 
 // Dictation: hold the shortcut and talk, or press it once to start and once more to stop. What you said is typed into the
 // window you are in. whisper.cpp does it on this PC, and services/dictate.sh runs it. The model takes about 1 GB of the graphics
@@ -32,7 +33,7 @@ Singleton {
   property string trouble: ""          // why the download failed
   readonly property bool getting: get.running
   function fetch() { if (get.running) return; trouble = ""; got = 0; checking = false; get.stopped = false; get.running = true }
-  function unfetch() { get.stopped = true; get.running = false }
+  function unfetch() { get.stopped = true; get.signal(2) }
   Process {
     id: get
     property bool stopped: false
@@ -41,7 +42,7 @@ Singleton {
     stderr: SplitParser { onRead: (l) => { if (!get.stopped) root.trouble = l.replace(/^curl: \(\d+\) /, "") } }
     onExited: (code) => { root.look(); if (code === 0) root.warm() }
   }
-  function drop() { cancel(); server.running = false; dropP.running = true }
+  function drop() { cancel(); server.signal(9); dropP.running = true }
   Process { id: dropP; command: [root.tool, "drop"]; onExited: root.look() }
 
   // ---- talking ----
@@ -57,25 +58,26 @@ Singleton {
   property string file: ""
   signal away()                        // panels have to go, or they get the text
   function start(dry) {
-    if (busy || Sys.locked) return
+    if (busy || Sys.locked || rec.running || write.running) return
     if (!ready) {
       look()
       Sys.sh("notify-send -a Dictation " + (programs ? "'Dictation needs its model' 'Download it in Settings, Audio, Dictation'" : "'Dictation is not installed' \"Get 'Dictation' in Akari Hello\""))
       return
     }
+    Hyprland.refreshToplevels()
     warned = false; note = ""; root.dry = !!dry
     file = dir + "/" + Date.now() + ".wav"; since = Date.now(); phase = "listen"
     rec.keep = true; rec.command = [tool, "record", file]; rec.running = true
     load()
   }
   // People let go on their last word, so it listens a moment longer.
-  function stop() { if (phase === "listen" && !tail.running) tail.start() }
+  function stop() { if (phase === "listen" && !tail.running) { Hyprland.refreshToplevels(); tail.start() } }
   function cancel() {
     if (!busy) return
-    tail.stop(); rec.keep = false; rec.signal(2); write.running = false
+    tail.stop(); rec.keep = false; rec.signal(2); write.signal(9)
     phase = ""; wipe()
   }
-  function wipe() { if (file) Sys.sh("rm -f " + Sys.q(file)) }
+  function wipe() { if (file) Sys.sh("rm -rf " + Sys.q(file) + " " + Sys.q(file + ".d")) }
   function toggle(dry) { if (phase === "listen") stop(); else start(dry) }
   function fail(why) { phase = ""; note = why; warned = true; fade.restart() }
   function front() { return Hyprland.activeToplevel?.address ?? "" }
@@ -117,12 +119,17 @@ Singleton {
     if (phase !== "write") return
     if (Sys.locked) { phase = ""; return }
     if (front() !== target) { fail("You went to another window, so nothing was typed"); return }
-    typer.running = true; typer.write(last + " "); typer.stdinEnabled = false
+    // X11 windows don't know the keys wtype makes up. There it is pasted, and the clipboard gets back what it had.
+    const w = Hyprland.activeToplevel
+    if (w?.lastIpcObject?.xwayland) { typer.calls = [["paste", last + " ", Clips.press(w, false)]]; typer.next(); return }
+    typer.calls = Strokes.of(last + " "); typer.next()
   }
   Process {
     id: typer
-    stdinEnabled: true; command: [root.tool, "type"]
-    onExited: (code) => { stdinEnabled = true; if (root.phase === "write") code === 0 ? root.phase = "" : root.fail("It couldn't be typed") }
+    property var calls: []
+    function next() { command = (calls[0][0] === "paste" ? [root.tool] : ["wtype"]).concat(calls[0]); calls = calls.slice(1); running = true }
+    environment: ({ LC_ALL: "C.UTF-8" })
+    onExited: (code) => { if (root.phase !== "write") return; if (code !== 0) root.fail("It couldn't be typed"); else if (calls.length) next(); else root.phase = "" }
   }
 
   // ---- the model ----
@@ -132,6 +139,7 @@ Singleton {
     server.port = String(20000 + Math.floor(Math.random() * 12000)); server.key = Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join("")
     server.command = [tool, "serve", server.port, server.key]; server.running = true
   }
+  // Stopped with KILL: Quickshell starts programs with TERM blocked, so this one would stay and keep the memory.
   Process {
     id: server
     property string port
@@ -139,7 +147,7 @@ Singleton {
     onExited: if (root.busy) { root.cancel(); root.fail("The model couldn't start. Is the graphics card's memory full?") }
   }
   onBusyChanged: if (!busy && server.running) rest.restart()
-  Timer { id: rest; interval: Math.max(1, root.c.keep) * 60000; onTriggered: if (!root.busy) server.running = false }
+  Timer { id: rest; interval: Math.max(1, root.c.keep) * 60000; onTriggered: if (!root.busy) server.signal(9) }
   // The graphics driver prepares itself the first time, which takes seconds. Done right after the download, nobody waits for it.
   // It keeps that for each program apart, so it has to go through the server.
   function warm() { if (!programs) return; load(); warmP.command = [tool, "warm", server.port, server.key]; warmP.running = true }

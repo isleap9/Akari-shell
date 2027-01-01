@@ -48,8 +48,12 @@ Singleton {
   // for a picture, which only programs in them can read. Without a window there it is only copied.
   function give(copy, pic, paste) {
     const w = paste ? Hyprland.activeToplevel : null, here = w && (w.workspace === Hyprland.focusedWorkspace || w.workspace?.name.startsWith("special"))
-    const shift = !pic && (Sys.entryFor(w?.wayland?.appId ?? "")?.categories.includes("TerminalEmulator") ?? false)
-    Sys.sh(copy + (here ? " && sleep 0.15 && hyprctl dispatch " + Sys.q("hl.dsp.send_shortcut({ mods = \"CTRL" + (shift ? " SHIFT" : "") + "\", key = \"V\", window = \"address:0x" + w.address.replace(/^0x/, "") + "\" })") : ""))
+    Sys.sh(copy + (here ? " && sleep 0.15 && " + press(w, pic) : ""))
+  }
+  // The command that presses paste in a window.
+  function press(w, pic) {
+    const shift = !pic && (Sys.entryFor(w.wayland?.appId ?? "")?.categories.includes("TerminalEmulator") ?? false)
+    return "hyprctl dispatch " + Sys.q("hl.dsp.send_shortcut({ mods = \"CTRL" + (shift ? " SHIFT" : "") + "\", key = \"V\", window = \"address:0x" + w.address.replace(/^0x/, "") + "\" })")
   }
   // Empties the history. cliphist counts from 1 again after that, so the old numbers mean nothing.
   function wipe(pics) { Sys.sh("cliphist wipe; rm -rf " + Sys.q(pics)); if (all.length) save(all.map((x) => Object.assign({}, x, { id: "" }))) }
