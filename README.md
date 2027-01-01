@@ -99,6 +99,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Notifications per app:** show them, keep them out of the popups, always show them even in a game, or block them. In Settings > Notifications, or on an unfolded notification.
 - **Hot corners:** rest the pointer in a corner of the screen to open the overview, the launcher, a screenshot and so on. Off until you choose something in Settings > Panels > Hot corners.
 - **Rules per app:** let an app open floating, maximised, on a certain workspace or screen, see-through, or hidden from screen sharing. In Settings > Windows > Rules per app.
+- **Websites as apps:** give a name and an address, and the site opens in a window of its own, without tabs or an address bar. It gets its own icon, and works in the launcher, the dock, shortcuts and the rules per app. In Settings > Apps > Websites as apps. It takes Chrome, Chromium, Brave, Edge, Vivaldi or Helium.
 - **File shelf:** drag files onto the bar and drag them out later.
 - **Notifications:** grouped by app, with a history. One with a verification code has a button that copies just the code.
 - **A wallpaper for each screen:** choose all screens or one at the top of the wallpaper switcher. Colours, lock and login screen follow the main screen.
