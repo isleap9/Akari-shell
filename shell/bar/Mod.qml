@@ -84,7 +84,7 @@ Item {
     }
   }
   Component { id: settings; Pill { pad: 0; onClicked: root.bar.settings(); Icon { name: "settings"; size: root.ic } } }
-  Component { id: session; Pill { panel: "session"; pad: 0; fill: Cfg.o.bar.powerBg ? Theme.card : "transparent"; rest: Theme.bad; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
+  Component { id: session; Pill { panel: "session"; pad: 0; fill: Cfg.o.bar.powerBg ? Theme.card : "transparent"; rest: Theme[Cfg.o.bar.powerColor] ?? Theme.bad; Icon { name: "power_settings_new"; size: root.ic; color: parent.parent.ink } } }
 
   Component {
     id: workspaces
@@ -289,7 +289,7 @@ Item {
     Pill {
       id: up
       readonly property bool some: Updates.count > 0
-      shown: some || Cfg.o.updates.on && Cfg.o.updates.always; spacing: root.vertical ? 0 : 6; pad: 10; fill: some && root.vivid ? Theme.thirdC : some || Cfg.o.bar.updatesBg ? Theme.card : "transparent"; rest: some && root.vivid ? Theme.thirdInk : Theme.fg
+      shown: some || Cfg.o.updates.on && Cfg.o.updates.always; spacing: root.vertical ? 0 : 6; pad: 10; fill: some && root.vivid ? Theme.thirdC : some || Cfg.o.bar.updatesBg ? Theme.card : "transparent"; rest: some && root.vivid ? Theme.thirdInk : Theme[Cfg.o.bar.updatesColor] ?? Theme.fg
       // Left installs, or opens the menu when nothing waits. Right opens the menu and the middle button looks again. `panel` would give the left button to the menu.
       active: root.bar.panel === "updates"
       Component.onCompleted: root.bar.homes.updates = up

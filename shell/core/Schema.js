@@ -17,6 +17,8 @@ var SCREENS = [["all", "All displays"], ["main", "Main display"]]
 // hero = a custom block at the top of the page (see Heroes.qml)
 // When opening by pointing is on, for the widgets of the bar.
 // CUT: bars that leave part of the edge thin. NOTCHED: those whose length is free.
+// Colours a bar icon can have, by their names in Theme.
+var INKS = [["fg", "Text"], ["dim", "Soft"], ["accent", "Accent"], ["second", "Secondary"], ["third", "Tertiary"], ["bad", "Red"]]
 var CUT = "bar.style=island|bar.shape=tabs|bar.shape=ends|bar.shape=notch", NOTCHED = "bar.style=island&bar.shape=full|bar.shape=notch"
 var POINT = "bar.style=frame&bar.hover|bar.style=island&bar.islandHover"
 var PAGES = [
@@ -207,9 +209,11 @@ var PAGES = [
       sw("bar.clockBg", "Background", false, "Draw a pill behind the clock"),
       sw("bar.clockRecolour", "Use the accent colour", false) ] },
     { n: "Updates icon", rows: [
-      sw("bar.updatesBg", "Background", true, "Draw a pill behind the icon. Waiting updates always have one") ] },
+      sw("bar.updatesBg", "Background", true, "Draw a pill behind the icon. Waiting updates always have one"),
+      pk("bar.updatesColor", "Colour", "fg", INKS, "From your theme") ] },
     { n: "Power button", rows: [
-      sw("bar.powerBg", "Background", false, "Draw a pill behind the icon") ] },
+      sw("bar.powerBg", "Background", false, "Draw a pill behind the icon"),
+      pk("bar.powerColor", "Colour", "bad", INKS, "From your theme") ] },
     { n: "Window title", rows: [
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "App launcher", rows: [
