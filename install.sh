@@ -173,6 +173,12 @@ fi
 mkdir -p "$HOME/.local/bin"
 link "$here/bin/akari" "$HOME/.local/bin/akari"
 
+# --- Akari Hello in the app launcher ---
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$data/applications" "$data/icons/hicolor/scalable/apps"
+link "$here/app/akari-hello.desktop" "$data/applications/akari-hello.desktop"
+link "$here/app/akari-hello.svg" "$data/icons/hicolor/scalable/apps/akari-hello.svg"
+
 # --- skills for AI agents --- (only if you use one of them)
 if [ "$("$here/bin/akari" ai agents)" ] && "$here/bin/akari" skills list | grep -q missing; then
   if sure "Teach Claude Code and OpenCode about Akari, with skills in ~/.claude/skills?"; then "$here/bin/akari" skills install; fi

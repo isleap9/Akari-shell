@@ -51,6 +51,7 @@ ColumnLayout {
       Say { Layout.alignment: Qt.AlignHCenter; text: root.facts["Shell"] ?? " "; pt: 14; color: Theme.dim }
     }
   }
+  SetLink { Layout.topMargin: 8; first: true; last: true; icon: "waving_hand"; title: "Open Akari Hello"; hint: "Optional apps and tools, shortcuts and help"; onClicked: Sys.sh("qs -c akari ipc call shell hello welcome") }
   SetHead { text: "System" }
   Facts { names: ["Name", "System", "Kernel", "Processor", "Graphics", "Memory", "Storage", "Up for"] }
   SetHead { text: "Software" }
@@ -69,8 +70,6 @@ ColumnLayout {
     implicitHeight: out.implicitHeight + 40
     Say { id: out; anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 20; rightMargin: 20; topMargin: 16 } wrapMode: Text.Wrap; pt: 11; color: root.trouble ? Theme.bad : Theme.dim; text: root.report }
   }
-  SetHead { text: "Akari Hello" }
-  SetLink { first: true; last: true; icon: "waving_hand"; title: "Open Akari Hello"; hint: "Optional apps and tools, shortcuts and help"; onClicked: Sys.sh("qs -c akari ipc call shell hello welcome") }
   SetHead { text: "Your settings" }
   SetRow { first: true; icon: "save"; title: "Back up"; hint: root.note || "Saves a copy next to settings.json"; SetTap { tone: "tonal"; text: "Back up"; onClicked: { Sys.sh("cp " + Sys.q(Cfg.dir + "/settings.json") + " " + Sys.q(Cfg.dir + "/settings-") + "$(date +%F-%H%M%S).json"); root.note = "Saved in ~/.config/akari" } } }
   SetRow { icon: "edit_document"; title: "Edit by hand"; hint: "Changes show up when you save"; SetTap { tone: "tonal"; text: "Open file"; onClicked: Sys.sh("xdg-open " + Sys.q(Cfg.dir + "/settings.json")) } }

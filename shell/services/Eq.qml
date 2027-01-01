@@ -15,7 +15,7 @@ Singleton {
     const top = Math.max(0, ...bands)      // leave room, or boosted bands distort
     const o = { output: { blocklist: [], "equalizer#0": { balance: 0, bypass: !Cfg.o.eq.on, "input-gain": -top, "output-gain": 0, mode: "IIR", "num-bands": 10, "pitch-left": 0, "pitch-right": 0, "split-channels": false, left: side, right: side }, plugins_order: ["equalizer#0"] } }
     // Version 8 reads ~/.local/share, version 7 ~/.config.
-    Sys.sh("command -v easyeffects >/dev/null || { notify-send -a Sound 'Get easyeffects in Akari Hello to use the equaliser'; exit; }; for d in \"${XDG_DATA_HOME:-$HOME/.local/share}\" \"${XDG_CONFIG_HOME:-$HOME/.config}\"; do mkdir -p \"$d/easyeffects/output\" && printf %s " + Sys.q(JSON.stringify(o)) + " > \"$d/easyeffects/output/akari.json\"; done; pgrep -x easyeffects >/dev/null || { easyeffects --gapplication-service >/dev/null 2>&1 & sleep 2; }; easyeffects -l akari")
+    Sys.sh("command -v easyeffects >/dev/null || { notify-send -a Sound \"Get 'Sound' in Akari Hello to use the equaliser\"; exit; }; for d in \"${XDG_DATA_HOME:-$HOME/.local/share}\" \"${XDG_CONFIG_HOME:-$HOME/.config}\"; do mkdir -p \"$d/easyeffects/output\" && printf %s " + Sys.q(JSON.stringify(o)) + " > \"$d/easyeffects/output/akari.json\"; done; pgrep -x easyeffects >/dev/null || { easyeffects --gapplication-service >/dev/null 2>&1 & sleep 2; }; easyeffects -l akari")
   }
   Connections { target: Cfg; function onChanged(k) { if (k === "eq.on" || (k === "eq.bands" && Cfg.o.eq.on)) late.restart() } }
   Timer { id: late; interval: 500; onTriggered: root.push() }

@@ -14,8 +14,8 @@ Loader {
   function put(v) { Cfg.set(r.k, v) }
   function hint() {
     let h = r.s || ""
-    if (r.k === "displays.ddc" && !Sys.hasDdc) h += (h ? "  ·  " : "") + "Get ddcutil in Akari Hello"
-    if (r.k === "bar.wave" && !Sys.hasCava) h += (h ? "  ·  " : "") + "Get cava in Akari Hello"
+    if (r.k === "displays.ddc" && !Sys.hasDdc) h += (h ? "  ·  " : "") + "Get 'Monitor brightness' in Akari Hello"
+    if (r.k === "bar.wave" && !Sys.hasCava) h += (h ? "  ·  " : "") + "Get 'Sound' in Akari Hello for the visualiser"
     return h
   }
   Layout.fillWidth: true

@@ -23,7 +23,9 @@ Scope {
   property double installStarted: 0
   readonly property var win: ld.item
   readonly property string stateMarker: Sys.stateDir + "/hello"
-  readonly property string installPidFile: Sys.stateDir + "/hello-install"
+  readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+  readonly property string installPidFile: runtimeDir + "/akari-hello-install"
+  readonly property bool noBrowser: Sys.browsersKnown === true && Sys.hasBrowser === false
 
   readonly property var pages: [
     { id: "welcome", name: "Welcome", icon: "waving_hand" },
@@ -121,15 +123,16 @@ Scope {
     if (!ids.length || busy) return
     const args = [Sys.tool, "hello", "install"].concat(ids)
     const cmd = Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript(false)) + " sh " + args.map(Sys.q).join(" ")
-    const wrapper = `pidfile=$1; cmd=$2
-printf '%s\\n' "$$" > "$pidfile" || exit 1
+    const token = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)
+    const wrapper = `pidfile=$1; token=$2; cmd=$3
+printf '%s %s\\n' "$$" "$token" > "$pidfile" || exit 1
 trap 'rm -f -- "$pidfile"' EXIT
 trap 'exit 129' HUP
 trap 'exit 143' TERM
 sh -c "$cmd"`
     busy = true
     installStarted = Date.now()
-    Quickshell.execDetached(["setsid", "-f", "sh", "-c", wrapper, "sh", installPidFile, cmd])
+    Quickshell.execDetached(["setsid", "-f", "sh", "-c", wrapper, "sh", installPidFile, token, cmd])
   }
   function runDoctor() {
     const cmd = Cfg.o.apps.terminal + " sh -c " + Sys.q(waitScript(true)) + " sh " + Sys.q(Sys.tool) + " doctor"
@@ -173,13 +176,14 @@ sh -c "$cmd"`
 
   Process {
     id: checkInstall
-    command: ["sh", "-c", "f=$1; [ -s \"$f\" ] || exit 1; p=$(cat \"$f\"); [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null", "sh", root.installPidFile]
+    command: ["sh", "-c", "f=$1; [ -s \"$f\" ] || exit 1; read -r p token < \"$f\"; [ -n \"$p\" ] && [ -n \"$token\" ] && kill -0 \"$p\" 2>/dev/null || exit 1; tr '\\0' '\\n' < \"/proc/$p/cmdline\" 2>/dev/null | grep -Fxq -- \"$token\"", "sh", root.installPidFile]
     onExited: (code) => {
       if (code === 0) { root.busy = true; return }
       if (!root.busy) return
       if (Date.now() - root.installStarted < 1500) return
       root.busy = false
       root.refresh()
+      Sys.checkTools()
     }
   }
   Timer {
@@ -358,6 +362,12 @@ sh -c "$cmd"`
                 Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.bottomMargin: 6
                 text: "Everything here is optional. Mark what you want, then install it in a terminal so you can see what happens and type your own password."
                 pt: 11; color: Theme.dim; wrapMode: Text.Wrap
+              }
+              Say {
+                visible: root.noBrowser
+                Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.bottomMargin: 6
+                text: "You have no browser yet. Pick one below."
+                pt: 12; color: Theme.warn; wrapMode: Text.Wrap
               }
               SetRow {
                 visible: root.loading && !root.hasLoaded

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Akari Hello
+GenericName=Welcome and extras
+Comment=Get more apps and tools, and see the shortcuts
+Exec=qs -c akari ipc call shell hello welcome
+Icon=akari-hello
+Categories=System;
+Keywords=akari;welcome;install;apps;games;gaming;extras;help;
+StartupNotify=false

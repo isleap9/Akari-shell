@@ -64,7 +64,7 @@ That short link only loads [`install.sh`](install.sh) from this repo. It asks on
 - **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
 - **Snapshots:** Btrfs with Snapper. Every pacman run makes one, and the boot menu can start them. `limine-snapper-restore` makes the one you started permanent.
 - **Repositories:** Arch's own, plus CachyOS's as the last one, so it only gives packages that Arch doesn't have (the Limine tools and `yay`).
-- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation and monitor brightness tools, installed in a terminal when you choose them. Open it again from Settings > About, the action list or `akari hello`.
+- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation and monitor brightness tools, installed in a terminal when you choose them. Open it again from the app launcher, Settings > About or `akari hello`, or give it a shortcut in Settings > Input > Keybinds.
 - **Also:** optional disk encryption, compressed swap in memory, and drivers for AMD, Intel and NVIDIA.
 
 ### On an Arch you already have
@@ -192,7 +192,8 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/akari/ai.key` | You make this one, only if your assistant's server needs a key |
 | `~/.local/state/akari/notifications.json` | Notification history, readable only by you |
 | `~/.local/state/akari/colors.json` | The full Material palette, for your own templates and scripts |
-| `~/.local/state/akari/hello`, `hello-install` | The first-start marker for Akari Hello, and the running install's process file |
+| `~/.local/state/akari/hello` | The first-start marker for Akari Hello, removed once the window has been shown |
+| `$XDG_RUNTIME_DIR/akari-hello-install` | The running Akari Hello install's PID and token, only while an install is running |
 | `~/.local/share/easyeffects/output/akari.json` | The equaliser, once you turn it on |
 | `~/.config/fontconfig/conf.d/99-akari.conf` | Fonts |
 | `/var/lib/akari/` | Colours, wallpaper and your picture for the login screen |
