@@ -25,7 +25,8 @@ PanelWindow {
 
   // The bar's body as stretches along the edge: from, to, and how deep it lies there. A form has one for each piece.
   readonly property var parts: {
-    if (!bar.form) { const p = bar.pod ? [bar.isleTo[0], bar.isleTo[0] + bar.isleTo[1]] : [bar.rim, bar.len - bar.rim]; return [{ a: p[0], z: p[1], lo: bar.m, hi: bar.m + bar.t, r: bar.r, k: 0, lean: 0, cut: false }] }
+    if (bar.cut) return bar.segsTo.map((s) => ({ a: s[0], z: s[1], lo: 0, hi: bar.t, open: true, r: bar.c.radius, k: 0, lean: 0, cut: false }))
+    if (!bar.form) { const p = bar.pod ? [bar.isleTo[0], bar.isleTo[0] + bar.isleTo[1]] : [bar.rimAt(bar.vertical ? "top" : "left"), bar.len - bar.rimAt(bar.vertical ? "bottom" : "right")]; return [{ a: p[0], z: p[1], lo: bar.m, hi: bar.m + bar.t, r: bar.r, k: 0, lean: 0, cut: false }] }
     return bar.bits.filter((b) => b).map((b) => {
       const r = b.r, w = bar.width, h = bar.height, e = bar.edge, p = e === "top" ? [r.x, r.z, r.y, r.w] : e === "bottom" ? [r.x, r.z, h - r.w, h - r.y] : e === "left" ? [r.y, r.w, r.x, r.z] : [r.y, r.w, w - r.z, w - r.x]
       return { a: p[0], z: p[1], lo: Math.max(0, p[2]), hi: p[3], open: p[2] < 0, r: b.s.x, k: b.s.y, lean: Math.abs(b.s.w), cut: b.s.z > 0 }

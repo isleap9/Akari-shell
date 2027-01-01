@@ -72,7 +72,8 @@ ShellRoot {
     function page(id: string): void { prefs.show(); prefs.go(id) }
     function lock(): void { Sys.lock() }
     function nextWallpaper(): void { Walls.next() }
-    function nextBarStyle(): void { const s = Schema.BAR_STYLES.map((x) => x[0]); Cfg.plain(s[(s.indexOf(Cfg.o.bar.style) + 1) % s.length]) }
+    function barStyle(look: string): void { if (Schema.BAR_LOOKS.includes(look)) Cfg.plain(look) }
+    function nextBarStyle(): void { const s = Schema.BAR_LOOKS; Cfg.plain(s[(s.indexOf(Cfg.barLook) + 1) % s.length]) }
     function set(key: string, value: string): void { let v = value; try { v = JSON.parse(value) } catch (e) {} if (typeof v === typeof Cfg.get(key)) Cfg.set(key, v) }
     function get(key: string): string { return JSON.stringify(Cfg.get(key)) }
     // Your own theme files, read again. The answer is what was known before that.

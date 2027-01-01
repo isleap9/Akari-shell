@@ -12,9 +12,12 @@ Rectangle {
   readonly property bool here: Cfg.barLook === kind
   readonly property var to: Schema.PRESETS[kind][1]
   readonly property bool ringed: to["bar.style"] === "frame"
+  readonly property bool full: ringed && (to["bar.shape"] ?? "full") === "full"
   readonly property var form: Bars.formOf(to["bar.form"])
   // Roughly the bar's pieces: where they begin and how long they are along the edge, from 0 to 1.
   readonly property var bits: {
+    const some = { tabs: [[0, 0.24], [0.41, 0.18], [0.76, 0.24]], ends: [[0, 0.38], [0.76, 0.24]], notch: [[0.27, 0.46]] }[to["bar.shape"]]
+    if (some) return some.map((s) => ({ at: s[0], long: s[1], p: null }))
     if (!form) return [{ at: ringed ? 0 : 0.27, long: ringed ? 1 : 0.46, p: null }]
     const n = to["bar.length"] / 100 || (ringed ? 1 : 0.46), from = to["bar.place"] === "start" ? 0 : (1 - n) / 2
     const lane = { start: [0, 0.24], center: [0.41, 0.18], end: [0.76, 0.24] }
@@ -38,7 +41,7 @@ Rectangle {
     id: mini
     x: 12; y: 10; width: parent.width - 24; height: 44; radius: 8; color: Theme.bg; clip: true
     Repeater {
-      model: sh.ringed && !sh.form ? 2 : 0
+      model: sh.full && !sh.form ? 2 : 0
       Corner { required property int index; size: 12; color: sh.ink; turn: ({ top: [0, 1], bottom: [3, 2], left: [0, 3], right: [1, 2] })[sh.e][index]
         x: sh.v ? (sh.e === "left" ? 11 : mini.width - 23) : index ? mini.width - 12 : 0; y: sh.v ? (index ? mini.height - 12 : 0) : sh.e === "top" ? 11 : mini.height - 23 }
     }
@@ -56,7 +59,7 @@ Rectangle {
         readonly property real lean: (p?.slant ?? 0) / 40
         color: p && ["primaryC", "secondC", "thirdC"].includes(p.fill) ? Theme[p.fill] : sh.ink
         border.width: line && line.color !== "faint" ? 1 : 0; border.color: line ? Bars.paint(line.color) : "transparent"
-        radius: sh.ringed && !p ? 0 : p?.slant ? 1 : p?.corner === "cut" ? 3 : 5
+        radius: sh.full && !p ? 0 : p?.slant ? 1 : p?.corner === "cut" ? 3 : 5
         width: sh.v ? t : mini.width * modelData.long; height: sh.v ? mini.height * modelData.long : t
         x: sh.v ? (sh.e === "left" ? g : mini.width - t - g) : mini.width * modelData.at
         y: sh.v ? mini.height * modelData.at : sh.e === "top" ? g : mini.height - t - g

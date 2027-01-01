@@ -53,7 +53,7 @@ var PAGES = [
     { from: "dashboard", g: "General" }, { from: "dashboard", g: "Tabs" },
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Look, edge, widgets", body: [
-    { hero: "barLook", finds: [["Bar look", "Frame, Island, Pills, Notch, Neon Blades, Beads, Ticket, Tabs or Cockpit"]] },
+    { hero: "barLook", finds: [["Bar look", "Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket or Cockpit"]] },
     { n: "Widget settings", links: ["barTray", "barStatus", "barClock", "barSpaces", "barLauncher", "barTitle", "barIsland", "barCommand"] },
     { n: "The bar itself", links: ["barShape", "barOpening", "barWave", "barMade"] },
     { hero: "barEdge", n: "Place", finds: [["Edge", "Which side of the screen the bar is on"]] }, { from: "bar", g: "Bar", n: "", join: true },

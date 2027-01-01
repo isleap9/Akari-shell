@@ -54,9 +54,9 @@ Singleton {
   // Switches the bar to a ready-made layout and remembers the one you had.
   function preset(id) { dress(id === "before" ? o.saved : Schema.PRESETS[id][1], id) }
   // `to` is a layout's settings. What a layout changes beyond the usual ones (`extra`: before, after) is put back when the next one comes.
-  readonly property var plainBar: ({ "bar.form": {}, "bar.length": 0, "bar.space": 0, "bar.place": "center" })
+  readonly property var plainBar: ({ "bar.form": {}, "bar.shape": "full", "bar.length": 0, "bar.space": 0, "bar.place": "center" })
   function dress(to, id, apart) {
-    const back = id === "before", all = Object.assign({}, back ? {} : plainBar, to), usual = Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar)).filter((k) => !apart?.includes(k))
+    const back = id === "before", all = Object.assign({}, back ? { "bar.shape": "full" } : plainBar, to), usual = Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar)).filter((k) => !apart?.includes(k))
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), was = snap(Object.keys(all)), extra = {}
     delete all.extra
     for (const k in o.extra) if (same(get(k), o.extra[k][1])) set(k, o.extra[k][0])      // unless you changed it yourself since
@@ -67,27 +67,27 @@ Singleton {
   // What "go back" needs to put a layout back.
   function snap(more) { const was = { extra: o.extra }; for (const k of Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar), Object.keys(o.extra), more, "look.preset")) was[k] = get(k); return was }
   // The look the bar has now: a layout, a generated bar ("gen:..."), or the plain frame or island.
-  readonly property string barLook: Object.keys(o.bar.form).length ? o.look.preset : o.bar.style
+  readonly property string barLook: Object.keys(o.bar.form).length ? o.look.preset : o.bar.style === "frame" && o.bar.shape !== "full" ? o.bar.shape : o.bar.style
   readonly property var furniture: ["bar.start", "bar.center", "bar.end", "bar.spaces", "bar.minSpaces", "bar.date"]
   // Only the look of a layout: your widgets and the edge stay. furnish() brings its widgets.
   function wear(id) {
     if (id === barLook) return
-    if (id === "frame" || id === "island") { const was = snap([]); plain(id); set("saved", was); return }
+    if (Schema.BAR_LOOKS.includes(id)) { const was = snap([]); plain(id); set("saved", was); return }
     const to = Object.assign({}, Schema.PRESETS[id][1])
     for (const k of furniture.concat("bar.edge", "bar.controls")) delete to[k]
     dress(to, id, ["bar.size", "bar.radius"])      // your own thickness and roundness come back with the plain bar
   }
   function furnished(id) { const to = Schema.PRESETS[id]?.[1]; return !to || furniture.every((k) => JSON.stringify(get(k)) === JSON.stringify(to[k])) }
   function furnish(id) { const was = snap([]); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
-  // The plain frame or island: picking a shape takes off the form of a layout and what came with it.
-  function plain(style) {
+  // One of BAR_LOOKS: a shape of the frame, or the island. It takes off the form of a layout and what came with it.
+  function plain(look) {
     if (Object.keys(o.bar.form).length) {
       for (const k in o.extra) if (JSON.stringify(get(k)) === JSON.stringify(o.extra[k][1])) set(k, o.extra[k][0])
       for (const k in plainBar) set(k, plainBar[k])
       set("extra", {}); set("look.preset", "")
     }
-    set("bar.style", style)
-    if (o.look.preset !== style) set("look.preset", "")
+    set("bar.style", look === "island" ? look : "frame"); set("bar.shape", look === "frame" || look === "island" ? "full" : look)
+    if (o.look.preset !== look) set("look.preset", "")
   }
   function load(text) {
     try {
@@ -96,6 +96,9 @@ Singleton {
       const now = merge(Schema.defaults(), mine)
       now.bar.style = shape(now.bar.style)
       now.look.preset = shape(now.look.preset)
+      // Until January 2027 these two had a form. Now they are shapes of the frame.
+      if (["tabs", "notch"].includes(now.look.preset) && Object.keys(now.bar.form).length) { now.bar.style = "frame"; now.bar.shape = now.look.preset; now.bar.form = {} }
+      if (!["full", "tabs", "ends", "notch"].includes(now.bar.shape)) now.bar.shape = "full"
       // Until December 2026 the dashboard was called calendar.
       now.keys = now.keys.map((k) => k.a === "calendar" ? Object.assign({}, k, { a: "dashboard" }) : k)
       // Dolphin gave way to Thunar: move old pins, shortcuts and the folder default over.

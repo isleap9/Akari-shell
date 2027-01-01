@@ -6,11 +6,12 @@ import qs.core
 import qs.services
 import qs.ui
 
-// The bar, in one of two shapes, and the panels that grow out of it. Liquid.qml draws the bar and its drawers (Spill.qml)
+// The bar, as part of a frame or as an island, and the panels that grow out of it. Liquid.qml draws the bar and its drawers (Spill.qml)
 // as one surface.
 //   frame (`ringed`): runs around the whole screen and has drawers on every edge: the dashboard at the top, search at the
 //     bottom, power, levels and the sidebar on the right (or the left when the bar is on the right), notifications and tools
 //     in the corners. Everything else shares one popout, which glides along the bar and changes shape.
+//     `bar.shape` says how the frame becomes a bar: along the whole edge, or thin with bulges around the widgets (`segs`).
 //   island (`pod`): a pill that grows into its panels. It has the same drawers, all coming out of the island itself.
 // Pointing at an edge or a bar icon can open some of them for as long as the pointer stays (`airy`).
 PanelWindow {
@@ -26,7 +27,12 @@ PanelWindow {
   readonly property int t: c.size
   readonly property bool pod: style === "island"
   readonly property bool ringed: !pod
-  readonly property int rim: ringed ? c.rim : 0                 // the frame's thickness on the other three edges
+  // How thick the frame is on an edge. Under the bar it is never thicker than the bar.
+  readonly property var sides: {
+    const one = (e, own) => !ringed ? 0 : Math.min(c.rims ? own : c.rim, e === edge ? t : 999)
+    return { top: one("top", c.rimTop), bottom: one("bottom", c.rimBottom), left: one("left", c.rimLeft), right: one("right", c.rimRight) }
+  }
+  function rimAt(e) { return sides[e] }
   readonly property rect isle: Qt.rect(slab.x, slab.y, slab.width, slab.height)
   readonly property var isleTo: stage.plan.bg                   // where it is moving to: start and length along the edge
   // The island is as long as what it shows, with its widgets spread over that. Going from one panel to the next by pointing
@@ -35,19 +41,54 @@ PanelWindow {
   readonly property real wants: pod ? Math.max(0, ...[popout, dashboard, finder, power, levels, sidebar, notices].map((s) => s.open ? (vertical ? s.bareH : s.bareW) : 0)) : 0
   property real held: 0
   readonly property real stretch: Math.max(wants, held)
-  property real thick: ringed && away ? rim : t                 // a hidden bar shrinks into the frame
+  property real thick: ringed && away ? rimAt(edge) : t                 // a hidden bar shrinks into the frame
   Behavior on thick { Move { base: 400 } }
-  function inset(e) { return pod ? (edge === e ? m + t : m) : edge === e ? thick : rim }          // how far the frame reaches in from an edge
+  function inset(e) { return pod ? (edge === e ? m + t : m) : edge === e ? thick : rimAt(e) }          // how far the frame reaches in from an edge
   // A generated bar can have a form (see Bars.qml): pieces that take the place of the frame's bar or the island. While something
   // is open on the bar's edge they flow together into the plain shape (`fuse`), so the drawers work the same for every form.
-  readonly property var form: Bars.formOf(c.form)
+  readonly property var worn: Bars.formOf(c.form)
+  readonly property string wornKey: JSON.stringify(worn)
+  property var form: null              // the one on screen. Another takes its place once this one has flowed together
+  property string formKey: "null"
+  readonly property bool leaving: formKey !== wornKey
+  function reform() { if (formKey !== wornKey && (!form || joined === 1)) { form = worn; formKey = wornKey } }
+  onWornKeyChanged: reform()
+  Component.onCompleted: reform()
   readonly property bool busy: pod ? stretch > 0 || telling : [popout, dashboard, finder, power, levels, sidebar, tools, notices].some((s) => s.open && s.edge === edge)      // something is open on the bar's edge
-  readonly property bool whole: !form || busy
-  property real joined: whole ? 1 : 0
+  property real joined: !form || busy || leaving ? 1 : 0
+  onJoinedChanged: reform()
   Behavior on joined { enabled: !!win.form; Move { base: 440 } }
   readonly property real fuse: Math.max(0, Math.min(1, joined))
   readonly property bool walled: !!form && pod && form.pieces.some((p) => p.edge)
-  function drawn(e) { return form && ringed && e === edge ? rim + (thick - rim) * fuse : inset(e) }      // how far the frame is drawn in from an edge
+  function drawn(e) { return ringed && e === edge ? form ? rimAt(e) + (thick - rimAt(e)) * fuse : parted ? rimAt(e) : thick : inset(e) }      // how far the frame is drawn in from an edge
+  // The frame's shape on the bar's edge. Unless the bar takes the whole of it, the frame stays thin there and bulges around the
+  // widgets: three bulges, which lie on top of each other where a shape has fewer. Going to the full shape they spread over the
+  // whole edge first (`whole` to 1), and then the frame itself is as thick as the bar.
+  readonly property string shape: ringed && !form ? c.shape : "full"
+  readonly property bool cut: shape !== "full"
+  property real whole: cut ? 0 : 1
+  Behavior on whole { Move { base: 480 } }
+  readonly property bool parted: cut || ringed && !form && whole !== 1
+  readonly property var segs: [seg0, seg1, seg2]
+  component Seg: Item {
+    property int i
+    property real from: stage.plan.segs[i][0]
+    property real to: stage.plan.segs[i][1]
+    Behavior on from { Move { base: 480 } }
+    Behavior on to { Move { base: 480 } }
+  }
+  Seg { id: seg0; i: 0 }
+  Seg { id: seg1; i: 1 }
+  Seg { id: seg2; i: 2 }
+  // Where they are going, each once.
+  readonly property var segsTo: stage.plan.segs.filter((s, i, all) => s[1] > s[0] && all.findIndex((o) => o[0] === s[0] && o[1] === s[1]) === i)
+  // A stretch of the bar's edge, from `lo` to `hi` deep, as left, top, right, bottom.
+  function slice(a, z, lo, hi) { return edge === "top" ? Qt.vector4d(a, lo, z, hi) : edge === "bottom" ? Qt.vector4d(a, height - hi, z, height - lo) : edge === "left" ? Qt.vector4d(lo, a, hi, z) : Qt.vector4d(width - hi, a, width - lo, z) }
+  function bulged(p) { return !cut || stage.plan.segs.some((s) => p >= s[0] && p <= s[1]) }
+  // How far the frame reaches in from an edge at one point of it.
+  function insetAt(e, x, y) { return e === edge && !bulged(vertical ? y : x) ? rimAt(e) : inset(e) }
+  // The bulge a drawer comes out of: the one it lies under the most.
+  function bulgeFor(a, z) { let best = null, most = 0; if (cut) for (const s of segs) { const n = Math.min(z, s.to) - Math.max(a, s.from); if (n > most) { best = s; most = n } } return best }
   readonly property var bits: form ? form.pieces.map(bit) : []
   function bit(p) {
     const row = ({ start: row0, center: row1, end: row2 })[p.on], f = fuse, mix = (a, b) => a + (b - a) * f
@@ -59,7 +100,7 @@ PanelWindow {
     else { a = mix(a, all[0]); z = mix(z, all[0] + all[1]); lo = mix(lo, walled || ringed ? -60 : m); hi = mix(hi, m + thick) }
     const paint = (role) => { const x = Bars.fill(role), y = Theme.glass, o = (form.opacity ?? Theme.opacity * 100) / 100; return Qt.rgba(mix(x.r, y.r), mix(x.g, y.g), mix(x.b, y.b), mix(o, y.a)) }
     return {
-      r: edge === "top" ? Qt.vector4d(a, lo, z, hi) : edge === "bottom" ? Qt.vector4d(a, height - hi, z, height - lo) : edge === "left" ? Qt.vector4d(lo, a, hi, z) : Qt.vector4d(width - hi, a, width - lo, z),
+      r: slice(a, z, lo, hi),
       s: Qt.vector4d(mix(p.radius ?? c.radius, pod ? r : c.radius), ["round", "cut", "scoop"].indexOf(p.corner), p.cut ? 1 : 0, mix(p.slant, 0)), a: paint(p.fill), b: paint(p.fade ?? p.fill)
     }
   }
@@ -186,7 +227,7 @@ PanelWindow {
   function glance(name) { return ringed && points && (name === "dashboard" ? Cfg.o.dashboard.enabled && Cfg.o.dashboard.showOnHover : name === "tools" && Cfg.o.drawers.toolsHover) }
   function track() { follow(hover.hovered, hover.point.position.x, hover.point.position.y) }
   function follow(on, x, y) {
-    nearBar = on && dist(edge, x, y) <= inset(edge) && (!pod || (vertical ? y >= isle.y && y <= isle.y + isle.height : x >= isle.x && x <= isle.x + isle.width))
+    nearBar = on && bulged(vertical ? y : x) && dist(edge, x, y) <= inset(edge) && (!pod || (vertical ? y >= isle.y && y <= isle.y + isle.height : x >= isle.x && x <= isle.x + isle.width))
     if (nearBar) lured = true
     else if (!on) lured = false
     if (pod) followIsle(on, x, y)
@@ -206,7 +247,7 @@ PanelWindow {
       const free = (n) => !shares(n) || !loose && dist(edge, x, y) <= 3 && (!widget(x, y) || n === "dashboard" && overHeart(x, y))
       if (glance("dashboard") && dashboard.within(x, y) && free("dashboard")) at = "dashboard"
       else if (glance("tools") && tools.within(x, y, true) && free("tools")) at = "tools"
-      else if (D.sidebarHover && c.controls === "sidebar" && (panel === "controls" ? sidebar.within(x, y) : !nearBar && dist(drawerEdge, x, y) <= rim && y <= Math.max(200, notices.y + notices.height + rim))) at = "controls"
+      else if (D.sidebarHover && c.controls === "sidebar" && (panel === "controls" ? sidebar.within(x, y) : !nearBar && dist(drawerEdge, x, y) <= Math.max(2, rimAt(drawerEdge)) && y <= Math.max(200, notices.y + notices.height + rimAt("bottom")))) at = "controls"
       else if (D.launcherHover && finder.within(x, y) && free("launcher")) at = "launcher"
     }
     wanted = at && at !== shut && panel !== at && shares(at) ? at : ""
@@ -249,10 +290,10 @@ PanelWindow {
   property string shut: ""             // pushed back by this drag, so pointing leaves it alone until the button is up
   function press(x, y, inside) {
     const out = dist(drawerEdge, x, y), edges = ["top", "bottom", "left", "right"]
-    const onFrame = ringed && edges.some((e) => dist(e, x, y) <= inset(e))
+    const onFrame = ringed && edges.some((e) => dist(e, x, y) <= Math.max(2, insetAt(e, x, y)))
     if (!inside && !onFrame && panel && !passive) { close(); return }
     shut = ""
-    grab = { x: x, y: y, bar: !inside && dist(edge, x, y) <= inset(edge), rim: out <= inset(drawerEdge), side: sidebar.depth > 0 && out <= inset(drawerEdge) + sidebar.depth,
+    grab = { x: x, y: y, bar: !inside && dist(edge, x, y) <= insetAt(edge, x, y), rim: out <= Math.max(2, inset(drawerEdge)), side: sidebar.depth > 0 && out <= inset(drawerEdge) + sidebar.depth,
       power: ringed && power.within(x, y, false, true), dash: ringed ? dashboard.within(x, y, false, true) : inside && panel === "dashboard", finder: ringed && finder.within(x, y, false, true) }
     pulling = true
   }
@@ -340,12 +381,23 @@ PanelWindow {
     Region { x: tools.maskArea.x; y: tools.maskArea.y; width: tools.maskArea.width; height: tools.maskArea.height }
     Region { x: notices.maskArea.x; y: notices.maskArea.y; width: notices.maskArea.width; height: notices.maskArea.height }
     Region { x: popout.maskArea.x; y: popout.maskArea.y; width: popout.maskArea.width; height: popout.maskArea.height }
-    // The frame itself listens for the pointer.
-    Region { width: win.ringed ? win.width : 0; height: win.rim }
-    Region { y: win.height - win.rim; width: win.ringed ? win.width : 0; height: win.rim }
-    Region { width: win.rim; height: win.ringed ? win.height : 0 }
-    Region { x: win.width - win.rim; width: win.rim; height: win.ringed ? win.height : 0 }
-    Region { x: slab.x; y: slab.y; width: win.away ? 0 : slab.width; height: win.away ? 0 : slab.height }
+    // The frame itself listens for the pointer, also when it is too thin to see.
+    Region { width: win.ringed ? win.width : 0; height: Math.max(2, win.rimAt("top")) }
+    Region { y: win.height - height; width: win.ringed ? win.width : 0; height: Math.max(2, win.rimAt("bottom")) }
+    Region { width: Math.max(2, win.rimAt("left")); height: win.ringed ? win.height : 0 }
+    Region { x: win.width - width; width: Math.max(2, win.rimAt("right")); height: win.ringed ? win.height : 0 }
+    Region { x: slab.x; y: slab.y; width: win.away || win.cut ? 0 : slab.width; height: win.away || win.cut ? 0 : slab.height }
+    // Between the bulges the pointer reaches what is behind the bar.
+    component Under: Region {
+      property int i
+      readonly property var s: stage.plan.segs[i]
+      readonly property bool on: win.cut && !win.away
+      x: win.vertical ? (win.far ? win.width - win.t : 0) : s[0]; y: win.vertical ? s[0] : win.far ? win.height - win.t : 0
+      width: !on ? 0 : win.vertical ? win.t : s[1] - s[0]; height: !on ? 0 : win.vertical ? s[1] - s[0] : win.t
+    }
+    Under { i: 0 }
+    Under { i: 1 }
+    Under { i: 2 }
     Region { item: sill }
   }
 
@@ -355,20 +407,20 @@ PanelWindow {
     WlrLayershell.namespace: "akari-reserve"
     anchors { top: win.edge !== "bottom"; bottom: win.edge !== "top"; left: win.edge !== "right"; right: win.edge !== "left" }
     implicitWidth: 1; implicitHeight: 1
-    exclusiveZone: win.c.hide && !win.pinned ? win.rim : win.t + win.m
+    exclusiveZone: win.c.hide && !win.pinned || win.cut && !win.c.clear ? win.rimAt(win.edge) : win.t + win.m
     color: "transparent"
     mask: Region {}
   }
 
   // The frame's other three sides.
   Variants {
-    model: win.rim ? ["top", "bottom", "left", "right"].filter((e) => e !== win.edge) : []
+    model: ["top", "bottom", "left", "right"].filter((e) => win.ringed && e !== win.edge)
     PanelWindow {
       required property string modelData
       screen: win.screen
       WlrLayershell.namespace: "akari-reserve"
       anchors { top: modelData !== "bottom"; bottom: modelData !== "top"; left: modelData !== "right"; right: modelData !== "left" }
-      implicitWidth: 1; implicitHeight: 1; exclusiveZone: win.rim
+      implicitWidth: 1; implicitHeight: 1; exclusiveZone: win.rimAt(modelData)
       color: "transparent"
       mask: Region {}
     }
@@ -380,7 +432,7 @@ PanelWindow {
   onBackingWindowVisibleChanged: if (!backingWindowVisible) landed = false
   Timer { interval: 500; running: win.backingWindowVisible && !win.landed; onTriggered: win.landed = true }
   LazyLoader {
-    active: win.landed && win.c.wave && (Media.player?.isPlaying ?? false) && !Sys.game && !Sys.locked && !win.covered && !win.away && !win.busy && !win.shrunk && win.fuse < (win.form ? 0.05 : 2)
+    active: win.landed && win.c.wave && (Media.player?.isPlaying ?? false) && !Sys.game && !Sys.locked && !win.covered && !win.away && !win.busy && !win.shrunk && (win.form ? win.fuse < 0.05 : !win.parted || win.whole === 0)
     BarWave { screen: win.screen; bar: win }
   }
 
@@ -399,7 +451,7 @@ PanelWindow {
     onPositionChanged: (e) => win.pull(e.x, e.y)
     onReleased: win.release()
     onCanceled: win.release()
-    onWheel: (e) => { if (win.dist(win.edge, e.x, e.y) <= win.inset(win.edge)) win.scroll(win.vertical ? e.y : e.x, e.angleDelta.y > 0 ? 1 : -1) }
+    onWheel: (e) => { if (win.dist(win.edge, e.x, e.y) <= win.insetAt(win.edge, e.x, e.y)) win.scroll(win.vertical ? e.y : e.x, e.angleDelta.y > 0 ? 1 : -1) }
   }
   Timer { id: peek; interval: 500 }
   HoverHandler { id: hover; onHoveredChanged: { if (!hovered) peek.restart(); win.track() } onPointChanged: win.track() }
@@ -418,9 +470,21 @@ PanelWindow {
       const L = win.len, a = win.shrunk ? 0 : row0.len, b = row1.len, c = win.shrunk ? 0 : row2.len
       const g = win.ringed || win.shrunk ? 0 : win.c.space, g0 = a && b ? g : 0, g1 = b && c || a && c ? g : 0, room = L - win.m * 2
       const own = Math.min(room, Math.max(a + b + c + g0 + g1, win.ringed || win.shrunk ? 0 : room * win.c.length / 100))
-      if (win.ringed) return { own: own, at: [0, Math.max(a + 8, Math.min((L - b) / 2, L - c - 8 - b)), L - c], bg: [0, L] }
+      if (win.ringed) {
+        const all = [0, L], mid = Math.max(a + 8, Math.min((L - b) / 2, L - c - 8 - b)), out = 8, plan = (at, segs) => ({ own: own, at: at, bg: all, segs: segs })
+        // A bulge reaches a little past its widgets, for its round corners, and is gone when there are none.
+        const around = (p, n) => n ? [p <= 0 ? 0 : p - out, p + n >= L ? L : p + n + out] : [p, p]
+        if (win.shape === "tabs") return plan([0, mid, L - c], [around(0, a), around(mid, b), around(L - c, c)])
+        if (win.shape === "ends") { const s = around(0, a + b); return plan([0, a, L - c], [s, s, around(L - c, c)]) }
+        if (win.shape === "notch") {
+          const gap = win.c.space, h0 = a && b ? gap : 0, h1 = b && c || a && c ? gap : 0, w = Math.min(L, Math.max(a + b + c + h0 + h1, L * win.c.length / 100))
+          const x = win.c.place === "center" ? (L - w) / 2 : win.c.place === "start" ? 0 : L - w, s = around(x, w)
+          return plan([x, Math.max(x + a + h0, Math.min(x + (w - b) / 2, x + w - c - b - (b && c ? gap : 0))), x + w - c], [s, s, s])
+        }
+        return plan([0, mid, L - c], [all, all, all])
+      }
       const w = Math.max(own, win.stretch), x = win.c.place === "center" ? (L - w) / 2 : win.c.place === "start" ? win.m : L - win.m - w
-      return { own: own, at: [x, Math.max(x + a + g0, Math.min(x + (w - b) / 2, x + w - c - b - (b && c ? g : 0))), x + w - c], bg: [x, w] }
+      return { own: own, at: [x, Math.max(x + a + g0, Math.min(x + (w - b) / 2, x + w - c - b - (b && c ? g : 0))), x + w - c], bg: [x, w], segs: [[0, L], [0, L], [0, L]] }
     }
 
     // The bar's own place. Liquid.qml draws it.
@@ -436,10 +500,8 @@ PanelWindow {
       Behavior on height { Move { base: 480 } }
     }
     readonly property var drops: [dashboard, finder, power, levels, sidebar, tools, notices, popout]
-    Loader { anchors.fill: parent; sourceComponent: win.form ? formed : liquid }
+    Liquid { anchors.fill: parent; bar: win; drops: stage.drops; glower: lantern }
     Lamp { id: lantern; bar: win }
-    Component { id: liquid; Liquid { bar: win; drops: stage.drops; glower: lantern } }
-    Component { id: formed; Formed { bar: win; drops: stage.drops; glower: lantern } }
     // The drawers.
     Spill { id: popout; bar: win; edge: win.edge; align: "at"; open: win.loose }
     Spill { id: dashboard; bar: win; part: "dashboard"; edge: win.pod ? win.edge : "top"; reach: 854; open: win.panel === "dashboard" }
@@ -466,8 +528,10 @@ PanelWindow {
       opacity: gone ? 0 : 1
       visible: opacity > 0
       Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
-      Behavior on x { Move { base: 480 } }
-      Behavior on y { Move { base: 480 } }
+      // While the bar hides, `thick` moves them already.
+      readonly property bool still: win.thick === win.t
+      Behavior on x { enabled: !win.vertical || mods.still; Move { base: 480 } }
+      Behavior on y { enabled: win.vertical || mods.still; Move { base: 480 } }
       Along {
         id: grid
         vertical: win.vertical

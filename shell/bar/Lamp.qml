@@ -3,7 +3,7 @@ import Quickshell.Services.Notifications
 import qs.core
 import qs.services
 
-// Lamplight: the bar's glow, which Liquid.qml and Formed.qml draw. It rests still and faint, brightens once for a notification,
+// Lamplight: the bar's glow, which Liquid.qml draws. It rests still and faint, brightens once for a notification,
 // a new song or an opening panel, and settles again. `light` and `reach` are all the shaders need to know.
 Item {
   id: root

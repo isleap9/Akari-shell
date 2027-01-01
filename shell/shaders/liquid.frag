@@ -1,6 +1,7 @@
 #version 440
-// The frame, or the island, and its drawers as one liquid surface. Every shape is a distance field, and `melt` rounds the places where
-// two of them meet. Rebuild after a change: /usr/lib/qt6/bin/qsb --qt6 -o liquid.frag.qsb liquid.frag
+// The bar and its drawers as one liquid surface (Liquid.qml): the frame with its bulges, the island, or the pieces of a form.
+// Every shape is a distance field, and `melt` rounds the places where two of them meet.
+// Rebuild after a change: /usr/lib/qt6/bin/qsb --qt6 -o liquid.frag.qsb liquid.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -10,11 +11,20 @@ layout(std140, binding = 0) uniform buf {
   float round_;    // corner radius
   float shade;     // strength of the shadow
   vec4 color;
-  vec4 area;       // width and height of the window, the drawers' own corner radius (0 = round_), the island's (0 = a frame)
+  vec4 area;       // width and height of the window, 0, the island's corner radius (0 = a frame)
   vec4 hole;       // the frame's opening, or the island itself: left, top, right, bottom
   vec4 d0; vec4 d1; vec4 d2; vec4 d3; vec4 d4; vec4 d5; vec4 d6; vec4 d7;      // drawers, the same way
-  vec4 lamp;       // the glow's colour and strength
-  vec4 beam;       // distance from the frame's bar: normal x, y, offset (0 = everywhere), and how far the glow reaches
+  vec4 g0; vec4 g1; vec4 g2;             // the frame's bulges, the same way
+  vec4 bulge;                            // their corner radius, how round they join the frame, 1 = a form takes the island's place, 1 = on
+  vec4 p0; vec4 p1; vec4 p2; vec4 p3; vec4 p4; vec4 p5;      // pieces: left, top, right, bottom
+  vec4 s0; vec4 s1; vec4 s2; vec4 s3; vec4 s4; vec4 s5;      // corner radius, corner (0 round, 1 cut, 2 scooped), 1 = cuts away, slant
+  vec4 c0; vec4 c1; vec4 c2; vec4 c3; vec4 c4; vec4 c5;      // colour where it begins
+  vec4 e0; vec4 e1; vec4 e2; vec4 e3; vec4 e4; vec4 e5;      // and where it ends
+  vec4 line; vec4 glow;                  // outline, and the shadow's colour
+  vec4 trim;                             // outline width, shadow reach, how round pieces melt together, 1 = the bar stands upright
+  vec4 wall;                             // a line at the edge of the screen the pieces flare out to: normal x, y, offset, 1 = on
+  vec4 lamp;                             // the glow's colour and strength
+  vec4 beam;                             // distance from the frame's bar: normal x, y, offset (0 = everywhere), and how far the glow reaches
 };
 
 float slab(vec2 p, vec4 r, float rad) {
@@ -23,11 +33,31 @@ float slab(vec2 p, vec4 r, float rad) {
   q += c;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - c;
 }
-float melt(float a, float b) {
-  vec2 near = max(vec2(soft - a, soft - b), 0.0);
-  return max(soft, min(a, b)) - length(near);
+float piece(vec2 p, vec4 r, vec4 s) {
+  vec2 h = (r.zw - r.xy) * 0.5, o = p - r.xy - h;
+  float tilt = 1.0;
+  if (s.w != 0.0) {
+    if (trim.w > 0.5) { o.y += s.w * o.x / h.x; tilt = h.x / length(vec2(h.x, s.w)); }
+    else { o.x += s.w * o.y / h.y; tilt = h.y / length(vec2(h.y, s.w)); }
+  }
+  vec2 q = abs(o) - h;
+  float c = min(s.x, min(h.x, h.y));
+  if (s.y < 0.5) { q += c; return (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - c) * tilt; }
+  float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+  return max(box, s.y < 1.5 ? (q.x + q.y + c) * 0.7071 : c - length(q)) * tilt;
 }
-float add(float d, vec2 p, vec4 r) { return r.z <= r.x || r.w <= r.y ? d : melt(d, slab(p, r, area.z > 0.0 ? area.z : round_)); }
+float melt(float a, float b, float k) {
+  vec2 near = max(vec2(k - a, k - b), 0.0);
+  return max(k, min(a, b)) - length(near);
+}
+bool none(vec4 r) { return r.z - r.x < 0.5 || r.w - r.y < 0.5; }
+void put(inout float d, inout vec4 col, vec2 p, vec4 r, vec4 s, vec4 a, vec4 b) {
+  if (none(r) || s.z > 0.5) return;
+  float e = piece(p, r, s), t = clamp(trim.w > 0.5 ? (p.y - r.y) / (r.w - r.y) : (p.x - r.x) / (r.z - r.x), 0.0, 1.0);
+  col = mix(col, mix(a, b, t), smoothstep(-3.0, 3.0, d - e));
+  d = melt(d, e, trim.z);
+}
+void bite(inout float d, vec2 p, vec4 r, vec4 s) { if (!none(r) && s.z > 0.5) d = max(d, -piece(p, r, s)); }
 
 // Which way is out of a slab.
 vec2 way(vec2 p, vec4 r, float rad) {
@@ -35,36 +65,59 @@ vec2 way(vec2 p, vec4 r, float rad) {
   q += min(rad, min(h.x, h.y));
   return q.x > 0.0 && q.y > 0.0 ? normalize(q) * s : q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y);
 }
-// The island and its drawers share edges. Those must not swell, so only surfaces that meet at an angle melt.
-void grow(inout float d, inout vec2 g, vec2 p, vec4 r) {
-  if (r.z <= r.x || r.w <= r.y) return;
-  float e = slab(p, r, round_), k;
-  vec2 n = way(p, r, round_);
-  k = soft * (1.0 - clamp(dot(g, n), 0.0, 1.0));
+// Surfaces that share an edge must not swell, so only those that meet at an angle melt.
+void fuse(inout float d, inout vec2 g, float e, vec2 n, float soft_) {
+  float k = soft_ * (1.0 - clamp(dot(g, n), 0.0, 1.0));
   float m = max(k, min(d, e)) - length(max(vec2(k - d, k - e), 0.0));
   vec2 mid = mix(g, n, smoothstep(-soft, soft, d - e));
   g = dot(mid, mid) > 0.0001 ? normalize(mid) : n;
   d = m;
 }
+void grow(inout float d, inout vec2 g, inout vec4 col, vec2 p, vec4 r) {
+  if (none(r)) return;
+  float e = slab(p, r, round_);
+  col = mix(col, color, smoothstep(-3.0, 3.0, d - e));
+  fuse(d, g, e, way(p, r, round_), soft);
+}
+void swell(inout float d, inout vec2 g, vec2 p, vec4 r) { if (!none(r)) fuse(d, g, slab(p, r, bulge.x), way(p, r, bulge.x), soft); }
+void add(inout float d, inout vec4 col, vec2 p, vec4 r) {
+  if (none(r)) return;
+  float e = slab(p, r, round_);
+  col = mix(col, color, smoothstep(-3.0, 3.0, d - e));
+  d = melt(d, e, soft);
+}
 
 void main() {
   vec2 p = qt_TexCoord0 * area.xy;
-  float d;
-  if (area.w > 0.0) {
-    d = slab(p, hole, area.w);
+  bool pod = area.w > 0.0;
+  float d = pod ? bulge.z > 0.5 ? 10000.0 : slab(p, hole, area.w) : -slab(p, hole, round_);
+  vec4 col = color;
+  if (bulge.w > 0.5) {
+    float e = 10000.0;
+    vec2 n = vec2(0.0), g = -way(p, hole, round_);
+    swell(e, n, p, g0); swell(e, n, p, g1); swell(e, n, p, g2);
+    fuse(d, g, e, n, bulge.y);
+  }
+  put(d, col, p, p0, s0, c0, e0); put(d, col, p, p1, s1, c1, e1); put(d, col, p, p2, s2, c2, e2);
+  put(d, col, p, p3, s3, c3, e3); put(d, col, p, p4, s4, c4, e4); put(d, col, p, p5, s5, c5, e5);
+  bite(d, p, p0, s0); bite(d, p, p1, s1); bite(d, p, p2, s2); bite(d, p, p3, s3); bite(d, p, p4, s4); bite(d, p, p5, s5);
+  if (wall.w > 0.5 && d < soft) d = min(d, melt(d, dot(p, wall.xy) + wall.z, soft));
+  if (pod) {
     vec2 g = way(p, hole, area.w);
-    grow(d, g, p, d0); grow(d, g, p, d1); grow(d, g, p, d2); grow(d, g, p, d3);
-    grow(d, g, p, d4); grow(d, g, p, d5); grow(d, g, p, d6); grow(d, g, p, d7);
+    grow(d, g, col, p, d0); grow(d, g, col, p, d1); grow(d, g, col, p, d2); grow(d, g, col, p, d3);
+    grow(d, g, col, p, d4); grow(d, g, col, p, d5); grow(d, g, col, p, d6); grow(d, g, col, p, d7);
   } else {
-    d = -slab(p, hole, round_);
-    d = add(d, p, d0); d = add(d, p, d1); d = add(d, p, d2); d = add(d, p, d3);
-    d = add(d, p, d4); d = add(d, p, d5); d = add(d, p, d6); d = add(d, p, d7);
+    add(d, col, p, d0); add(d, col, p, d1); add(d, col, p, d2); add(d, col, p, d3);
+    add(d, col, p, d4); add(d, col, p, d5); add(d, col, p, d6); add(d, col, p, d7);
   }
   float w = max(fwidth(d), 0.0001);
   float body = clamp(0.5 - d / w, 0.0, 1.0);
-  float dark = d < 16.0 ? shade * pow(1.0 - clamp(d / 16.0, 0.0, 1.0), 2.0) * (1.0 - body) : 0.0;
+  float edge = trim.x > 0.0 ? body * clamp(0.5 + (d + trim.x) / w, 0.0, 1.0) * line.a : 0.0;
+  float dark = d < trim.y ? shade * pow(1.0 - clamp(d / trim.y, 0.0, 1.0), 2.0) * (1.0 - body) : 0.0;
   float far = 1.0 - clamp(d / beam.w, 0.0, 1.0), along = clamp((dot(p, beam.xy) + beam.z) / (beam.w * 3.0), 0.0, 1.0);
   float shine = min(0.29 - dark, lamp.a * far * far * (1.0 - along) * (1.0 - body));
-  float a = color.a * body;
-  fragColor = vec4(color.rgb * a + lamp.rgb * shine, a + dark + shine) * qt_Opacity;
+  float a = col.a * body;
+  vec4 o = vec4(col.rgb * a, a);
+  o = o * (1.0 - edge) + vec4(line.rgb, 1.0) * edge;
+  fragColor = (o + vec4(glow.rgb * dark + lamp.rgb * shine, dark + shine)) * qt_Opacity;
 }

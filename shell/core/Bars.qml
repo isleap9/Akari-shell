@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "Schema.js" as Schema
 // Bars made by the akari-bar skill, one JSON file each in ~/.config/akari/bars: { name, settings: { "bar.size": 48, ... }, form }.
-// The form is what makes one look new: up to six pieces that Bar.qml places on the bar and form.frag draws. See skills/akari-bar.
+// The form is what makes one look new: up to six pieces that Bar.qml places on the bar and liquid.frag draws. See skills/akari-bar.
 Singleton {
   id: root
   readonly property string dir: Cfg.dir + "/bars"

@@ -21,8 +21,10 @@ Item {
   // The island along its edge: where it is going to be, and where it is now.
   readonly property real isleAt: bar.pod ? bar.isleTo[0] : 0
   readonly property real isleLen: bar.pod ? bar.isleTo[1] : 0
-  readonly property real nowAt: sideways ? bar.isle.y : bar.isle.x
-  readonly property real nowEnd: nowAt + (sideways ? bar.isle.height : bar.isle.width)
+  readonly property real nowAt: bulge ? bulge.from : sideways ? bar.isle.y : bar.isle.x
+  readonly property real nowEnd: bulge ? bulge.to : nowAt + (sideways ? bar.isle.height : bar.isle.width)
+  // The bulge of the frame it comes out of, if there is one over it. It opens up from there, as on the island.
+  readonly property var bulge: !pod && edge === bar.edge && grow > 0 ? bar.bulgeFor(along2, along2 + (sideways ? h : w)) : null
   readonly property bool over: pod && (sideways ? bareH : bareW) > bar.isleOwn - bar.melt * 2
   function fit(size) { return pod && size < isleLen && isleLen - size < bar.melt * 8 ? isleLen : size }      // no slivers beside it
   readonly property real roomW: bar.width - bar.inset("left") - bar.inset("right")
@@ -113,9 +115,9 @@ Item {
     if (front <= -hidden) return Qt.vector4d(0, 0, 0, 0)
     const back = hidden + 24, f = front + lead, thin = align === "fill" ? 0 : Math.max(-6, Math.min(10, lead * 0.3))
     const a = bar.inset(sideways ? "top" : "left"), z = a + (sideways ? roomH : roomW), len = sideways ? h : w
-    const from = along2 - a < 0.5 || align === "start" ? a - back : along2 + thin + Math.min(0, sway), p2 = along2 + len
-    const to = z - p2 < 0.5 || align === "end" || align === "fill" ? z + back : p2 - thin + Math.max(0, sway)
-    const low = bar.drawn(edge), base = low + (bar.inset(edge) - low) * Math.max(0, Math.min(1, grow)) + push
+    const from = along2 - a < 0.5 || align === "start" ? a - back : a0 + thin + Math.min(0, sway), p2 = along2 + len
+    const to = z - p2 < 0.5 || align === "end" || align === "fill" ? z + back : a1 - thin + Math.max(0, sway)
+    const low = bulge ? bar.inset(edge) : bar.drawn(edge), base = low + (bar.inset(edge) - low) * Math.max(0, Math.min(1, grow)) + push
     return edge === "top" ? Qt.vector4d(from, base - back, to, base + f) : edge === "bottom" ? Qt.vector4d(from, bar.height - base - f, to, bar.height - base + back)
       : edge === "left" ? Qt.vector4d(base - back, from, base + f, to) : Qt.vector4d(bar.width - base - f, from, bar.width - base + back, to)
   }
@@ -127,8 +129,8 @@ Item {
   // The stretch of the edge it covers. On the island that opens up from the island's own ends.
   readonly property real part_: Math.max(0, grow)
   function from(v) { return Math.max(nowAt, Math.min(nowEnd, v)) }
-  readonly property real a0: pod ? from(along2) + (along2 - from(along2)) * part_ : along2
-  readonly property real a1: { const e = along2 + (sideways ? h : w); return pod ? from(e) + (e - from(e)) * part_ : e }
+  readonly property real a0: pod || bulge ? from(along2) + (along2 - from(along2)) * part_ : along2
+  readonly property real a1: { const e = along2 + (sideways ? h : w); return pod || bulge ? from(e) + (e - from(e)) * part_ : e }
 
   width: sideways ? depth : Math.max(0, a1 - a0); height: sideways ? Math.max(0, a1 - a0) : depth
   x: edge === "left" ? bar.inset("left") + push : edge === "right" ? bar.width - bar.inset("right") - push - depth : a0
@@ -158,7 +160,7 @@ Item {
   }
   function within(px, py, corner, all) {
     const deep = open ? wantDepth : align === "at" ? 0 : depth
-    const lim = deep > 0 || all || edge !== bar.edge ? Math.max(2, bar.inset(edge) + push + deep) + (corner ? bar.c.radius : 0) : 3
+    const lim = deep > 0 || all || edge !== bar.edge ? Math.max(2, (deep > 0 ? bar.inset(edge) : bar.insetAt(edge, px, py)) + push + deep) + (corner ? bar.c.radius : 0) : 3
     return bar.dist(edge, px, py) <= lim && spans(px, py)
   }
   // Whether it is over the open drawer, with some room around it.

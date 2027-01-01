@@ -744,8 +744,8 @@ cmd_bar_style() {
   if (($# > 1)); then usage_error "usage: akari bar-style [next|shape]"; fi
   case ${1:-next} in
     next) shell_ipc nextBarStyle ;;
-    frame | island) apply_setting bar.style "$1" ;;
-    *) die "unknown bar shape '${1:-}' (frame or island)" ;;
+    frame | tabs | ends | notch | island) shell_ipc barStyle "$1" ;;
+    *) die "unknown bar shape '${1:-}' (frame, tabs, ends, notch or island)" ;;
   esac
 }
 
