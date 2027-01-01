@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="p" cx="100" cy="102" r="70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff1e6"/><stop offset="1" stop-color="#ffab91"/></radialGradient>
+  </defs>
+  <rect x="6" y="6" width="188" height="188" rx="54" fill="#5f2a26"/>
+  <g fill="none" stroke-linecap="round" stroke-width="5">
+    <path d="M100 20V44" stroke="#ffdad4"/>
+    <path d="M92 156V172M100 156V180M108 156V172" stroke="#ff8a70"/>
+  </g>
+  <ellipse cx="100" cy="100" rx="58" ry="50" fill="url(#p)"/>
+  <g fill="none" stroke="#c96f5b" stroke-width="3" stroke-linecap="round" opacity=".55">
+    <path d="M53 72Q100 84 147 72M43 94Q100 106 157 94M46 120Q100 132 154 120"/>
+  </g>
+  <rect x="74" y="42" width="52" height="13" rx="6.5" fill="#a34a3a"/>
+  <rect x="74" y="145" width="52" height="13" rx="6.5" fill="#a34a3a"/>
+  <g fill="#4a1c17"><circle cx="82" cy="98" r="6"/><circle cx="118" cy="98" r="6"/></g>
+  <path d="M91 110Q100 119 109 110" fill="none" stroke="#4a1c17" stroke-width="5" stroke-linecap="round"/>
+</svg>

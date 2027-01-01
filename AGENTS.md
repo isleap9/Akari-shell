@@ -41,6 +41,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `arch/ui.sh`: how the installer looks, in plain bash, because the ISO has no `gum`. `setup.sh` asks one question per screen (`questions`, each an `ask_*` function that sets `go` to `next` or `back`), then shows `plan` as progress, one `ui_next` per step, while all output goes to the log. `install.sh` only uses the logo, `ui_say` and `ui_sure`, which scroll along. Use only characters the console's own font has.
 - The short install link, `https://isleap9.github.io/akari`, is the file `akari` in the repo `isleap9.github.io`. It loads `install.sh` from `main` here, so don't move or rename that.
 - `SPACES` in `Schema.js`: the apps with a special workspace of their own. `lua()` writes the rules for one only while a shortcut uses it.
+- `app/`: the launcher entry and icon of Akari Hello, linked into `~/.local/share` by `install.sh`.
 - `hypr/`: copied once to `~/.config/hypr` by `install.sh`. `hyprland.lua` only loads `modules/`, then `akari`, then `custom.lua`, which is the user's. A new module needs a `require` line there, and Hyprland stops reading a file at a `require` of something missing.
 
 ## Conventions

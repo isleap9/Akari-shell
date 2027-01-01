@@ -344,6 +344,8 @@ cmd_doctor() {
     "$conf/fastfetch/config.jsonc|$repo/fastfetch/config.jsonc"
     "$conf/fish/akari.fish|$repo/fish/akari.fish"
     "$conf/fish/completions/akari.fish|$repo/fish/completions/akari.fish"
+    "${XDG_DATA_HOME:-$HOME/.local/share}/applications/akari-hello.desktop|$repo/app/akari-hello.desktop"
+    "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/akari-hello.svg|$repo/app/akari-hello.svg"
   )
   local checked=0 broken=0 path target here
   for entry in "${links[@]}"; do
@@ -1558,8 +1560,8 @@ cmd_update() {
     die "Akari was not updated, and nothing was changed. Commit or put away your own changes in $repo first."
   fi
   printf 'Updated Akari from %s to %s.\n' "$old" "$new"
-  if ! git -C "$repo" diff --quiet "$old" "$new" -- install.sh hypr sddm; then
-    printf 'This one also changed the installer, the Hyprland files or the login screen. Run %s/install.sh to get those too.\n' "$repo"
+  if ! git -C "$repo" diff --quiet "$old" "$new" -- install.sh app hypr sddm; then
+    printf 'This one also changed the installer, the Hyprland files, the login screen or the app entry. Run %s/install.sh to get those too.\n' "$repo"
   fi
   if command -v qs >/dev/null 2>&1 && shell_running; then cmd_restart; fi
 }
