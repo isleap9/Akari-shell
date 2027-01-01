@@ -136,9 +136,23 @@ Item {
     ColumnLayout {
       spacing: 12; width: 320
       Head { text: "Output device" }
-      Repeater { model: ScriptModel { values: Sys.sinks } FrameRadio { required property var modelData; label: Sys.nodeName(modelData); on: modelData === Sys.sink; onPicked: Sys.useSink(modelData) } }
-      Head { Layout.topMargin: 12; text: Sys.muted ? "Volume (muted)" : "Volume (" + Math.round(Sys.volume * 100) + "%)" }
-      Swell { Layout.fillWidth: true; h: 36; label: "Volume"; value: Sys.volume / Sys.maxVolume; onMoved: (v) => Sys.setVolume(v * Sys.maxVolume) }
+      Repeater {
+        model: ScriptModel { values: Sys.sinks }
+        ColumnLayout {
+          id: out
+          required property var modelData
+          readonly property bool on: Together.on ? Together.has(modelData) : modelData === Sys.sink
+          spacing: 10
+          FrameRadio { many: Together.on; label: Sys.nodeName(out.modelData); on: out.on; onPicked: Together.on ? Together.tick(out.modelData) : Sys.useSink(out.modelData) }
+          FrameLoud { visible: Together.active && out.on; Layout.leftMargin: 24; node: out.modelData; label: Sys.nodeName(out.modelData) }
+        }
+      }
+      Repeater { model: Together.on ? Together.away : []; FrameRadio { required property var modelData; many: true; on: true; opacity: 0.6; label: modelData.l + ", not connected"; onPicked: Together.drop(modelData.n) } }
+      FrameSwitch { visible: Sys.sinks.length > 1 || Together.on; Layout.topMargin: 4; label: "Several at once"; on: Together.on; onToggled: Together.toggle() }
+      Sub { visible: Together.on && Together.outs.length < 2; text: "Tick another output to play through both"; wrapMode: Text.Wrap }
+      Head { Layout.topMargin: 12; text: (Together.active ? "All together" : "Volume") + (Sys.muted ? " (muted)" : " (" + Math.round(Sys.volume * 100) + "%)") }
+      FrameLoud { visible: Together.active; h: 36; node: Sys.sink; label: "All together" }
+      Swell { visible: !Together.active; Layout.fillWidth: true; h: 36; label: "Volume"; value: Sys.volume / Sys.maxVolume; onMoved: (v) => Sys.setVolume(v * Sys.maxVolume) }
       Head { visible: !!Sys.mic?.audio; Layout.topMargin: 12; text: Sys.mic?.audio?.muted ? "Microphone (muted)" : "Microphone (" + Math.round((Sys.mic?.audio?.volume ?? 0) * 100) + "%)" }
       Swell { visible: !!Sys.mic?.audio; Layout.fillWidth: true; h: 36; label: "Microphone"; value: Sys.mic?.audio?.volume ?? 0; onMoved: (v) => Sys.mic.audio.volume = v }
       More { to: "sound" }

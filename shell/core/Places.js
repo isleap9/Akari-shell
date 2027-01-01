@@ -29,7 +29,7 @@ var PAGES = [
   { id: "bluetooth", cat: "connectivity", icon: "devices_other", noFill: true, n: "Connected devices", s: "Bluetooth, pairing", body: [
     { hero: "bluetooth", finds: [["Bluetooth", "Pair, connect and forget devices"], ["Discoverable", "Let nearby devices find this PC"], ["Look for new devices", "Pair something new"]] } ] },
   { id: "sound", cat: "connectivity", icon: "volume_up", n: "Audio", s: "App volumes, sound devices", body: [
-    { hero: "sound", finds: [["Output", "Volume and speakers"], ["Input", "Level and microphones"]] }, { links: ["mixer"] },
+    { hero: "sound", finds: [["Output", "Volume and speakers"], ["Several outputs at once", "Speakers and a headset together"], ["Input", "Level and microphones"]] }, { links: ["mixer"] },
     { from: "sound", g: "Behaviour" }, { from: "sound", g: "Media" }, { hero: "equaliser", n: "Equaliser", finds: [["Equaliser", "Ten bands, through EasyEffects"]] } ] },
   { id: "mixer", up: "sound", icon: "tune", n: "App volumes", s: "Each app on its own", body: [{ hero: "mixer" }] },
   { id: "displays", cat: "connectivity", icon: "monitor", n: "Displays", s: "Layout, resolution, night light", body: [

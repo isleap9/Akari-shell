@@ -80,7 +80,9 @@ Singleton {
   readonly property real maxVolume: o.sound.boost ? 1.5 : 1
   readonly property string volumeIcon: muted || volume < 0.005 ? "volume_off" : volume < 0.5 ? "volume_down" : "volume_up"
   readonly property var nodes: Pipewire.nodes.values
-  readonly property var sinks: nodes.filter((n) => n.audio && n.isSink && !n.isStream)
+  // The one that joins several (Together.qml) is no output to choose.
+  readonly property var joints: nodes.filter((n) => n.audio && n.isSink && !n.isStream && n.name.startsWith("akari-together-"))
+  readonly property var sinks: nodes.filter((n) => n.audio && n.isSink && !n.isStream && !joints.includes(n))
   readonly property var sources: nodes.filter((n) => n.audio && !n.isSink && !n.isStream)
   readonly property var streams: nodes.filter((n) => n.audio && n.isSink && n.isStream)
   PwObjectTracker { objects: [root.sink, root.mic].concat(root.streams).filter((n) => n) }

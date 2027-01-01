@@ -404,7 +404,7 @@ var PAGES = [
 var EXTRA = {
   "bar.style": "frame", "bar.edge": "left", "bar.shape": "full", "bar.form": {}, "ai.models": {}, "ai.efforts": {},
   "bar.start": ["launcher", "workspaces"], "bar.center": ["title"], "bar.end": ["updates", "shelf", "tray", "clock", "status", "session"],
-  "look.preset": "frame", "days": {}, "used": {}, "shelf": [], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "look.preset": "frame", "days": {}, "used": {}, "shelf": [], "sound.together": false, "sound.outs": [], "sound.before": "", "sound.all": [1, false], "eq.on": false, "eq.bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "tray.hiddenIcons": [], "tray.iconSubs": [],
   "desk.items": [{ id: 1, t: "clock", x: 0.04, y: 0.06, s: 1 }], "saved": {}, "extra": {}, "todo": [], "notes": "", "dash": "today",
   "theme.source": "wallpaper", "wall.path": "", "wall.each": {}, "wall.part": "", "pointer.theme": "",

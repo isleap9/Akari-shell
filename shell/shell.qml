@@ -98,5 +98,5 @@ ShellRoot {
     }
     function dump(): string { return JSON.stringify(Cfg.o) }
   }
-  Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Reminders.all; Updates.count; Weather.now; Presets.names; Themes.all; Eq.bands }
+  Component.onCompleted: { Sys.game; Walls.files; Notifs.count; Reminders.all; Updates.count; Weather.now; Presets.names; Themes.all; Eq.bands; Together.on }
 }
