@@ -85,7 +85,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 
 ## What it does
 
-- **Lamplight:** a soft glow around the bar that brightens for notifications, open panels and new songs. Music takes its colours from the album cover. It can follow the day: pale at noon, orange at sunset, low at night
+- **Lamplight:** a soft glow around the bar that brightens for notifications, open panels and new songs. While music plays it has the colour of the album cover. It can follow the day: pale at noon, orange at sunset, low at night
 - **Wallpapers by time of day:** one each for morning, day, evening and night, and the colours follow
 - **Clock styles:** two shapes, stacked numbers, one line, hands, outlined, very thin, in words or filling up through the hour, on the wallpaper, lock and login screens. After unlocking, the letters of your password gather into one shape and fly to the bar
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
