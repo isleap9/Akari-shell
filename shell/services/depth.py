@@ -10,7 +10,7 @@ import onnxruntime as ort
 from PIL import Image, ImageOps
 
 model, picture, out = sys.argv[1:4]
-SIDE, MOST = 1024, 1920      # what the model looks at, and the longest side of the cut-out
+SIDE, MOST = 1024, 2560      # what the model looks at, and the longest side of the cut-out
 
 
 def done(result):
@@ -51,7 +51,8 @@ r = max(2, max(img.size) // 320)
 mg, ma = mean(guide, r), mean(alpha, r)
 a = (mean(guide * alpha, r) - mg * ma) / (mean(guide * guide, r) - mg * mg + 1e-4)
 alpha = np.clip(mean(a, r) * guide + mean(ma - a * mg, r), 0, 1)
-alpha = np.clip((alpha - 0.15) / 0.7, 0, 1)
+# Only what surely belongs to them, or a rim of the background comes along.
+alpha = np.clip((alpha - 0.45) / 0.35, 0, 1)
 
 shape = Image.fromarray((alpha * 255).astype(np.uint8))
 Image.merge("LA", (Image.new("L", shape.size, 255), shape)).save(out + ".png", compress_level=3)

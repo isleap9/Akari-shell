@@ -43,7 +43,7 @@ case "${1:-}" in
   cut)
     mkdir -p -- "$cache" || exit 1
     # A picture that has changed under the same name is a new one.
-    key="$(printf '%s\n' "$2" "$(stat -Lc '%Y %s' -- "$2")" "$name" 1 | md5sum | cut -c1-32)"; out="$cache/$key"
+    key="$(printf '%s\n' "$2" "$(stat -Lc '%Y %s' -- "$2")" "$name" 2 | md5sum | cut -c1-32)"; out="$cache/$key"
     # One at a time: each takes over a gigabyte of memory for a moment.
     if [[ ! -s $out.json ]]; then
       exec 9>"$cache/lock"; flock 9

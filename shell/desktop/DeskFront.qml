@@ -26,6 +26,8 @@ Item {
   Image { id: mask; anchors.fill: parent; visible: false; asynchronous: true; cache: false; source: root.cut ? "file://" + root.cut.file : ""; fillMode: Image.PreserveAspectCrop }
   MultiEffect {
     anchors.fill: parent; source: root.picture; autoPaddingEnabled: false
+    // Without these two every edge is hard, and a rim of the background comes along.
+    maskThresholdMin: 0.5; maskSpreadAtMin: 1
     maskEnabled: true; maskSource: ShaderEffectSource { sourceItem: mask; hideSource: false; visible: false }
     visible: opacity > 0; opacity: root.shown ? 1 : 0
     Behavior on opacity { enabled: root.ready; NumberAnimation { duration: Theme.ms(450); easing.type: Easing.OutCubic } }
