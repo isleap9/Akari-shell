@@ -382,6 +382,19 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ to
   function writePointer() {
     if (o.pointer.theme) { gset("cursor-theme", o.pointer.theme); sh("hyprctl setcursor " + q(o.pointer.theme) + " " + o.pointer.size) }
     gset("cursor-size", o.pointer.size)
+    writeXPointer()
+  }
+  // Chromium's X11 side, so Spotify and Steam, never reads XCURSOR_THEME. It takes the theme called "default", which is Adwaita
+  // until the user has one. One that is a link or has pointers of its own is left alone, and a file of the user's is kept as a copy.
+  function writeXPointer() {
+    const t = o.pointer.theme === "default" ? "" : o.pointer.theme
+    sh(`d=${q((Quickshell.env("XDG_DATA_HOME") || Cfg.home + "/.local/share") + "/icons/default")}; f="$d/index.theme"; old="$f.before-akari"; t=${q(t)}
+      if [ -L "$d" ] || [ -e "$d/cursors" ]; then exit; fi
+      mine() { grep -qs '^# Written by Akari' "$f"; }
+      if [ -z "$t" ]; then mine || exit; rm "$f"; if [ -e "$old" ]; then mv "$old" "$f"; else rmdir "$d"; fi; exit; fi
+      mkdir -p "$d" || exit
+      if [ -e "$f" ] && ! mine; then mv "$f" "$old" || exit; fi
+      printf '# Written by Akari, from Settings > Mouse & keyboard.\\n[Icon Theme]\\nName=Default\\nInherits=%s\\n' "$t" > "$f"`)
   }
   FileView { id: kitty; printErrors: false; onSaved: root.sh("pkill -USR1 -x kitty") }
   FileView { id: gtk; printErrors: false; onSaved: {
@@ -771,6 +784,7 @@ ${tr("background-color, color")}}
     target: Cfg
     function onReadyChanged() {
       hypr.restart(); idleT.restart(); paint.restart(); root.refreshMonitors()
+      root.writeXPointer()
       root.sh("xdg-mime default " + root.q(root.o.apps.files || "thunar.desktop") + " inode/directory")
       root.writeThunarBookmarks()
     }
