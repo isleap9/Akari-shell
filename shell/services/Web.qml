@@ -84,8 +84,8 @@ Singleton {
   function order(a, b) { return a.name.localeCompare(b.name) || a.id.localeCompare(b.id) }
   // Its rules per app follow when the class changes, and go when the site does.
   function retie(from, to) {
-    if (!Sys.appRules.some((r) => r.c.includes(from))) return
-    Cfg.set("win.rules", Sys.appRules.map((r) => r.c.includes(from) ? Object.assign({}, r, { c: r.c.map((c) => c === from ? to : c) }) : r))
+    if (!HyprConf.appRules.some((r) => r.c.includes(from))) return
+    Cfg.set("win.rules", HyprConf.appRules.map((r) => r.c.includes(from) ? Object.assign({}, r, { c: r.c.map((c) => c === from ? to : c) }) : r))
   }
   function remove(id) {
     const s = all.find((x) => x.id === id), without = (key, keep) => { const l = Cfg.get(key), n = l.filter(keep); if (n.length !== l.length) Cfg.set(key, n) }

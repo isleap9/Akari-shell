@@ -31,7 +31,7 @@ Item {
     onTriggered: {
       root.spent = true
       if (root.bar.covered || Sys.game || Sys.locked || !root.does[root.at]) return
-      Hyprland.dispatch(Sys.action(root.does[root.at]))
+      Hyprland.dispatch(HyprConf.action(root.does[root.at]))
     }
   }
   Timer { id: gone; interval: 400; onTriggered: root.at = "" }

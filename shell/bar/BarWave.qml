@@ -48,7 +48,7 @@ PanelWindow {
     return best && best[1] - best[0] > 6 ? best : null
   }
 
-  WlrLayershell.namespace: "bar-wave-akari"      // not akari-…, or Hyprland blurs the widgets behind it (Sys.qml)
+  WlrLayershell.namespace: "bar-wave-akari"      // not akari-…, or Hyprland blurs the widgets behind it (HyprConf.qml)
   WlrLayershell.layer: WlrLayer.Top
   exclusionMode: ExclusionMode.Ignore
   anchors { top: bar.edge !== "bottom"; bottom: bar.edge !== "top"; left: bar.edge !== "right"; right: bar.edge !== "left" }

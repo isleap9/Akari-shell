@@ -21,7 +21,7 @@ Item {
     barShape: Cfg.o.bar.size + " px thick, " + Cfg.o.bar.radius + " px round",
     barWave: Cfg.o.bar.wave ? "On" : "Off",
     barMade: Bars.worn ? "Wearing " + (Bars.all[Bars.worn]?.name ?? Bars.worn) : !Schema.BAR_LOOKS.includes(Cfg.barLook) && Schema.PRESETS[Cfg.barLook] ? "Wearing " + Schema.PRESETS[Cfg.barLook][0] : undefined,
-    appRules: Sys.appRules.length ? Sys.appRules.length + (Sys.appRules.length === 1 ? " app" : " apps") : undefined,
+    appRules: HyprConf.appRules.length ? HyprConf.appRules.length + (HyprConf.appRules.length === 1 ? " app" : " apps") : undefined,
     sites: Web.all.length ? Web.all.map((s) => s.name).join(", ") : undefined
   })
   Component { id: preview; SetPreview {} }

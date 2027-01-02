@@ -1,6 +1,6 @@
 # The Akari look for fish: a pill prompt in the shell's colours. Linked to ~/.config/fish/akari.fish
 # and loaded from config.fish. Put your own lines after it there and they win.
-# Sys.qml keeps the akari_* colours up to date, also in terminals that are already open.
+# AppFiles.qml keeps the akari_* colours up to date, also in terminals that are already open.
 status is-interactive; or return
 
 function fish_greeting

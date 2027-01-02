@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The shell's colours for VS Code and Spotify. Sys calls write() whenever they change, and paint.sh hands them over.
+// The shell's colours for VS Code and Spotify. AppFiles calls write() whenever they change, and paint.sh hands them over.
 Singleton {
   id: root
   readonly property string dir: Cfg.dir + "/apps"

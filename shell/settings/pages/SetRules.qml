@@ -8,13 +8,13 @@ import qs.settings.pieces
 ColumnLayout {
   id: root
   spacing: 2
-  readonly property var rules: Sys.appRules
+  readonly property var rules: HyprConf.appRules
   property string open: ""             // the first class of the app that is unfolded
   readonly property var screens: Sys.monitors.filter((m) => !m.disabled).map((m) => [m.name, m.name + (m.model ? ", " + m.model : "")])
   function put(list) { Cfg.set("win.rules", list) }
   function edit(i, what) { put(rules.map((r, k) => k === i ? Object.assign({}, r, what) : r)) }
   function told(r) {
-    const out = [], home = Sys.spaceOf(r.c)
+    const out = [], home = HyprConf.spaceOf(r.c)
     if (r.as) out.push(({ float: "Floating", maximize: "Maximised", fullscreen: "Fullscreen" })[r.as])
     if (!home && r.space) out.push("Workspace " + r.space); else if (!home && r.screen) out.push(r.screen)
     if (r.see < 100) out.push(r.see + "% opaque")
@@ -46,7 +46,7 @@ ColumnLayout {
       required property int index
       readonly property var r: root.rules[index] ?? ({ n: "", c: [""], see: 100 })
       readonly property bool wide: root.open === r.c[0]
-      readonly property string home: Sys.spaceOf(r.c)
+      readonly property string home: HyprConf.spaceOf(r.c)
       spacing: 2
       SetRow {
         first: app.index === 0; title: app.r.n; hint: root.told(app.r)
