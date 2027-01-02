@@ -120,9 +120,11 @@ hello_multilib_on() {
 # (sure in install.sh, hello_confirm here), so the prompt fits where it is used.
 hello_enable_multilib() {
   local ask="${1:-hello_confirm}" stamp backup
+  # The commented header, with or without a space after the #. The check and the edit both use it.
+  local header='^#[[:space:]]*\[multilib\][[:space:]]*$'
   if hello_multilib_on; then return 0; fi
   if hello_busy; then return 1; fi
-  if ! grep -q '^#[[:space:]]*\[multilib\]' "$HELLO_PACMAN_CONF" 2>/dev/null; then
+  if ! grep -q "$header" "$HELLO_PACMAN_CONF" 2>/dev/null; then
     echo "The [multilib] section isn't in $HELLO_PACMAN_CONF, so it can't be turned on here." >&2
     return 1
   fi
@@ -136,7 +138,17 @@ hello_enable_multilib() {
     echo "Couldn't back up $HELLO_PACMAN_CONF." >&2
     return 1
   fi
-  if ! sudo sed -i '/^#\[multilib\]/,/^#Include/s/^#//' "$HELLO_PACMAN_CONF"; then
+  # Uncomments the header and its first Include, and stops at the next section, commented or not.
+  if ! sudo sed -i "/$header/{
+      s/^#[[:space:]]*//
+      :next
+      n
+      /^[#[:space:]]*\[/b
+      /^[[:space:]]*Include[[:space:]]*=/b
+      s/^#[[:space:]]*\(Include[[:space:]]*=\)/\1/
+      t
+      b next
+    }" "$HELLO_PACMAN_CONF"; then
     echo "Couldn't change $HELLO_PACMAN_CONF. The old file is at $backup." >&2
     return 1
   fi
