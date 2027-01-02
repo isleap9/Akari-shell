@@ -12,6 +12,8 @@ Item {
   readonly property real s: c.scale ?? 1
   property Item wallpaper: null
   property real itemScale: 1
+  property real drift: 0
+  onDriftChanged: if (blur) measure()
   property rect wallRect: Qt.rect(0, 0, 0, 0)
   readonly property bool bg: c.bg
   readonly property bool blur: bg && c.blur && wallpaper !== null
@@ -25,7 +27,7 @@ Item {
   readonly property string hour: Qt.formatDateTime(clock.date, twelve ? "hh" : "HH")
   readonly property string minute: Qt.formatDateTime(clock.date, "mm")
   readonly property string ampm: Qt.formatDateTime(clock.date, "AP")
-  readonly property bool plain: !["stacked", "line", "analog"].includes(c.clock)
+  readonly property bool plain: !["stacked", "line", "analog", "outline", "thin", "words", "fill"].includes(c.clock)
   implicitWidth: (plain ? layout.implicitWidth : styled.implicitWidth) + 64 * s
   implicitHeight: (plain ? layout.implicitHeight : styled.implicitHeight) + 32 * s
   visible: c.on

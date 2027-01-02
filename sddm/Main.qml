@@ -166,10 +166,12 @@ Rectangle {
         readonly property string kind: config.clockStyle || "shapes"
         readonly property real s: Math.min(1, stage.height / 1000)
         property date date: new Date()
-        visible: ["stacked", "line", "analog"].includes(kind)
+        readonly property bool more: ["outline", "thin", "words", "fill"].includes(kind)
+        visible: more || ["stacked", "line", "analog"].includes(kind)
         anchors.horizontalCenter: parent.horizontalCenter
-        width: kind === "analog" ? 300 * s : kind === "line" ? thin.implicitWidth : Math.max(hh.implicitWidth, mm.implicitWidth)
-        height: kind === "analog" ? 300 * s : kind === "line" ? 150 * s : 316 * s
+        width: more ? extra.item?.implicitWidth ?? 0 : kind === "analog" ? 300 * s : kind === "line" ? thin.implicitWidth : Math.max(hh.implicitWidth, mm.implicitWidth)
+        height: more ? extra.item?.implicitHeight ?? 0 : kind === "analog" ? 300 * s : kind === "line" ? 150 * s : 316 * s
+        Loader { id: extra; active: styled.more; sourceComponent: ClockMore { kind: styled.kind; parts: clock.parts; date: styled.date; s: styled.s; one: config.clockOne; two: config.clockTwo; family: root.family; axis: root.family === text0.name } }
         component Digits: T { visible: styled.kind === "stacked"; font.pixelSize: 208 * styled.s; font.features: ({ tnum: 1 }); weight: Font.Black; anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.top } }
         Digits { id: hh; text: (clock.parts[0] ?? "").padStart(2, "0"); color: config.clockOne; anchors.verticalCenterOffset: 78 * styled.s }
         Digits { id: mm; text: clock.parts[1] ?? ""; color: config.clockTwo; anchors.verticalCenterOffset: 238 * styled.s }

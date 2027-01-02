@@ -64,7 +64,7 @@ That short link only loads [`install.sh`](install.sh) from this repo. It asks on
 - **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
 - **Snapshots:** Btrfs with Snapper. Every pacman run makes one, and the boot menu can start them. `limine-snapper-restore` makes the one you started permanent.
 - **Repositories:** Arch's own, plus CachyOS's as the last one, so it only gives packages that Arch doesn't have (the Limine tools and `yay`).
-- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation, dictation and monitor brightness tools, installed in a terminal when you choose them. Open it again from the app launcher, Settings > About or `akari hello`, or give it a shortcut in Settings > Input > Keybinds.
+- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation, dictation, clock behind the picture and monitor brightness tools, installed in a terminal when you choose them. Open it again from the app launcher, Settings > About or `akari hello`, or give it a shortcut in Settings > Input > Keybinds.
 - **Also:** optional disk encryption, compressed swap in memory, and drivers for AMD, Intel and NVIDIA.
 
 ### On an Arch you already have
@@ -85,13 +85,16 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 
 ## What it does
 
-- **Lamplight:** a soft glow around the bar that brightens for notifications, open panels and new songs. Music takes its colours from the album cover
+- **Lamplight:** a soft glow around the bar that brightens for notifications, open panels and new songs. Music takes its colours from the album cover. It can follow the day: pale at noon, orange at sunset, low at night
 - **Wallpapers by time of day:** one each for morning, day, evening and night, and the colours follow
-- **Clock styles:** two shapes, stacked numbers, one line or hands, on the wallpaper, lock and login screens. After unlocking, the letters of your password gather into one shape and fly to the bar
+- **Clock styles:** two shapes, stacked numbers, one line, hands, outlined, very thin, in words or filling up through the hour, on the wallpaper, lock and login screens. After unlocking, the letters of your password gather into one shape and fly to the bar
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
 - **Capture:** screenshots with a small preview to drag into an app, and an editor to crop, draw, write and hide things; screen recording, text and QR codes from anywhere on the screen
 - **Live island:** a bar widget with the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.
 - **Bar:** one frame around the screen that morphs into every bar: the whole edge, tabs, two ends, a notch, or an island and pills that let go of it like a drop. On any edge, with the frame as thick or thin as you like, each side by itself. The widgets can sit on pills, on nothing, or only the main ones on pills. On an empty workspace it can take another look by itself. Panels and the dock grow out of it as one shape. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket, Cockpit) or drag widgets around in Settings > Panels > Bar.
+- **Wallpaper depth:** the wallpaper can slide a little between workspaces, and the clock can stand behind the person or character on it. The second needs "Clock behind the picture" from Akari Hello and a model (180 MB, downloaded once). Your pictures stay on your PC. In Settings > Wallpaper & style > Wallpapers and > Desktop widgets.
+- **Rain and snow:** on the wallpaper when it really rains or snows, or always. Only on an empty workspace, and off until you choose it in Settings > Wallpaper & style > Wallpapers.
+- **Large lyrics:** the line being sung fills the wallpaper, as a second style beside the small ones. In Settings > Wallpaper & style > Desktop widgets.
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.
 - **Lock screen:** its own, with your picture, music and one shape for each letter you type. Lock with Super + Shift + L, the power menu, or by being away. Hyprlock is the fallback, and can be chosen instead.
 - **Authentication prompts:** polkit requests are drawn by the shell, with the same shapes, colours and blurred backdrop as the lock screen.
