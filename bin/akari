@@ -253,7 +253,7 @@ cmd_doctor() {
     "playerctl|playerctl|playerctl|music controls"
     "NetworkManager|nmcli|networkmanager|Wi-Fi and network settings"
     "nm-connection-editor|nm-connection-editor|nm-connection-editor|advanced connections"
-    "bluez|bluetoothctl|bluez|Bluetooth settings"
+    "bluez-utils|bluetoothctl|bluez-utils|Bluetooth on the command line"
     "upower|upower|upower|battery"
     "power-profiles-daemon|powerprofilesctl|power-profiles-daemon|power mode"
     "kitty|kitty|kitty|the default terminal (or change Settings > Apps > Terminal)"

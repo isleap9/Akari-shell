@@ -79,7 +79,7 @@ cd akari-shell
 
 The installer asks before it installs packages, downloads the fonts, links `shell/` to `~/.config/quickshell/akari`, backs up any `hyprland.lua` you already have, and sets up SDDM. Then put some pictures in `~/Pictures/Wallpapers` and restart.
 
-It installs the desktop itself, including Thunar with its trash, drive and thumbnail helpers, and offers the open NVIDIA driver if your card has none. Everything optional, from Chrome, VS Code, Discord, Spotify and Firefox to Steam and what games need, the equaliser, screen recording, text and QR reading, translation, monitor brightness and the music visualiser, lives in Akari Hello. Run `akari hello`, or open Settings > About; pick what you want and it installs in a terminal. Some picks come from the AUR, so Akari Hello can offer to install `yay` if it is missing.
+It installs the desktop itself, including Thunar with its helpers for trash, drives, phones, shared folders, thumbnails and archives, the terminal editor micro, and offers the open NVIDIA driver if your card has none. Everything optional, from Chrome, VS Code, Discord, Spotify and Firefox to a photo viewer, video player, PDF reader and text editor, Steam and what games need, the equaliser, screen recording, text and QR reading, translation, monitor brightness and the music visualiser, lives in Akari Hello. Run `akari hello`, or open Settings > About; pick what you want and it installs in a terminal. Some picks come from the AUR, so Akari Hello can offer to install `yay` if it is missing.
 
 To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again if the login screen changed.
 

@@ -42,9 +42,8 @@ Scope {
   })[page] ?? ""
 
   readonly property var groups: info && info.groups ? info.groups : []
-  readonly property var apps: groups.find((g) => g.id === "apps") ?? null
-  readonly property var appItems: apps?.items ?? []
-  readonly property var otherGroups: groups.filter((g) => g.id !== "apps")
+  readonly property var appGroups: groups.filter((g) => (g.items ?? []).length > 0)      // picked one by one
+  readonly property var otherGroups: groups.filter((g) => !(g.items ?? []).length)
   readonly property var chosenIds: {
     const out = []
     for (const id in chosen) if (chosen[id]) out.push(id)
@@ -384,20 +383,29 @@ sh -c "$cmd"`
                 title: "Couldn't read the package list"
                 hint: root.trouble
               }
-              SetHead { visible: root.appItems.length > 0; text: "Apps" }
               Repeater {
-                model: root.appItems
-                SetFlip {
+                model: root.appGroups
+                ColumnLayout {
+                  id: group
                   required property var modelData
-                  required property int index
-                  first: index === 0
-                  last: index === root.appItems.length - 1
-                  icon: modelData.icon
-                  title: modelData.name
-                  hint: modelData.installed ? "Installed" : (modelData.description || "Not installed")
-                  on: modelData.installed || !!root.chosen[modelData.id]
-                  enabled: !modelData.installed
-                  onToggled: root.toggle(modelData.id)
+                  Layout.fillWidth: true
+                  spacing: 8
+                  SetHead { text: group.modelData.name }
+                  Repeater {
+                    model: group.modelData.items
+                    SetFlip {
+                      required property var modelData
+                      required property int index
+                      first: index === 0
+                      last: index === group.modelData.items.length - 1
+                      icon: modelData.icon
+                      title: modelData.name
+                      hint: modelData.installed ? "Installed" : (modelData.description || "Not installed")
+                      on: modelData.installed || !!root.chosen[modelData.id]
+                      enabled: !modelData.installed
+                      onToggled: root.toggle(modelData.id)
+                    }
+                  }
                 }
               }
               SetHead { visible: root.otherGroups.length > 0; text: "More for your desktop" }

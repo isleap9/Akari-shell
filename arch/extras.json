@@ -50,6 +50,47 @@
       ]
     },
     {
+      "id": "everyday",
+      "name": "Everyday apps",
+      "description": "Photos, videos, PDFs and notes, picked one by one.",
+      "icon": "category",
+      "each": true,
+      "items": [
+        {
+          "id": "loupe",
+          "name": "Photos",
+          "description": "Loupe. Opens pictures, and turns or crops them.",
+          "icon": "image",
+          "packages": ["loupe"],
+          "command": "loupe"
+        },
+        {
+          "id": "mpv",
+          "name": "Videos",
+          "description": "mpv. Plays nearly every video and sound file.",
+          "icon": "movie",
+          "packages": ["mpv"],
+          "command": "mpv"
+        },
+        {
+          "id": "papers",
+          "name": "PDFs",
+          "description": "Papers. Reads documents, and writes notes in them.",
+          "icon": "picture_as_pdf",
+          "packages": ["papers"],
+          "command": "papers"
+        },
+        {
+          "id": "mousepad",
+          "name": "Text editor",
+          "description": "Mousepad. A small editor for notes and settings files.",
+          "icon": "edit_note",
+          "packages": ["mousepad"],
+          "command": "mousepad"
+        }
+      ]
+    },
+    {
       "id": "gaming",
       "name": "Gaming",
       "description": "Steam, Wine, GameMode, MangoHud, Gamescope and 32-bit libraries.",
@@ -109,6 +150,13 @@
       "description": "External monitor brightness through DDC/CI.",
       "icon": "brightness_6",
       "packages": ["ddcutil"]
+    },
+    {
+      "id": "cjk",
+      "name": "Chinese, Japanese and Korean text",
+      "description": "Fonts for these languages, about 300 MB. Without them their text can show as boxes.",
+      "icon": "font_download",
+      "packages": ["noto-fonts-cjk"]
     }
   ]
 }
