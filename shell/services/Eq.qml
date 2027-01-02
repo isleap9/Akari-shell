@@ -35,6 +35,8 @@ Singleton {
       + "mkdir -p \"$d\" && printf %s " + Sys.q(JSON.stringify(o)) + " > \"$d/akari.json\"; "
       + "pgrep -x easyeffects >/dev/null || { easyeffects --gapplication-service >/dev/null 2>&1 & sleep 2; }; easyeffects -l akari")
   }
-  Connections { target: Cfg; function onChanged(k) { if (k === "eq.on" || (k === "eq.bands" && Cfg.o.eq.on)) late.restart() } }
+  // Also when the settings are reset, or changed in the file.
+  readonly property string want: Cfg.o.eq.on ? JSON.stringify(bands) : ""
+  onWantChanged: if (Cfg.ready) late.restart()
   Timer { id: late; interval: 500; onTriggered: if (root.ready) root.push(false) }
 }
