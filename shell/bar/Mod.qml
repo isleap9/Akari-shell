@@ -302,7 +302,7 @@ Item {
           Ring { eased: false; size: Math.round(root.ic * 0.9); line: 3; value: Math.round(gauge.v * 50) / 50; color: sp.active ? sp.ink : gauge.v > 0.9 ? Theme.bad : gauge.v > 0.75 ? Theme.warn : Theme.accent; track: Theme.faint }
           Txt { text: gauge.modelData; step: root.vertical ? -4 : -2; color: Theme.dim }
           // Fixed width, or the bar re-centres on every change. Only a full 100 goes without its sign.
-          Txt { text: root.vertical || gauge.n > 99 ? gauge.n : gauge.n + "%"; width: root.vertical ? implicitWidth : Math.ceil(wide.advanceWidth) + 1; step: root.vertical ? -2 : -1; weight: Font.DemiBold; font.features: ({ tnum: 1 }) }
+          Txt { text: root.vertical || gauge.n > 99 ? gauge.n : gauge.n + "%"; width: root.vertical ? undefined : Math.ceil(wide.advanceWidth) + 1; step: root.vertical ? -2 : -1; weight: Font.DemiBold; font.features: ({ tnum: 1 }) }
         }
       }
     }
