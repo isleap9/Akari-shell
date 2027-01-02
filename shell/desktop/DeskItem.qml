@@ -10,6 +10,7 @@ Item {
   id: root
   required property var d
   property Item backdrop: null
+  property real drift: 0             // how far the wallpaper has slid
   readonly property bool edit: Desk.edit
   readonly property var parts: ({ clock, weather, media, system, calendar, todo, notes, wave, photo })
   property real sizeNow: d.s
@@ -77,7 +78,7 @@ Item {
   }
   onDChanged: sizeNow = d.s
 
-  Component { id: clock; DeskClock { wallpaper: root.backdrop; itemScale: root.viewScale } }
+  Component { id: clock; DeskClock { wallpaper: root.backdrop; itemScale: root.viewScale; drift: root.drift } }
 
   // Caelestia's dashboard weather card.
   Component {

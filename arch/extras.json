@@ -97,6 +97,13 @@
       "packages": ["whisper-cpp", "ggml-vulkan", "wtype"]
     },
     {
+      "id": "depth",
+      "name": "Clock behind the picture",
+      "description": "Cuts out the person or character on your wallpaper, so the clock can stand behind them.",
+      "icon": "layers",
+      "packages": ["python-onnxruntime-cpu", "python-numpy", "python-pillow"]
+    },
+    {
       "id": "brightness",
       "name": "Monitor brightness",
       "description": "External monitor brightness through DDC/CI.",

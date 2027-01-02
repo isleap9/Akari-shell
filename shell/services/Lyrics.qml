@@ -12,7 +12,7 @@ Singleton {
   readonly property var p: Media.player
   readonly property string track: p?.trackTitle ? p.trackArtist + "\n" + p.trackTitle : ""
   property string loaded: ""
-  property var lines: []          // [{ t: seconds, s: text }]
+  property var lines: []          // [{ i: number, t: seconds, s: text }]
   property string state: ""       // loading, none, or empty when there are lines
   readonly property int at: { let i = -1; const now = (p?.position ?? 0) + 0.25; for (let k = 0; k < lines.length && lines[k].t <= now; k++) i = k; return i }
   onTrackChanged: load()
@@ -27,7 +27,7 @@ Singleton {
     const out = []
     for (const l of String(lyrics ?? "").split(/\r?\n/)) {
       const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/)
-      if (m) out.push({ t: +m[1] * 60 + +m[2], s: m[3] || "♪" })
+      if (m) out.push({ i: out.length, t: +m[1] * 60 + +m[2], s: m[3] || "♪" })
     }
     return out
   }

@@ -12,6 +12,8 @@ Item {
   readonly property real s: c.scale ?? 1
   property Item wallpaper: null
   property real itemScale: 1
+  property real drift: 0
+  onDriftChanged: if (blur) measure()
   property rect wallRect: Qt.rect(0, 0, 0, 0)
   readonly property bool bg: c.bg
   readonly property bool blur: bg && c.blur && wallpaper !== null

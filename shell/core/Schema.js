@@ -129,7 +129,11 @@ var PAGES = [
       tx("wall.evening", "Evening", "", "From 18:00", { browse: true, when: "wall.byTime" }),
       tx("wall.night", "Night", "", "From 22:00", { browse: true, when: "wall.byTime" }),
       sw("wall.show", "Change automatically", false, "", { when: "wall.byTime=false" }),
-      rg("wall.every", "Every", 30, 1, 240, " min", "", { when: "wall.show" }) ] } ] },
+      rg("wall.every", "Every", 30, 1, 240, " min", "", { when: "wall.show" }) ] },
+    { n: "Movement", rows: [
+      sw("wall.slide", "Slide between workspaces", false, "The wallpaper moves a little to the side. It is enlarged for that", { when: "wall.fit=crop" }),
+      rg("wall.slideBy", "How far", 2, 0.5, 5, "%", "Of the screen, for each workspace", { step: 0.5, when: "wall.slide&wall.fit=crop" }),
+      pk("wall.sky", "Rain and snow", "off", [["off", "Off"], ["real", "When it really falls"], ["rain", "Always rain"], ["snow", "Always snow"]], "On an empty workspace only, and never in games, because it keeps the graphics card busy. The real weather needs Weather to be on") ] } ] },
   { id: "desktop", icon: "widgets", n: "Desktop widgets", hero: "desktop", groups: [
     { n: "Widgets", rows: [
       sw("desk.on", "Show widgets on the wallpaper", true),
@@ -137,7 +141,9 @@ var PAGES = [
       tx("desk.photo", "Picture", "", "The file the Picture widget shows", { browse: true }),
       sw("desk.grid", "Show grid while arranging", true, "Snap widgets to it"),
       rg("desk.gridSize", "Grid size", 40, 20, 120, " px", "", { step: 10, when: "desk.grid" }),
-      sw("desk.lyrics", "Show lyrics with the visualiser", true, "The visualiser leaves room for them in the middle") ] },
+      sw("desk.lyrics", "Show lyrics with the visualiser", true, "Synced with the song"),
+      pk("desk.lyricsStyle", "Lyrics as", "small", [["small", "Small text"], ["large", "Centrepiece"]], "Small ones sit between the visualiser's bars. As a centrepiece, the line being sung fills the wallpaper", { when: "desk.lyrics" }),
+      pk("desk.lyricsPlace", "Place of large lyrics", "left", [["left", "Left"], ["center", "Middle"], ["right", "Right"]], "", { when: "desk.lyrics&desk.lyricsStyle=large" }) ] },
     { n: "Clock", rows: [
       pk("desk.clock", "Style", "date", [["date", "Beside the date"], ["stacked", "Stacked"], ["line", "One line"], ["analog", "Hands"], ["outline", "Outlined"], ["thin", "Very thin"], ["words", "In words"], ["fill", "Filling up"]], "Filling up is empty on the hour and full at the next"),
       rg("desk.scale", "Scale", 1, 0.5, 3, "×", "Size of the clock on the wallpaper", { step: 0.05 }),
@@ -147,7 +153,10 @@ var PAGES = [
       sw("desk.invert", "Invert colours", false, "Use the container palette instead"),
       sw("desk.shadow", "Shadow", true),
       rg("desk.shadowBlur", "Shadow blur", 0.4, 0, 1, "", "", { step: 0.05, when: "desk.shadow" }),
-      rg("desk.shadowOpacity", "Shadow opacity", 70, 0, 100, "%", "", { when: "desk.shadow" }) ] } ] },
+      rg("desk.shadowOpacity", "Shadow opacity", 70, 0, 100, "%", "", { when: "desk.shadow" }) ] },
+    // SetDepth.qml shows what it still needs, right below.
+    { n: "Behind the picture", rows: [
+      sw("desk.behind", "Clock behind the picture", false, "The person or character on the wallpaper stands in front of it. Only when enough of it stays readable") ] } ] },
   { id: "lock", icon: "lock", n: "Lock screen", groups: [
     { n: "Lock screen", rows: [
       pk("lock.app", "Lock with", "shell", [["shell", "This shell"], ["hyprlock", "Hyprlock"]]),

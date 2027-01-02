@@ -45,8 +45,39 @@ PanelWindow {
     Cfg.set("desk.items", next)
   }
   Connections { target: Cfg; function onChanged(k) { if (k === "" || k === "desk.items") Qt.callLater(win.tidyDesk) } }
+  // ---- sliding ----
+  // Each workspace shows another part of the picture (`wall.slide`), which is wider than the screen for that. Past the last part
+  // it goes back the way it came, so the next workspace is never more than one step away.
+  readonly property bool slides: Cfg.ready && Cfg.o.wall.slide && Cfg.o.wall.fit === "crop"
+  readonly property int stops: Math.max(2, Cfg.o.bar.minSpaces)
+  readonly property real stride: slides ? Math.round(width * Math.min(Cfg.o.wall.slideBy, 25 / (stops - 1)) / 100) : 0
+  readonly property int spare: slides ? 12 : 0      // for the bounce
+  readonly property int space: ws?.id ?? 1
+  property int part: 0
+  onSpaceChanged: findPart()
+  onStopsChanged: findPart()
+  function findPart() { if (space < 1) return; const k = (space - 1) % (2 * (stops - 1)); part = k < stops ? k : 2 * (stops - 1) - k }
+  readonly property real slid: -spare - stride * part      // where it is going
+  Item {
+    id: pan
+    property bool settled: false      // not while the shell starts
+    width: win.width + win.stride * (win.stops - 1) + win.spare * 2; height: win.height
+    x: win.slid
+    Behavior on x { enabled: pan.settled && !Sys.game; Move { base: 620 } }
+    Timer { interval: 1500; running: true; onTriggered: pan.settled = true }
+    Pic { id: a }
+    Pic { id: b }
+    // A video on top of its own still frame.
+    Loader {
+      z: 1; anchors.fill: parent
+      active: Walls.isVideo(win.path)
+      source: "VideoWall.qml"
+      onLoaded: { item.path = Qt.binding(() => win.path); item.play = Qt.binding(() => win.play) }
+    }
+  }
   component Pic: Item {
     id: pic
+    readonly property alias img: img
     property string src
     property real t: 1
     readonly property alias moving: grow.running
@@ -62,7 +93,7 @@ PanelWindow {
       id: img
       anchors.fill: parent
       source: pic.src; asynchronous: true; cache: false; smooth: true
-      sourceSize: Cfg.o.wall.fit === "crop" || Cfg.o.wall.fit === "fit" ? Qt.size(win.width * win.devicePixelRatio, win.height * win.devicePixelRatio) : undefined
+      sourceSize: Cfg.o.wall.fit === "crop" || Cfg.o.wall.fit === "fit" ? Qt.size(pan.width * win.devicePixelRatio, pan.height * win.devicePixelRatio) : undefined
       fillMode: ({ crop: Image.PreserveAspectCrop, fit: Image.PreserveAspectFit, pad: Image.Pad, tile: Image.Tile })[Cfg.o.wall.fit]
       onStatusChanged: pic.come()
     }
@@ -73,22 +104,22 @@ PanelWindow {
     }
     NumberAnimation { id: grow; target: pic; property: "t"; from: 0; to: 1; duration: Theme.ms(900); easing.type: Easing.InOutCubic; onFinished: if (win.late) { win.late = false; Qt.callLater(win.swap) } }
   }
-  Pic { id: a }
-  Pic { id: b }
-  // A video on top of its own still frame.
-  Loader {
-    z: 1; anchors.fill: parent
-    active: Walls.isVideo(win.path)
-    source: "VideoWall.qml"
-    onLoaded: { item.path = Qt.binding(() => win.path); item.play = Qt.binding(() => win.play) }
-  }
   readonly property var ws: Hyprland.monitorFor(screen)?.activeWorkspace ?? null
   readonly property bool play: !Sys.game && !Sys.locked && !(ws?.hasFullscreen ?? false) && !(Cfg.o.wall.rest && (ws?.toplevels.values.length ?? 0) > 0)
 
+  // ---- rain and snow ----
+  Loader {
+    z: 1; anchors.fill: parent
+    active: Cfg.ready && Cfg.o.wall.sky !== "off"
+    sourceComponent: DeskSky { calm: win.visible && !Sys.game && !Sys.locked && (win.ws?.toplevels.values.length ?? 0) === 0 }
+  }
+
   // ---- visualiser ----
   // Like Caelestia, it is part of the wallpaper, not a box in the widget grid: full screen, under the frame.
+  property rect clockAt
   readonly property var visItem: Desk.items.find((i) => i.t === "wave") ?? Desk.items.find((i) => i.t === "lyrics") ?? null
   DeskVis {
+    id: vis
     anchors.fill: parent
     z: 1
     barScale: Desk.wavePreview > 0 ? Desk.wavePreview : win.visItem?.s ?? 2.8
@@ -126,7 +157,17 @@ PanelWindow {
         for (let i = 0, k = 0; i <= height; i += step, k++) row(i, k % 4 === 0 ? strong : weak)
       }
     }
-    Repeater { model: ScriptModel { values: desk.on ? Desk.items.filter((i) => i.t !== "lyrics") : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData; backdrop: win.front } }
+    // From back to front: the clock, the people on the wallpaper (`desk.behind`), the lyrics, every other widget.
+    Loader {
+      z: 1; x: -desk.x + pan.x; y: -desk.y; width: pan.width; height: pan.height
+      active: desk.on && Depth.on && Cfg.o.wall.fit === "crop"
+      sourceComponent: DeskFront { picture: win.front.img; path: win.shown; ready: !win.front.moving && !Desk.edit && !Walls.isVideo(win.path); clock: Qt.rect(win.clockAt.x + desk.x - win.slid, win.clockAt.y + desk.y, win.clockAt.width, win.clockAt.height) }
+    }
+    DeskLyrics { z: 2; x: -desk.x; y: -desk.y; width: win.width; height: win.height; vis: vis; visible: vis.visible }
+    Repeater { model: ScriptModel { values: desk.on ? Desk.items.filter((i) => i.t !== "lyrics") : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData; backdrop: win.front; drift: pan.x; z: d.t === "clock" ? 0 : 3
+      readonly property rect at: Qt.rect(x, y, width, height)
+      onAtChanged: if (d.t === "clock") win.clockAt = at
+    } }
   }
   MouseArea { anchors.fill: parent; z: 1; acceptedButtons: Qt.RightButton; onClicked: if (desk.on) Desk.edit = !Desk.edit }
   Rectangle {

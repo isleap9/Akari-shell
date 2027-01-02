@@ -11,7 +11,7 @@ Item {
   visible: false
   property bool glued: false           // a group continues right under the block
   signal go(string id)
-  readonly property var of: ({ preview: preview, wallpaper: wallpaper, themes: themes, fonts: fonts, looks: looks, desktop: desktop, power: power, login: login,
+  readonly property var of: ({ preview: preview, wallpaper: wallpaper, themes: themes, fonts: fonts, looks: looks, desktop: desktop, depth: depth, power: power, login: login,
     network: network, bluetooth: bluetooth, sound: sound, mixer: mixer, dictation: dictation, equaliser: equaliser, displays: displays, pointer: pointer, keybinds: keybinds, updates: updates, notifApps: notifApps, appRules: appRules, sites: sites, barLook: barLook, barWidgets: barWidgets, bars: bars, barDrawn: barDrawn, dock: dock, launcherHero: launcherHero, launcher: launcher, ai: ai, skills: skills, about: about })
   readonly property var status: ({
     fonts: Cfg.o.fonts.ui + ", " + Cfg.o.fonts.size + " px",
@@ -38,6 +38,7 @@ Item {
   Component { id: fonts; SetFonts {} }
   Component { id: looks; SetLooks {} }
   Component { id: desktop; SetDesktop {} }
+  Component { id: depth; SetDepth {} }
   Component { id: power; SetPower {} }
   Component { id: login; SetLogin { last: !root.glued } }
   Component { id: network; SetNetwork {} }
