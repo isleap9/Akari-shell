@@ -20,10 +20,11 @@ Along {
   readonly property bool portable: bat?.isLaptopBattery ?? false
   readonly property var mic: Sys.mic?.audio ?? null
   vertical: bar.vertical
-  spacing: 6
+  spacing: Math.round(size * 0.6)
   horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
 
-  component Sign: Icon { size: root.size; color: root.ink }
+  // Bright while it is on, soft while it is off, and red while it is muted.
+  component Sign: Icon { property bool off: false; property bool mute: false; size: root.size; color: root.plain ? root.ink : mute ? Theme.bad : off ? Theme.line : root.ink }
   // An icon that is only there while something is on.
   component Latch: Item {
     id: lk
@@ -36,7 +37,7 @@ Along {
     visible: room > 0
     implicitWidth: root.vertical ? root.size : root.size * room; implicitHeight: root.vertical ? root.size * room : root.size
     Sign { id: sym; anchors.centerIn: parent; on: true; opacity: lk.room; scale: 0.5 + lk.room / 2 }
-    Tap { bar: root.bar; to: lk.to; hovers: root.hovers && lk.on; enabled: lk.on; across: root.across; ink: root.ink }
+    Tap { bar: root.bar; to: lk.to; hovers: root.hovers && lk.on; enabled: lk.on; across: root.across; side: root.spacing / 2; ink: root.ink }
   }
   readonly property list<QtObject> wants: [Wants { of: Locks; on: root.c.locks }, Wants { of: InUse; on: root.c.inUse }, Wants { of: Downloads; on: root.c.down }]
 
@@ -45,11 +46,11 @@ Along {
   Latch { name: "videocam"; to: "inuse"; on: root.c.inUse && InUse.cam; color: root.plain ? root.ink : Theme.warn }
   Latch { name: Downloads.busy ? "downloading" : "download_done"; to: "downloads"; on: root.c.down && (Downloads.busy || Downloads.done.length > 0); color: root.plain ? root.ink : Theme.accent }
   Latch { name: "keyboard_capslock"; on: root.c.locks && Locks.caps }
-  Sign { visible: root.c.sound; name: Sys.muted ? "no_sound" : Sys.volume >= 0.5 ? "volume_up" : Sys.volume > 0 ? "volume_down" : "volume_mute"; on: true; Tap { bar: root.bar; to: "sound"; hovers: root.hovers; across: root.across; ink: root.ink } }
-  Sign { visible: root.c.mic && !!root.mic; name: root.mic && !root.mic.muted && root.mic.volume > 0 ? "mic" : "mic_off"; on: true; color: InUse.mic && !root.plain ? Theme.warn : root.ink; Tap { bar: root.bar; to: InUse.mic ? "inuse" : "sound"; hovers: root.hovers; across: root.across; ink: root.ink } }
-  Txt { visible: root.c.layout && Sys.layouts.length > 0; text: (Sys.layouts[Sys.layoutNow] ?? "").toLowerCase(); font.family: Cfg.o.fonts.mono; step: -1; color: root.ink; Tap { bar: root.bar; to: "layout"; hovers: root.hovers; across: root.across; ink: root.ink } }
-  Sign { visible: root.c.net; name: Net.icon === "lan" ? "cable" : Net.icon; Tap { bar: root.bar; to: "net"; hovers: root.hovers; across: root.across; ink: root.ink } }
-  Sign { visible: root.c.blue; name: !Bluetooth.defaultAdapter?.enabled ? "bluetooth_disabled" : Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; Tap { bar: root.bar; to: "blue"; hovers: root.hovers; across: root.across; ink: root.ink } }
+  Sign { visible: root.c.sound; name: Sys.muted ? "no_sound" : Sys.volume >= 0.5 ? "volume_up" : Sys.volume > 0 ? "volume_down" : "volume_mute"; on: true; mute: Sys.muted; Tap { bar: root.bar; to: "sound"; hovers: root.hovers; across: root.across; side: root.spacing / 2; ink: root.ink } }
+  Sign { visible: root.c.mic && !!root.mic; name: root.mic && !root.mic.muted && root.mic.volume > 0 ? "mic" : "mic_off"; on: true; mute: name === "mic_off"; color: root.plain ? root.ink : mute ? Theme.bad : InUse.mic ? Theme.warn : root.ink; Tap { bar: root.bar; to: InUse.mic ? "inuse" : "sound"; hovers: root.hovers; across: root.across; side: root.spacing / 2; ink: root.ink } }
+  Txt { visible: root.c.layout && Sys.layouts.length > 0; text: (Sys.layouts[Sys.layoutNow] ?? "").toLowerCase(); font.family: Cfg.o.fonts.mono; step: -1; color: root.ink; Tap { bar: root.bar; to: "layout"; hovers: root.hovers; across: root.across; side: root.spacing / 2; ink: root.ink } }
+  Sign { visible: root.c.net; name: Net.icon === "lan" ? "cable" : Net.icon; on: !off; off: Net.icon === "wifi_off"; Tap { bar: root.bar; to: "net"; hovers: root.hovers; across: root.across; side: root.spacing / 2; ink: root.ink } }
+  Sign { visible: root.c.blue; name: !Bluetooth.defaultAdapter?.enabled ? "bluetooth_disabled" : Bluetooth.devices.values.some((d) => d.connected) ? "bluetooth_connected" : "bluetooth"; off: !Bluetooth.defaultAdapter?.enabled; Tap { bar: root.bar; to: "blue"; hovers: root.hovers; across: root.across; side: root.spacing / 2; ink: root.ink } }
   Repeater {
     model: ScriptModel { values: root.c.blue ? Bluetooth.devices.values.filter((d) => d.state !== BluetoothDeviceState.Disconnected) : [] }
     Sign {
@@ -60,7 +61,7 @@ Along {
       on: true
       // Blinks while it connects.
       SequentialAnimation on opacity { running: dev.busy && Cfg.o.motion.speed > 0; alwaysRunToEnd: true; loops: Animation.Infinite; NumberAnimation { to: 0; duration: Theme.ms(600); easing.type: Easing.InCubic } NumberAnimation { to: 1; duration: Theme.ms(600); easing.type: Easing.OutCubic } }
-      Tap { bar: root.bar; to: "blue"; hovers: root.hovers; across: root.across; ink: root.ink }
+      Tap { bar: root.bar; to: "blue"; hovers: root.hovers; across: root.across; side: root.spacing / 2; ink: root.ink }
     }
   }
   // The battery, or the power mode on a PC without one.
@@ -71,11 +72,11 @@ Along {
     name: !root.portable ? (PowerProfiles.profile === PowerProfile.PowerSaver ? "energy_savings_leaf" : PowerProfiles.profile === PowerProfile.Performance ? "rocket_launch" : "balance")
       : root.bat.percentage >= 1 ? (charging ? "battery_charging_full" : "battery_full") : charging ? "battery_charging_" + [20, 30, 50, 60, 80, 90, 90][level] : "battery_" + level + "_bar"
     color: root.portable && UPower.onBattery && root.bat.percentage <= 0.2 ? Theme.bad : root.ink
-    Tap { bar: root.bar; to: "battery"; hovers: root.hovers; across: root.across; ink: root.ink }
+    Tap { bar: root.bar; to: "battery"; hovers: root.hovers; across: root.across; side: root.spacing / 2; ink: root.ink }
   }
   Sign {
-    visible: root.c.bell; name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; on: Notifs.count > 0
-    Tap { bar: root.bar; to: "controls"; across: root.across; ink: root.ink }
+    visible: root.c.bell; name: Cfg.o.notif.dnd ? "notifications_off" : "notifications"; on: Notifs.count > 0; off: Cfg.o.notif.dnd
+    Tap { bar: root.bar; to: "controls"; across: root.across; side: root.spacing / 2; ink: root.ink }
     Rectangle { visible: Notifs.count > 0 && !Cfg.o.notif.dnd; width: 7; height: 7; radius: 4; color: Theme.accent; anchors { right: parent.right; top: parent.top } }
   }
 }

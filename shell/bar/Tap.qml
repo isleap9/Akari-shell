@@ -9,11 +9,12 @@ Item {
   required property var bar
   required property string to
   property bool hovers: false
+  property real side: 3                  // how far it goes towards the icons beside it: half the gap
   property real across: 0                // how far it goes beyond the icon, towards the bar's edges
   property color ink: Theme.second
   readonly property bool lit: bar.panel === to && bar.opener === root && to !== "controls"      // for the quick settings the whole pill lights up
   z: -1
-  anchors { fill: parent; leftMargin: bar.vertical ? -across : -3; rightMargin: anchors.leftMargin; topMargin: bar.vertical ? -3 : -across; bottomMargin: anchors.topMargin }
+  anchors { fill: parent; leftMargin: bar.vertical ? -across : -side; rightMargin: anchors.leftMargin; topMargin: bar.vertical ? -side : -across; bottomMargin: anchors.topMargin }
   Spot { bar: root.bar; to: root.to; reach: 1; active: root.hovers }
   Rectangle {
     anchors.centerIn: parent

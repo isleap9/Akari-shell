@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Services.UPower
 import qs.core
 import qs.services
@@ -76,26 +75,26 @@ Along {
     on: root.song && !root.busy
     onTapped: (e) => { if (e.button === Qt.MiddleButton) root.p.togglePlaying(); else root.bar.toggle("media", root) }
     onWheel: (d) => d > 0 ? root.p.next() : root.p.previous()
-    ClippingRectangle {
-      implicitWidth: root.cell - 10; implicitHeight: root.cell - 10; radius: root.p?.isPlaying ? width / 2 : 9; color: Cover.thirdC
-      Behavior on radius { Move { base: 300 } }
-      Image { anchors.fill: parent; source: root.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true }
-      Icon { anchors.centerIn: parent; visible: !root.p?.trackArtUrl; name: "music_note"; size: 18; color: Cover.thirdInk }
+    Tune { cell: root.cell; anchors.verticalCenter: parent.verticalCenter }
+    Column {
+      visible: !root.tall; anchors.verticalCenter: parent.verticalCenter
+      readonly property bool both: root.cell >= 34 && !!root.p?.trackArtist      // a thin bar has room for one line
+      Txt { text: root.p?.trackTitle ?? ""; width: Math.min(implicitWidth, root.c.wide); step: parent.both ? -2 : -1; weight: Font.DemiBold; height: parent.both ? 16 : implicitHeight }
+      Txt { visible: parent.both; text: root.p?.trackArtist ?? ""; width: Math.min(implicitWidth, root.c.wide); step: -3; color: Theme.dim; height: 15 }
     }
-    Txt { color: Cover.accent; visible: !root.tall; text: root.p?.trackTitle ?? ""; width: Math.min(implicitWidth, root.c.wide); step: -1; weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
   }
   Part {
     on: !root.busy
     spacing: 10
     onTapped: root.bar.dash("today", root)
     Txt { visible: root.tall; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock.replace(":ss", "")).replace(/ ?[ap]m/i, "").replace(":", "\n"); step: 5; lineHeight: 0.92; weight: Font.Bold; horizontalAlignment: Text.AlignHCenter }
-    Txt { visible: !root.tall; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); step: 1; weight: Font.Bold; font.features: ({ tnum: 1 }); anchors.verticalCenter: parent.verticalCenter }
+    Txt { visible: !root.tall; text: Qt.formatDateTime(time.date, Cfg.o.bar.clock); step: 3; weight: Font.Bold; font.features: ({ tnum: 1 }); anchors.verticalCenter: parent.verticalCenter }
     Txt { visible: !root.tall && text && !root.song && !Timers.on && !Reminders.next; text: Cfg.o.bar.date ? Qt.formatDateTime(time.date, Cfg.o.bar.date) : ""; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
   }
   Part {
     on: Timers.on && !root.busy && root.c.timer
     onTapped: root.bar.toggle("controls", null)
-    Ring { eased: false; size: root.cell - 10; icon: Timers.rest ? "coffee" : "timer"; value: Timers.left / Timers.total; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+    Ring { eased: false; size: Math.max(18, root.cell - 12); icon: Timers.rest ? "coffee" : "timer"; value: Timers.left / Timers.total; color: Theme.accent; track: Theme.faint; anchors.verticalCenter: parent.verticalCenter }
     Txt { visible: !root.tall; text: Math.floor(Timers.left / 60) + ":" + String(Timers.left % 60).padStart(2, "0"); weight: Font.Bold; width: 44; font.features: ({ tnum: 1 }); anchors.verticalCenter: parent.verticalCenter }
   }
   Part {

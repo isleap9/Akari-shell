@@ -109,6 +109,8 @@ Singleton {
       // Until January 2027 these had a form. Now they are shapes of the frame.
       if (["tabs", "notch", "pills"].includes(now.look.preset) && Object.keys(now.bar.form).length) { const pills = now.look.preset === "pills"; now.bar.style = pills ? "island" : "frame"; now.bar.shape = pills ? "tabs" : now.look.preset; now.bar.form = {} }
       if (!["full", "tabs", "ends", "notch"].includes(now.bar.shape)) now.bar.shape = "full"
+      // `bar.pills` came in January 2027 with a new look for the bar's widgets. What was still at its old default follows it, once.
+      if (mine.bar && mine.bar.pills === undefined) { if (mine.bar.air === 4) now.bar.air = Schema.defaults().bar.air; if (mine.bar.powerColor === "bad") now.bar.powerColor = Schema.defaults().bar.powerColor }
       // Until December 2026 the dashboard was called calendar.
       now.keys = now.keys.map((k) => k.a === "calendar" ? Object.assign({}, k, { a: "dashboard" }) : k)
       // Dolphin gave way to Thunar: move old pins, shortcuts and the folder default over.
