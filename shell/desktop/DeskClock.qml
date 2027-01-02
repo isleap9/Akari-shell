@@ -25,7 +25,7 @@ Item {
   readonly property string hour: Qt.formatDateTime(clock.date, twelve ? "hh" : "HH")
   readonly property string minute: Qt.formatDateTime(clock.date, "mm")
   readonly property string ampm: Qt.formatDateTime(clock.date, "AP")
-  readonly property bool plain: !["stacked", "line", "analog"].includes(c.clock)
+  readonly property bool plain: !["stacked", "line", "analog", "outline", "thin", "words", "fill"].includes(c.clock)
   implicitWidth: (plain ? layout.implicitWidth : styled.implicitWidth) + 64 * s
   implicitHeight: (plain ? layout.implicitHeight : styled.implicitHeight) + 32 * s
   visible: c.on

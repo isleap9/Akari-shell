@@ -1,0 +1,1 @@
+../shell/ui/ClockMore.qml

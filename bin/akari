@@ -480,7 +480,7 @@ cmd_doctor() {
       doc_fix "run ./install.sh from the repo"
     else
       local lf old=() f
-      for f in Main.qml metadata.desktop theme.conf Forms.js; do
+      for f in Main.qml metadata.desktop theme.conf Forms.js ClockMore.qml; do
         if [[ ! -r $theme/$f ]]; then
           doc_bad "missing login screen file: $theme/$f"
           doc_fix "run ./install.sh from the repo"
