@@ -51,7 +51,7 @@ want=(hyprland quickshell sddm qt6-svg qt6-imageformats qt6-wayland hyprlock hyp
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber networkmanager
   nm-connection-editor bluez upower power-profiles-daemon kitty thunar gvfs thunar-volman tumbler grim slurp wl-clipboard papirus-icon-theme
   noto-fonts ttf-jetbrains-mono-nerd hyprshot hyprpicker cliphist unicode-emoji noto-fonts-emoji brightnessctl playerctl pciutils curl gtk3 adw-gtk-theme xdg-utils
-  pacman-contrib btop libnotify
+  pacman-contrib btop libnotify fastfetch
   qt6-multimedia qt6-multimedia-ffmpeg ffmpeg jq zenity)   # updates, processes, video wallpapers and mirror, choosing your picture
 if command -v pacman >/dev/null; then
   need=(); skip=()

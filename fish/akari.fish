@@ -4,7 +4,9 @@
 status is-interactive; or return
 
 function fish_greeting
-    type -q fastfetch; and fastfetch
+    type -q fastfetch; or return
+    # A text console has no icons, so it gets fastfetch's usual lines.
+    test "$TERM" = linux; and fastfetch --config none; or fastfetch
 end
 
 if type -q eza; and test "$TERM" != linux

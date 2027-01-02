@@ -124,7 +124,7 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Thunar, Kitty, fish, btop, cava, VS Code, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Thunar also follows the Opacity setting. Reopen Thunar to see new colours and transparency.
 - **Spotify in your colours:** turn on "Spotify too" in Settings > Colours & style. It needs [Spicetify](https://spicetify.app), already set up. Turning it off brings your earlier Spicetify theme back.
 - **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples and bounce can be changed in Settings > Colours & style > Shapes & motion, colourful widgets in Settings > Bar.
-- **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
+- **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail. A new terminal opens with your system at a glance through [fastfetch](https://github.com/fastfetch-cli/fastfetch), laid out after the Arch preset of [LierB](https://github.com/LierB/fastfetch).
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
 
 ## Shortcuts
@@ -212,7 +212,7 @@ To go back to another one, for example greetd: `sudo systemctl enable --force gr
 | `~/.config/gtk-3.0/akari.css`, `gtk-4.0/akari.css`, `kitty/akari.conf` | App colours, and Thunar's cards and see-through background |
 | `~/.config/gtk-3.0/bookmarks` | Thunar's sidebar. The standard folders are added once, when it is missing or empty |
 | `~/.config/fish/akari.fish`, `kitty/akari-look.conf` | Links to the prompt and the Kitty look in this repo. Loaded from `config.fish` and `kitty.conf` |
-| `~/.config/fastfetch/config.jsonc` | Link to the fastfetch logo setting in this repo, unless you have your own |
+| `~/.config/fastfetch/config.jsonc` | Link to the fastfetch look in this repo, unless you have your own |
 | `~/.config/btop/themes/akari.theme`, `cava/themes/akari` | Colours for btop and cava. Selected in their configs unless you already chose a theme |
 | `~/.local/bin/xdg-terminal-exec` | Link to a helper that opens terminal apps in your chosen terminal, unless you already have one |
 | `~/.local/bin/akari` | Link to the command line tool: `akari help` |
