@@ -32,6 +32,7 @@ A Quickshell (QML) desktop shell for Arch Linux and Hyprland. Material 3 Express
 - `Schema.js`: every setting, its default and its label, plus themes, widgets and shortcut actions. Start here.
 - `Cfg.qml`: the settings store. Read `Cfg.o.bar.size`, write `Cfg.set("bar.size", 52)`.
 - `Theme.qml`: colours, type, motion. `Scheme.js`: makes the Material colours. `Sys.qml`: applies settings to the system and writes `~/.config/hypr/akari.lua` and the files it loads from `akari/`, one for each `file(...)` in `lua()`.
+- `Sys.qml` is long, and two of its parts keep growing: the fonts, pointer and colours for other apps, and the Hyprland config (`lua()`). Before adding something big to one of them, move that part to a file of its own first (such as `AppFiles.qml` or `HyprConf.qml`), as a separate commit, and check that every file it writes is the same before and after. Small changes don't need it. Leave the rest of `Sys.qml` together: a split only for fewer lines isn't worth it.
 - `Bar.qml`: the frame, the bar it turns into, and the drawers that grow from it. `Mod.qml`: bar widgets. `PanelContent.qml`: panels.
 - `Launcher.qml` and `Spaces.qml`: search and the workspace overview. `FrameSide.qml`: quick settings. `DeskClock.qml`: the wallpaper clock.
 - `Prefs.qml`: the settings window. `Places.js`: which page shows which setting, and where the old page ids went. `Set*.qml`: its pieces, with the custom blocks listed in `SetParts.qml`.
