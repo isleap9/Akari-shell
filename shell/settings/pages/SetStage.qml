@@ -28,8 +28,8 @@ ClippingRectangle {
   readonly property real bend: own("radius") / (big ? 2.4 : 6)
   property real lift: afloat ? 1 : 0
   Behavior on lift { Move { base: 480 } }
-  // Your widgets, and what an empty middle gets when a look needs one.
-  readonly property var names: [Cfg.o.bar.start, !Cfg.o.bar.center.length && look !== Cfg.barLook && Cfg.hollow(look) ? ["island"] : Cfg.o.bar.center, Cfg.o.bar.end]
+  // Your widgets, where they will be with this look.
+  readonly property var names: look === Cfg.barLook ? [Cfg.o.bar.start, Cfg.o.bar.center, Cfg.o.bar.end] : Cfg.seats(look).row
   readonly property var lens: big ? [r0, r1, r2].map((r) => r.n ? (v ? r.implicitHeight : r.implicitWidth) + 12 : 0) : [names[0].length ? len * 0.2 : 0, names[1].length || !shown ? len * 0.16 : 0, names[2].length ? len * 0.2 : 0]
   readonly property bool shown: look === Cfg.barLook      // the small ones show what a look is meant to be, unless you wear it
   // Where the three groups and the three pieces are along the edge, as `plan` in Bar.qml has it.

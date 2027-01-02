@@ -58,14 +58,15 @@ Singleton {
   function dress(to, id, apart) {
     const back = id === "before", all = Object.assign({}, back ? { "bar.shape": "full" } : plainBar, to), usual = Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar)).filter((k) => !apart?.includes(k))
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), was = snap(Object.keys(all)), extra = {}
-    delete all.extra
+    delete all.extra; delete all.lent
     for (const k in o.extra) if (same(get(k), o.extra[k][1])) set(k, o.extra[k][0])      // unless you changed it yourself since
     if (!back) for (const k in all) if (!usual.includes(k)) extra[k] = [get(k), all[k]]
     for (const k in all) if (!same(get(k), all[k])) set(k, k === "bar.style" ? shape(all[k]) : all[k])
     set("extra", back ? to.extra ?? {} : extra); set("saved", was); set("look.preset", back ? to["look.preset"] ?? "" : id)
+    if (back) set("lent", to.lent ?? {}); else if (!apart && "bar.center" in all) set("lent", {})      // it brought widgets of its own
   }
   // What "go back" needs to put a layout back.
-  function snap(more) { const was = { extra: o.extra }; for (const k of Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar), Object.keys(o.extra), more, "look.preset")) was[k] = get(k); return was }
+  function snap(more) { const was = { extra: o.extra, lent: o.lent }; for (const k of Object.keys(Schema.PRESETS.frame[1]).concat(Object.keys(plainBar), Object.keys(o.extra), more, "look.preset")) was[k] = get(k); return was }
   // The look the bar has now: a layout, a generated bar ("gen:..."), or the plain frame or island.
   readonly property string barLook: Object.keys(o.bar.form).length ? o.look.preset : o.bar.style === "island" ? o.bar.shape === "tabs" ? "pills" : "island" : o.bar.shape === "full" ? "frame" : o.bar.shape
   readonly property var furniture: ["bar.start", "bar.center", "bar.end", "bar.spaces", "bar.minSpaces", "bar.date"]
@@ -74,15 +75,22 @@ Singleton {
     if (id === barLook && !hollow(id)) return
     const was = snap([])
     if (Schema.BAR_LOOKS.includes(id)) plain(id); else dressUp(id)
-    if (hollow(id)) fill()
-    set("saved", was)
+    const to = seats(id)
+    groups.forEach((k, i) => { if (JSON.stringify(get(k)) !== JSON.stringify(to.row[i])) set(k, to.row[i]) })
+    set("lent", to.lent); set("saved", was)
   }
-  // Looks of three parts need something in the middle. If you have nothing there, your clock moves in, or the live island comes.
-  // It stays when you pick another look: a clock that comes and goes is confusing.
+  // Looks of three parts need something in the middle. If you have nothing there, your live island or clock moves in, or a live island
+  // comes. `lent` remembers where it was: it goes back there with the next look that can do without, unless you changed the middle.
+  readonly property var groups: ["bar.start", "bar.center", "bar.end"]
   function hollow(id) { return ["tabs", "pills", "blades", "beads"].includes(id) && !o.bar.center.length }
-  function fill() {
-    for (const w of ["island", "clock"]) for (const k of ["bar.start", "bar.end"]) if (get(k).includes(w)) { set(k, get(k).filter((x) => x !== w)); set("bar.center", [w]); return }
-    set("bar.center", ["island"])
+  // Which widgets each part has with another look.
+  function seats(id) {
+    const row = groups.map((k) => get(k).slice()), l = o.lent
+    if (l.w && row[1].length === 1 && row[1][0] === l.w && !row[0].includes(l.w) && !row[2].includes(l.w)) { row[1] = []; if (l.from === 0 || l.from === 2) row[l.from].splice(l.at, 0, l.w) }
+    if (!["tabs", "pills", "blades", "beads"].includes(id) || row[1].length) return { row: row, lent: {} }
+    for (const w of ["island", "clock"]) for (const i of [0, 2]) { const at = row[i].indexOf(w); if (at >= 0) { row[i].splice(at, 1); row[1] = [w]; return { row: row, lent: { w: w, from: i, at: at } } } }
+    row[1] = ["island"]
+    return { row: row, lent: { w: "island", from: -1, at: 0 } }
   }
   function dressUp(id) {
     const to = Object.assign({}, Schema.PRESETS[id][1])
@@ -90,7 +98,7 @@ Singleton {
     dress(to, id, ["bar.size", "bar.radius"])      // your own thickness and roundness come back with the plain bar
   }
   function furnished(id) { const to = Schema.PRESETS[id]?.[1]; return !to || furniture.every((k) => JSON.stringify(get(k)) === JSON.stringify(to[k])) }
-  function furnish(id) { const was = snap([]); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("saved", was) }
+  function furnish(id) { const was = snap([]); for (const k of furniture) set(k, Schema.PRESETS[id][1][k]); set("lent", {}); set("saved", was) }
   // One of BAR_LOOKS: a shape of the frame, or one that floats: the island, or pills. It takes off the form of a layout and what came with it.
   function plain(look) {
     for (const k in o.extra) if (JSON.stringify(get(k)) === JSON.stringify(o.extra[k][1])) set(k, o.extra[k][0])
