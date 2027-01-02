@@ -14,7 +14,9 @@ Item {
   readonly property bool edit: Desk.edit
   readonly property var parts: ({ clock, weather, media, system, calendar, todo, notes, wave, photo })
   property real sizeNow: d.s
-  readonly property real viewScale: d.t === "wave" ? 1 : sizeNow
+  // The clock draws itself at its real size: its shadow is a picture, which goes blurry when it is stretched.
+  readonly property real viewScale: d.t === "wave" || d.t === "clock" ? 1 : sizeNow
+  readonly property real grown: d.t === "clock" ? sizeNow : 1      // how much of its size it has by itself
   width: Math.round((ld.item?.implicitWidth ?? 0) * viewScale); height: Math.round((ld.item?.implicitHeight ?? 0) * viewScale)
   readonly property real roomX: Math.max(1, parent.width - width)
   readonly property real roomY: Math.max(1, parent.height - height)
@@ -23,7 +25,7 @@ Item {
   Behavior on y { enabled: !mover.pressed; Move { base: 420 } }
   component Plate: Rectangle { radius: 28; color: Theme.card }
 
-  Loader { id: ld; sourceComponent: root.parts[root.d.t] ?? null; scale: root.viewScale; transformOrigin: Item.TopLeft; visible: status === Loader.Ready; onLoaded: Qt.callLater(root.soften, item) }
+  Loader { id: ld; sourceComponent: root.parts[root.d.t] ?? null; scale: root.viewScale; transformOrigin: Item.TopLeft; visible: status === Loader.Ready; onLoaded: if (root.d.t !== "clock") Qt.callLater(root.soften, item) }
   // Hinted text looks jagged once it is scaled. Icons stay hinted: their overlapping outlines show otherwise.
   function soften(i) { if (!i) return; if (i.renderType !== undefined && i.name === undefined) i.renderType = Text.QtRendering; for (const c of i.children) soften(c) }
 
@@ -57,9 +59,9 @@ Item {
       onPositionChanged: (e) => {
         if (!pressed) return
         const p = mapToItem(null, e.x, e.y), d = (p.x - from.x + p.y - from.y) / 2
-        const base = Math.max(1, ld.item?.implicitWidth ?? 1)
+        const base = Math.max(1, (ld.item?.implicitWidth ?? 1) / root.grown)
         const wave = root.d.t === "wave"
-        const maxS = wave ? 4 : Math.min(4, (root.parent.width - x0) / base, (root.parent.height - y0) / Math.max(1, ld.item?.implicitHeight ?? 1))
+        const maxS = wave ? 4 : Math.min(4, (root.parent.width - x0) / base, (root.parent.height - y0) / Math.max(1, (ld.item?.implicitHeight ?? 1) / root.grown))
         root.sizeNow = Math.max(0.35, Math.min(maxS, s0 + d / base))
         if (!wave) { root.x = Math.max(0, x0); root.y = Math.max(0, y0) }
         else Desk.wavePreview = root.sizeNow
@@ -78,7 +80,7 @@ Item {
   }
   onDChanged: sizeNow = d.s
 
-  Component { id: clock; DeskClock { wallpaper: root.backdrop; itemScale: root.viewScale; drift: root.drift } }
+  Component { id: clock; DeskClock { wallpaper: root.backdrop; itemScale: root.sizeNow; drift: root.drift } }
 
   // Caelestia's dashboard weather card.
   Component {

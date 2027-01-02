@@ -9,7 +9,7 @@ import qs.ui
 Item {
   id: root
   readonly property var c: Cfg.o.desk
-  readonly property real s: c.scale ?? 1
+  readonly property real s: (c.scale ?? 1) * itemScale
   property Item wallpaper: null
   property real itemScale: 1
   property real drift: 0
@@ -50,7 +50,7 @@ Item {
     anchors.fill: parent
     layer.enabled: root.shadow
     layer.effect: MultiEffect {
-      shadowEnabled: true
+      shadowEnabled: true; blurMax: Math.max(2, Math.min(64, Math.round(32 * root.itemScale)))
       shadowColor: "black"
       shadowOpacity: Math.max(0, Math.min(1, Cfg.o.desk.shadowOpacity / 100))
       shadowBlur: Math.max(0, Math.min(1, Cfg.o.desk.shadowBlur))
@@ -113,9 +113,9 @@ Item {
 
       ColumnLayout {
         spacing: 0
-        Say { text: Qt.formatDate(clock.date, "MMMM").toUpperCase(); pt: 16 * root.s; font.letterSpacing: 4; weight: Font.Bold; color: root.secondary }
-        Say { text: Qt.formatDate(clock.date, "dd"); pt: 28 * root.s; font.letterSpacing: 2; weight: Font.Medium; color: root.primary }
-        Say { text: Qt.formatDate(clock.date, "dddd"); pt: 16 * root.s; font.letterSpacing: 2; color: root.secondary }
+        Say { text: Qt.formatDate(clock.date, "MMMM").toUpperCase(); pt: 16 * root.s; font.letterSpacing: 4 * root.itemScale; weight: Font.Bold; color: root.secondary }
+        Say { text: Qt.formatDate(clock.date, "dd"); pt: 28 * root.s; font.letterSpacing: 2 * root.itemScale; weight: Font.Medium; color: root.primary }
+        Say { text: Qt.formatDate(clock.date, "dddd"); pt: 16 * root.s; font.letterSpacing: 2 * root.itemScale; color: root.secondary }
       }
     }
   }
