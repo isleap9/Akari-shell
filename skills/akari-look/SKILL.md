@@ -34,6 +34,7 @@ You make one by changing settings on the running shell and then saving the resul
 | `look.gap`, window gaps | Dense or airy |
 | `look.opacity`, `look.blur` | Solid or glass. Glass needs a calm wallpaper to stay readable |
 | `look.shape`, `look.colorful`, `icons.style`, `icons.weight` | Playful or plain |
+| `desk.clock`, `desk.lyricsStyle`, `look.lampDay` | The clock's style, lyrics small or as the centrepiece, and a glow that follows the day |
 | `motion.speed`, `motion.bounce` | Lively or still. 0 speed turns animation off |
 | `fonts.ui`, `fonts.mono` | The voice. Only use fonts that `fc-list : family` shows |
 

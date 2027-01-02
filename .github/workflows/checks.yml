@@ -16,9 +16,9 @@ jobs:
       - name: Install checks
         run: pacman -S --needed --noconfirm bash shellcheck qt6-declarative quickshell
       - name: Bash syntax
-        run: bash -n install.sh bin/akari bin/xdg-terminal-exec arch/hello.sh arch/setup.sh arch/ui.sh shell/core/paint.sh shell/services/dictate.sh shell/services/together.sh shell/services/web.sh
+        run: bash -n install.sh bin/akari bin/xdg-terminal-exec arch/hello.sh arch/setup.sh arch/ui.sh shell/core/paint.sh shell/services/depth.sh shell/services/dictate.sh shell/services/together.sh shell/services/web.sh
       - name: Shellcheck errors
-        run: shellcheck --shell=bash --severity=error install.sh bin/akari bin/xdg-terminal-exec arch/hello.sh arch/setup.sh arch/ui.sh shell/core/paint.sh shell/services/dictate.sh shell/services/together.sh shell/services/web.sh
+        run: shellcheck --shell=bash --severity=error install.sh bin/akari bin/xdg-terminal-exec arch/hello.sh arch/setup.sh arch/ui.sh shell/core/paint.sh shell/services/depth.sh shell/services/dictate.sh shell/services/together.sh shell/services/web.sh
       - name: QML lint errors
         run: |
           lint=qmllint
