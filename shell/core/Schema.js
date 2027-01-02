@@ -104,6 +104,7 @@ var PAGES = [
       rg("look.gap", "Spacing", 10, 4, 20, " px"),
       pk("look.shape", "Icon shapes", "cookie", [["cookie", "Cookie"], ["clover", "Clover"], ["sunny", "Sunny"], ["burst", "Burst"], ["circle", "Circle"]], "Behind the launcher, album art and notifications"),
       pk("look.lamp", "Lamplight", "soft", [["off", "Off"], ["soft", "Soft"], ["bright", "Bright"]], "A glow around the bar that brightens when something happens"),
+      sw("look.lampDay", "Lamplight follows the day", false, "Pale at noon, orange at sunset, low at night. Off keeps your theme's colour", { when: "look.lamp=soft|look.lamp=bright" }),
       sw("look.colorful", "Colourful widgets", true, "Off keeps the bar to one accent"),
       sw("look.border", "Thin outline", true, "Around panels and popups"),
       sw("look.ripple", "Ripples", true, "The wave when you press something") ] },
