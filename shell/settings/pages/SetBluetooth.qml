@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import qs.core
 import qs.settings.pieces
-// Settings > Connected devices.
+// Settings > Bluetooth.
 ColumnLayout {
   id: root
   spacing: 2

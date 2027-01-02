@@ -6,7 +6,7 @@ import qs.core
 import qs.services
 import qs.settings.pieces
 import qs.ui
-// Settings > Wallpapers: every picture and video in the folder, or a search on Wallhaven.
+// Settings > Wallpaper: every picture and video in the folder, or a search on Wallhaven.
 ColumnLayout {
   id: root
   property string mode: "local"       // local grid or Wallhaven search

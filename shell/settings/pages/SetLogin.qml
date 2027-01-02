@@ -1,7 +1,7 @@
 import QtQuick
 import qs.core
 import qs.settings.pieces
-// Settings > Lock and login: the login screen's state and a preview.
+// Settings > Lock & login: the login screen's state and a preview.
 SetRow {
   id: root
   first: true

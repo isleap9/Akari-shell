@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.services
 import qs.settings.pieces
-// Settings > Desktop widgets > Behind the picture: what its switch still needs.
+// Settings > Desktop widgets, under Clock: what its switch still needs.
 ColumnLayout {
   id: root
   spacing: 2

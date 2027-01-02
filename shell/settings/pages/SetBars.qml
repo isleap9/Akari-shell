@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.settings.pieces
 import "../../core/Schema.js" as Schema
-// Settings > Bar > Generated bars: only the bars the akari-bar skill made, and a field to ask for one.
+// Settings > Bar > More bars: only the bars the akari-bar skill made, and a field to ask for one.
 ColumnLayout {
   id: root
   spacing: 2

@@ -18,21 +18,13 @@ Item {
     looks: Presets.names.length ? Presets.names.length + " saved" : undefined,
     mixer: Sys.streams.length ? Sys.streams.length + (Sys.streams.length === 1 ? " app" : " apps") + " playing audio" : "No apps playing audio",
     dictation: !Dictate.known ? undefined : !Dictate.ready ? "Not set up yet" : Dictate.keys || "No shortcut yet",
-    keybinds: Cfg.o.keys.length + " shortcuts",
-    keyboard: Sys.layouts.map((l) => Schema.LAYOUTS.find((x) => x[0] === l)?.[1] ?? l).join(", "),
-    bar: (Schema.PRESETS[Cfg.barLook]?.[0] ?? Bars.all[Bars.worn]?.name ?? "Your own") + ", " + (Schema.EDGES.find((e) => e[0] === Cfg.o.bar.edge)?.[1] ?? "").toLowerCase() + (Cfg.o.bar.hide ? ", hides itself" : ""),
     barShape: Cfg.o.bar.size + " px thick, " + Cfg.o.bar.radius + " px round",
-    barOpening: (Cfg.o.bar.style === "island" ? Cfg.o.bar.islandHover : Cfg.o.bar.hover) ? "By pointing or clicking" : "By clicking",
     barWave: Cfg.o.bar.wave ? "On" : "Off",
     barMade: Bars.worn ? "Wearing " + (Bars.all[Bars.worn]?.name ?? Bars.worn) : !Schema.BAR_LOOKS.includes(Cfg.barLook) && Schema.PRESETS[Cfg.barLook] ? "Wearing " + Schema.PRESETS[Cfg.barLook][0] : undefined,
-    dashboard: Cfg.o.dashboard.enabled ? "Enabled" : "Disabled",
-    dock: Cfg.o.dock.on ? Cfg.o.dock.pinned.length + " pinned" + (Cfg.o.dock.hide ? ", hides itself" : "") : "Off",
-    launcher: (Cfg.o.launcher.style === "list" ? "List" : Cfg.o.launcher.columns + " by " + Cfg.o.launcher.rows) + (Cfg.o.launcher.hidden.length ? ", " + Cfg.o.launcher.hidden.length + " hidden" : ""),
     appRules: Sys.appRules.length ? Sys.appRules.length + (Sys.appRules.length === 1 ? " app" : " apps") : undefined,
-    sites: Web.all.length ? Web.all.map((s) => s.name).join(", ") : undefined,
-    notifications: Cfg.o.notif.dnd ? "Do not disturb is on" : Object.keys(Cfg.o.notif.apps).length ? Object.keys(Cfg.o.notif.apps).length + (Object.keys(Cfg.o.notif.apps).length === 1 ? " app" : " apps") + " with a rule of its own" : undefined
+    sites: Web.all.length ? Web.all.map((s) => s.name).join(", ") : undefined
   })
-  Component { id: preview; SetPreview { onGo: (id) => root.go(id) } }
+  Component { id: preview; SetPreview {} }
   Component { id: wallpaper; SetWalls {} }
   Component { id: themes; SetThemes {} }
   Component { id: fonts; SetFonts {} }

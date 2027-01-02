@@ -4,7 +4,7 @@ import qs.core
 import qs.settings.pieces
 import qs.ui
 import "../../core/Schema.js" as Schema
-// Settings > Keybinds: every shortcut, with what it does.
+// Settings > Shortcuts: every shortcut, with what it does.
 ColumnLayout {
   id: root
   spacing: 2

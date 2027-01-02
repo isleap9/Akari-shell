@@ -47,7 +47,7 @@ var PAGES = [
     { n: "Behaviour", rows: [
       pk("dictate.lang", "Language", "auto", [["auto", "Detect"], ["en", "English"], ["it", "Italian"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["pt", "Portuguese"], ["nl", "Dutch"], ["pl", "Polish"], ["ru", "Russian"], ["uk", "Ukrainian"], ["tr", "Turkish"], ["ja", "Japanese"], ["zh", "Chinese"], ["ko", "Korean"]], "Detect lets you switch languages from one time to the next"),
       pk("dictate.keep", "Free the graphics memory", 5, [[1, "After a minute"], [5, "After 5 minutes"], [30, "After 30 minutes"]], "It holds about 1 GB. Loading it again takes half a second"),
-      sw("status.talk", "Show it in the bar", true, "With the status icons, only while it listens") ] } ] },
+      sw("status.talk", "Dictation", true, "Only while it listens") ] } ] },
   { id: "pointer", icon: "mouse", n: "Mouse and pointer", hero: "pointer", groups: [
     { n: "Pointer", rows: [
       rg("pointer.size", "Size", 24, 16, 96, " px", "", { step: 4 }),
@@ -225,7 +225,7 @@ var PAGES = [
       pk("bar.spaces", "Show them as", "shapes", [["icons", "App icons"], ["shapes", "Shapes"], ["symbols", "Symbols"], ["dots", "Dots"], ["numbers", "Numbers"], ["maps", "Window maps"]]),
       rg("bar.minSpaces", "Always show", 5, 1, 10, " workspaces") ] },
     { n: "Clock", rows: [
-      pk("bar.clock", "Time", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
+      pk("bar.clock", "12 or 24 hours", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]], "On the bar, the wallpaper and the lock screen. Only the bar shows seconds"),
       pk("bar.date", "Date", "", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
       sw("bar.clockBg", "Background", false, "Draw a pill behind the clock", { when: "bar.pills=own" }),
       sw("bar.clockRecolour", "Use the accent colour", false) ] },
@@ -278,9 +278,9 @@ var PAGES = [
       tx("bar.cmdClick", "When clicked, run", "") ] } ] },
   { id: "dashboard", icon: "dashboard", n: "Dashboard", groups: [
     { n: "General", rows: [
-      sw("dashboard.enabled", "Enabled", true),
-      sw("dashboard.showOnHover", "Show on hover", true, "Reveal when the cursor reaches the screen edge"),
-      sw("dashboard.showClockSeconds", "Show clock seconds", false, "Display seconds for the clock in the main panel") ] },
+      sw("dashboard.enabled", "Show the dashboard", true),
+      sw("dashboard.showOnHover", "Dashboard", true, "The top of the screen", { when: "bar.hover&dashboard.enabled" }),
+      sw("dashboard.showClockSeconds", "Seconds on its clock", false) ] },
     { n: "Tabs", rows: [
       sw("dashboard.showDashboard", "Dashboard", true),
       sw("dashboard.showMedia", "Media", true),
@@ -295,7 +295,7 @@ var PAGES = [
       sw("dashboard.performance.showStorage", "Storage", true),
       sw("dashboard.performance.showNetwork", "Network", true) ] },
     { n: "Behaviour", rows: [
-      rg("dashboard.dragThreshold", "Drag threshold", 50, 0, 200, "", "Pixels dragged before the dashboard opens", { step: 5, spin: true }) ] } ] },
+      rg("dashboard.dragThreshold", "Distance to pull out the dashboard", 50, 0, 200, " px", "", { step: 5, spin: true, when: "dashboard.enabled" }) ] } ] },
   { id: "dock", icon: "dock_to_bottom", n: "Dock", hero: "dock", groups: [
     { n: "Dock", rows: [
       sw("dock.on", "Show the dock", true),
@@ -377,7 +377,7 @@ var PAGES = [
       tx("apps.startup", "Also start", "", "Commands separated by ;") ] },
     { n: "System updates", rows: [
       sw("updates.on", "Look for updates", true, "Arch, the AUR and Akari itself. The bar shows how many are waiting"),
-      sw("updates.always", "Always show the icon", true, "Off hides it from the bar while nothing is waiting", { when: "updates.on" }),
+      sw("updates.always", "Always show it", true, "Off hides it while nothing is waiting", { when: "updates.on" }),
       rg("updates.every", "Every", 3, 1, 24, " h", "", { when: "updates.on" }),
       tx("updates.cmd", "Update with", "", "Empty uses arch-update, yay, paru or pacman") ] } ] },
   { id: "capture", icon: "screenshot_region", n: "Capture", groups: [
@@ -397,10 +397,10 @@ var PAGES = [
     { n: "Chat", rows: [
       pk("ai.chat", "Talk to", "auto", [["auto", "Whichever is installed"], ["claude", "Claude Code"], ["opencode", "OpenCode"], ["server", "A model server"]], "You can also switch in the chat"),
       pk("ai.may", "Claude Code and OpenCode may", "akari", [["akari", "Change this desktop"], ["talk", "Only talk"]], "In the chat. With the first they can use the akari command and write themes, bars and looks"),
-      pk("ai.usage", "Usage on the bar shows", "top", [["top", "The limit you are closest to"], ["short", "The last 5 hours"], ["week", "This week"]], "Add the AI usage widget to the bar to see it. Point at it for all of them"),
+      pk("ai.usage", "Limit to show", "top", [["top", "The limit you are closest to"], ["short", "The last 5 hours"], ["week", "This week"]], "Point at it for all of them"),
       tx("ai.url", "Server", "http://localhost:11434/v1", "Anything that speaks the OpenAI format. This one is Ollama on this PC"),
       tx("ai.model", "Model", "llama3.2", "A key, if the server needs one, goes in ~/.config/akari/ai.key") ] },
-    { n: "Translate", rows: [ tx("translate.to", "Translate to", "en", "Two letters. Type @ in the search to translate") ] } ] },
+    { n: "Translate", rows: [ tx("translate.to", "Translate to", "en", "Two letters, for example en or it", { when: "launcher.translate" }) ] } ] },
   { id: "weather", icon: "partly_cloudy_day", n: "Weather", groups: [
     { n: "Weather", rows: [
       sw("weather.on", "Show the weather", true, "From open-meteo.com"),
@@ -493,7 +493,7 @@ var ACTIONS = [
   { a: "record", n: "Record the screen", ipc: "record screen" }, { a: "recordArea", n: "Record an area", ipc: "record area" },
   { a: "brightUp", n: "Brightness up", ipc: "brightness 5" }, { a: "brightDown", n: "Brightness down", ipc: "brightness -5" },
   { a: "clipboard", n: "Clipboard history", ipc: "launch clipboard" }, { a: "emoji", n: "Emoji picker", ipc: "launch emoji" },
-  { a: "settings", n: "Open settings", ipc: "settings" }, { a: "hello", n: "Open Akari Hello", ipc: "hello welcome" }, { a: "wallpapers", n: "Wallpaper switcher", ipc: "panel wallpapers" }, { a: "themes", n: "Choose theme", ipc: "page appearance" },
+  { a: "settings", n: "Open settings", ipc: "settings" }, { a: "hello", n: "Open Akari Hello", ipc: "hello welcome" }, { a: "wallpapers", n: "Wallpaper switcher", ipc: "panel wallpapers" }, { a: "themes", n: "Choose theme", ipc: "page colours" },
   { a: "session", n: "Power menu", ipc: "panel session" }, { a: "lock", n: "Lock", ipc: "lock" },
   { a: "nextWall", n: "Next wallpaper", ipc: "nextWallpaper" }, { a: "barStyle", n: "Next bar shape", ipc: "nextBarStyle" },
   { a: "reload", n: "Restart the shell", cmd: "qs -c akari kill; qs -c akari" },

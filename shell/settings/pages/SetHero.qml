@@ -6,7 +6,7 @@ import qs.core
 import qs.services
 import qs.settings.pieces
 import qs.ui
-// Settings > App launcher: a preview of the hero picture, and a button to choose your own.
+// Settings > Launcher: a preview of the hero picture, and a button to choose your own.
 ColumnLayout {
   id: root
   spacing: 10

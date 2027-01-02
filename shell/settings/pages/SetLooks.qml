@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.core
 import qs.settings.pieces
-// Settings > Saved looks.
+// Settings > Colours & style > Saved looks.
 ColumnLayout {
   id: root
   spacing: 2

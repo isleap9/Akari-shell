@@ -4,7 +4,7 @@ import Quickshell
 import qs.core
 import qs.settings.pieces
 import qs.ui
-// Settings > Audio > App volumes.
+// Settings > Sound > App volumes.
 ColumnLayout {
   spacing: 2
   Say { Layout.fillWidth: true; Layout.leftMargin: 8; Layout.bottomMargin: 10; text: "Adjust each app that is playing something."; color: Theme.line; wrapMode: Text.Wrap }

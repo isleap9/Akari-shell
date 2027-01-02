@@ -8,7 +8,7 @@ import "../core/Places.js" as Places
 // and every piece of the window is a Set*.qml file.
 Scope {
   id: root
-  property string page: "style"
+  property string page: "wallpapers"
   property string at: ""               // a row to scroll to once the page is there
   readonly property var win: ld.item      // null while closed
   function show() { ld.active = true }

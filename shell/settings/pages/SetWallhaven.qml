@@ -6,7 +6,7 @@ import qs.services
 import qs.settings.pieces
 import qs.ui
 
-// Settings > Wallpapers: search wallhaven.cc, then download a picture into the wallpaper folder.
+// Settings > Wallpaper: search wallhaven.cc, then download a picture into the wallpaper folder.
 ColumnLayout {
   id: root
   signal picked(string path)

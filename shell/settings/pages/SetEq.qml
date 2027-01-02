@@ -4,7 +4,7 @@ import qs.core
 import qs.services
 import qs.settings.pieces
 import qs.ui
-// Settings > Audio: the ten-band equaliser.
+// Settings > Sound: the ten-band equaliser.
 ColumnLayout {
   id: root
   spacing: 2
