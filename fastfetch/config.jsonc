@@ -1,27 +1,71 @@
+// Shown when a terminal opens. This is the "arch" preset by Bina (LierB), from https://github.com/LierB/fastfetch,
+// with its logo written into this file and the package count repaired for newer versions of fastfetch.
+// To change it, replace this link in ~/.config/fastfetch with a file of your own.
 {
-  // Shown when a terminal opens: a line-art Arch logo and an icon for each line, in the terminal's own colours.
-  // The song only shows while there is one. To change it, replace this link in ~/.config/fastfetch with a file of your own.
-  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
-  "logo": {
-    "type": "data",
-    "source": "$1         ╱╲         \n        ╱  ╲        \n       ╱    ╲       \n      ╱      ╲      \n     ╱        ╲     \n    ╱          ╲    \n   ╱            ╲   \n  ╱    ╭────╮    ╲  \n ╱   ╭─╯    ╰─╮   ╲ \n╱────╯        ╰────╲",
-    "color": { "1": "32" },
-    "padding": { "top": 1, "left": 2, "right": 5 }
-  },
-  "display": { "separator": " " },
-  "modules": [
-    "break",
-    { "type": "title", "color": { "user": "32", "host": "32" } },
-    "break",
-    { "type": "os", "key": "\uf303 ", "keyColor": "33" },
-    { "type": "kernel", "key": "\uf013 ", "keyColor": "33" },
-    { "type": "packages", "key": "\uf187 ", "keyColor": "33" },
-    { "type": "shell", "key": "\uf489 ", "keyColor": "33" },
-    { "type": "terminal", "key": "\uf120 ", "keyColor": "33" },
-    { "type": "wm", "key": "\uf2d0 ", "keyColor": "33" },
-    { "type": "uptime", "key": "\uf017 ", "keyColor": "33" },
-    { "type": "media", "key": "\uf001 ", "keyColor": "33", "format": "{artist} - {title}" },
-    "break",
-    "colors"
-  ]
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "data",
+        "source": "          .\n         / \\\n        /   \\\n       /\\    \\\n      /       \\\n     /         \\\n    /    .-.    \\\n   /    |   |   _\\\n  /   _.'   '._   \\\n /_.-'         '-._\\\n     \n",
+        "padding": {
+            "top": 2,
+            "right": 6
+        }
+    },
+    "display": {
+        "separator": " "
+    },
+    "modules": [
+        "break",
+        "break",
+        {
+            "type": "title",
+            "keyWidth": 10
+        },
+        "break",
+        {
+            "type": "os",
+            "key": " ",
+            "keyColor": "33",  // = color3
+        },
+        {
+            "type": "kernel",
+            "key": " ",
+            "keyColor": "33",
+        },
+        {
+            "type": "packages",
+            "format": "{pacman} (pacman)",
+            "key": " ",
+            "keyColor": "33",  
+        },
+        {
+            "type": "shell",
+            "key": " ",
+            "keyColor": "33", 
+        },
+        {
+            "type": "terminal",
+            "key": " ",
+            "keyColor": "33", 
+        },
+        {
+            "type": "wm",
+            "key": " ",
+            "keyColor": "33", 
+        },
+        {
+            "type": "uptime",
+            "key": " ",
+            "keyColor": "33", 
+        },
+        {
+            "type": "media",
+            "key": "󰝚 ",
+            "keyColor": "33", 
+        },
+        "break",
+        "colors",
+        "break",
+        "break",
+    ]
 }
