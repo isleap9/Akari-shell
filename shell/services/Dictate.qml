@@ -137,17 +137,22 @@ Singleton {
     rest.stop()
     if (server.running) return
     server.port = String(20000 + Math.floor(Math.random() * 12000)); server.key = Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join("")
-    server.command = [tool, "serve", server.port, server.key]; server.running = true
+    server.ended = false; server.command = [tool, "serve", server.port, server.key]; server.running = true
   }
   // Stopped with KILL: Quickshell starts programs with TERM blocked, so this one would stay and keep the memory.
   Process {
     id: server
     property string port
     property string key
-    onExited: if (root.busy) { root.cancel(); root.fail("The model couldn't start. Is the graphics card's memory full?") }
+    property bool ended: false         // stopped on purpose. Someone may start talking before it is gone
+    onExited: {
+      if (!root.busy) return
+      if (ended && root.phase === "listen") { root.load(); return }
+      root.cancel(); root.fail("The model couldn't start. Is the graphics card's memory full?")
+    }
   }
   onBusyChanged: if (!busy && server.running) rest.restart()
-  Timer { id: rest; interval: Math.max(1, root.c.keep) * 60000; onTriggered: if (!root.busy) server.signal(9) }
+  Timer { id: rest; interval: Math.max(1, root.c.keep) * 60000; onTriggered: if (!root.busy) { server.ended = true; server.signal(9) } }
   // The graphics driver prepares itself the first time, which takes seconds. Done right after the download, nobody waits for it.
   // It keeps that for each program apart, so it has to go through the server.
   function warm() { if (!programs) return; load(); warmP.command = [tool, "warm", server.port, server.key]; warmP.running = true }

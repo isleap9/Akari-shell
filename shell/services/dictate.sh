@@ -58,12 +58,15 @@ case "${1:-}" in
     umask 077; d="$(mktemp -d)" || exit 1
     trap 'rm -rf -- "$d"' EXIT
     had="$(wl-paste --list-types 2>/dev/null)"; kind=
-    for t in text/uri-list image/png text/plain; do if grep -qxF -- "$t" <<<"$had"; then kind=$t; wl-paste -n -t "$t" >"$d/had" 2>/dev/null; break; fi; done
+    for t in text/uri-list image/png text/plain "$(grep -m1 / <<<"$had")"; do if [[ -n $t ]] && grep -qxF -- "$t" <<<"$had"; then kind=$t; wl-paste -n -t "$t" >"$d/had" 2>/dev/null; break; fi; done
+    # A password stays out of the history when it comes back, too.
+    secret=(); if grep -qxF x-kde-passwordManagerHint <<<"$had"; then secret=(--sensitive); fi
     # Marked as a secret, so the clipboard history leaves it out.
     printf %s "$2" | wl-copy --sensitive -t text/plain || exit 1
-    sleep 0.15; sh -c "$3" >/dev/null || exit 1
+    sleep 0.15; sh -c "$3" >/dev/null; code=$?
     sleep 0.5
-    if [[ -n $kind ]]; then wl-copy -t "$kind" <"$d/had"; else wl-copy --clear; fi
+    if [[ -n $kind ]]; then wl-copy "${secret[@]}" -t "$kind" <"$d/had"; else wl-copy --clear; fi
+    exit "$code"
     ;;
   drop) rm -f -- "$model" "$vad" "$model.part" "$vad.part"; rmdir -- "$dir" 2>/dev/null ;;
   serve) bound whisper-server -m "$model" --host 127.0.0.1 --port "$2" --inference-path "/$3" -nt -sns ;;

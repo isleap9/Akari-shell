@@ -23,7 +23,12 @@ Singleton {
   readonly property bool active: !!joint && Sys.sink === joint
   function has(s) { return outs.some((x) => x.n === s.name) }
   // Also just after switching off: their volumes still have to be set then.
-  PwObjectTracker { objects: root.on || Sys.joints.length ? root.here.concat(Sys.joints) : [] }
+  PwObjectTracker { objects: root.on || Sys.joints.length ? [...new Set(root.here.concat(root.parts, root.goal ?? [], Sys.joints))] : [] }
+  // What was joined last, and what played before that. The settings may have forgotten it: one was unticked, or all were reset.
+  property var joined: ({ outs: [], before: "" })
+  readonly property var parts: choices.filter((s) => joined.outs.includes(s.name))
+  readonly property string back: on && outs.length === 1 ? outs[0].n : Cfg.o.sound.before || joined.before
+  readonly property var goal: Sys.sinks.find((s) => s.name === back) ?? null
 
   // ---- what the switch and the ticks do ----
   function toggle() {
@@ -54,22 +59,25 @@ Singleton {
   Timer { id: late; interval: 400; onTriggered: root.settle() }
   function settle() {
     if (!set || job.running) return
+    if (want) joined = { outs: outs.map((x) => x.n), before: Cfg.o.sound.before }
     const old = Sys.joints.find((n) => n.audio && n.ready)?.audio ?? null
     if (want) {
       if (!fresh && joint && Sys.joints.length === 1) return
       const all = old ? [old.volume, old.muted] : Cfg.o.sound.all
       run(["on", want, String(Math.max(0, Math.min(1.5, Number(all[0]) || 0))), all[1] ? "1" : "0"].concat(outs.map((x) => x.n)))
     } else if (Sys.joints.length) {
-      const to = on && outs.length === 1 ? outs[0].n : Cfg.o.sound.before
-      if (here.length && old) carry(old, to)
+      const all = parts.length ? parts : here, to = back || (all[0]?.name ?? "")
+      if (all.length && old) carry(old, all)
       run(["off", to])
     }
     fresh = false
   }
   // The outputs take over the joint volume, so nothing gets louder when it goes.
-  function carry(old, to) {
+  function carry(old, all) {
     const v = old.volume, quiet = old.muted || v < 0.005
-    for (const s of here) if (s.audio) { if (v >= 0.005 && Math.abs(v - 1) > 0.004) s.audio.volume *= v; if (quiet && s.name === to) s.audio.muted = true }
+    if (v >= 0.005 && Math.abs(v - 1) > 0.004) for (const s of all) if (s.audio) s.audio.volume *= v
+    // The one that plays next stays silent. While that one is away, it can be any of them.
+    if (quiet) for (const s of goal ? [goal] : all) if (s.audio) s.audio.muted = true
     Cfg.set("sound.all", [1, false])
   }
   function run(args) { job.command = [Quickshell.shellDir + "/services/together.sh"].concat(args); job.running = true }
