@@ -100,6 +100,7 @@ complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from setti
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a bluetooth -d "Connected devices"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a sound -d "Audio"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a mixer -d "App volumes"
+complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a dictation -d "Dictation"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a displays -d "Displays"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a input -d "Input"
 complete -c akari -n "__akari_arg_count 2; and __fish_seen_subcommand_from settings" -a pointer -d "Mouse and pointer"
