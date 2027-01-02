@@ -39,7 +39,7 @@ Singleton {
     stderr: SplitParser { onRead: (l) => { if (!get.stopped) root.trouble = l.replace(/^curl: \(\d+\) /, "") } }
     onExited: root.look()
   }
-  function drop() { dropP.running = true }
+  function drop() { cuts = {}; dropP.running = true }      // the cut-outs go too
   Process { id: dropP; command: [root.tool, "drop"]; onExited: root.look() }
 
   // ---- the pictures ----
@@ -49,11 +49,14 @@ Singleton {
     Process {
       required property string modelData
       running: true; command: [root.tool, "cut", modelData]
-      onStarted: root.busy++
+      property bool counted: false     // another wallpaper can end this one early, and then it never exits
+      function count(on) { if (on !== counted) { counted = on; root.busy += on ? 1 : -1 } }
+      onStarted: count(true)
+      Component.onDestruction: count(false)
       stdout: StdioCollector { id: said }
       stderr: StdioCollector { id: woe }
       onExited: (code) => {
-        root.busy--
+        count(false)
         if (code !== 0) { root.trouble = "This picture couldn't be read"; console.warn("The clock can't go behind", modelData, woe.text.trim().split("\n").pop()); return }
         let cut = null
         try { cut = JSON.parse(said.text) } catch (e) { }

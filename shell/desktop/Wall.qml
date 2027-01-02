@@ -161,7 +161,7 @@ PanelWindow {
     Loader {
       z: 1; x: -desk.x + pan.x; y: -desk.y; width: pan.width; height: pan.height
       active: desk.on && Depth.on && Cfg.o.wall.fit === "crop"
-      sourceComponent: DeskFront { picture: win.front.img; path: win.shown; ready: !win.front.moving && !Desk.edit && !Walls.isVideo(win.path); clock: Qt.rect(win.clockAt.x + desk.x - win.slid, win.clockAt.y + desk.y, win.clockAt.width, win.clockAt.height) }
+      sourceComponent: DeskFront { picture: win.front.img; path: win.front.src.replace("file://", ""); ready: !win.front.moving && !Desk.edit && !Walls.isVideo(win.path); clock: Qt.rect(win.clockAt.x + desk.x - win.slid, win.clockAt.y + desk.y, win.clockAt.width, win.clockAt.height) }
     }
     DeskLyrics { z: 2; x: -desk.x; y: -desk.y; width: win.width; height: win.height; vis: vis; visible: vis.visible }
     Repeater { model: ScriptModel { values: desk.on ? Desk.items.filter((i) => i.t !== "lyrics") : []; objectProp: "id" } DeskItem { required property var modelData; d: Desk.items.find((i) => i.id === modelData.id) ?? modelData; backdrop: win.front; drift: pan.x; z: d.t === "clock" ? 0 : 3
