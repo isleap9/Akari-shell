@@ -225,7 +225,7 @@ Singleton {
     function onChanged(key) {
       if (!Cfg.ready) return
       const is = (p) => !key || key.startsWith(p)
-      if (["win.", "mouse.", "touchpad.", "keyboard.", "pointer.", "displays.", "keys", "apps.", "sound.", "look.", "fonts.ui"].some(is)) HyprConf.write()
+      if (["win.", "mouse.", "touchpad.", "keyboard.", "pointer.", "displays.", "keys", "apps.", "sound.", "look.", "fonts.ui", "launcher.tap"].some(is)) HyprConf.write()
       if (is("fonts.")) fontsT.restart()
       if (is("pointer.")) pointT.restart()
       if (is("idle.")) idleT.restart()
