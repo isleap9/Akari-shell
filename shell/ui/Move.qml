@@ -1,7 +1,7 @@
 import QtQuick
 import qs.core
 // The one movement curve: Material 3 Expressive's spatial springs.
-// Length and bounce come from Settings > Appearance > Motion.
+// Length and bounce come from Settings > Colours & style > Shapes & motion.
 NumberAnimation {
   property int base: 420
   readonly property bool quick: base < 330

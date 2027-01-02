@@ -350,7 +350,7 @@ sh -c "$cmd"`
               SetLink {
                 first: true; last: true; icon: "keyboard_command_key"
                 title: "Change shortcuts"
-                hint: "These keys come from Settings > Input > Keybinds, so changes show up here"
+                hint: "These keys come from Settings > Shortcuts, so changes show up here"
                 onClicked: root.openSettings("keybinds")
               }
             }
@@ -452,8 +452,8 @@ sh -c "$cmd"`
               SetLink {
                 first: true; last: true; icon: "settings"
                 title: "All settings"
-                hint: "Fonts, docking, notifications, windows, power and more"
-                onClicked: root.openSettings("style")
+                hint: "Fonts, dock, notifications, windows, power and more"
+                onClicked: root.openSettings("colours")
               }
             }
 

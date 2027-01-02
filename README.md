@@ -64,7 +64,7 @@ That short link only loads [`install.sh`](install.sh) from this repo. It asks on
 - **Boot menu:** Limine, set up as on CachyOS. Windows gets an entry if it is on any disk. If you add a system later, run `sudo limine-scan`.
 - **Snapshots:** Btrfs with Snapper. Every pacman run makes one, and the boot menu can start them. `limine-snapper-restore` makes the one you started permanent.
 - **Repositories:** Arch's own, plus CachyOS's as the last one, so it only gives packages that Arch doesn't have (the Limine tools and `yay`).
-- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation, dictation, clock behind the picture and monitor brightness tools, installed in a terminal when you choose them. Open it again from the app launcher, Settings > About or `akari hello`, or give it a shortcut in Settings > Input > Keybinds.
+- **Akari Hello:** opens once after the first login. It has the optional apps, gaming, recording and screen text, sound, translation, dictation, clock behind the picture and monitor brightness tools, installed in a terminal when you choose them. Open it again from the app launcher, Settings > About or `akari hello`, or give it a shortcut in Settings > Shortcuts.
 - **Also:** optional disk encryption, compressed swap in memory, and drivers for AMD, Intel and NVIDIA.
 
 ### On an Arch you already have
@@ -91,20 +91,20 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Dashboard:** weather, calendar and music; CPU, GPU, memory and network graphs with a process list; synced lyrics with a visualiser
 - **Capture:** screenshots with a small preview to drag into an app, and an editor to crop, draw, write and hide things; screen recording, text and QR codes from anywhere on the screen
 - **Live island:** a bar widget with the time, with the song, focus timer or recording beside it. Volume, brightness and other changes take it over for a moment, and notifications open it, buttons included.
-- **Bar:** one frame around the screen that morphs into every bar: the whole edge, tabs, two ends, a notch, or an island and pills that let go of it like a drop. On any edge, with the frame as thick or thin as you like, each side by itself. The widgets can sit on pills, on nothing, or only the main ones on pills. On an empty workspace it can take another look by itself. Panels and the dock grow out of it as one shape. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket, Cockpit) or drag widgets around in Settings > Panels > Bar.
-- **Wallpaper depth:** the wallpaper can slide a little between workspaces, and the clock can stand behind the person or character on it. The second needs "Clock behind the picture" from Akari Hello and a model (180 MB, downloaded once). Your pictures stay on your PC. In Settings > Wallpaper & style > Wallpapers and > Desktop widgets.
-- **Rain and snow:** on the wallpaper when it really rains or snows, or always. Only on an empty workspace, and off until you choose it in Settings > Wallpaper & style > Wallpapers.
-- **Large lyrics:** the line being sung fills the wallpaper, as a second style beside the small ones. In Settings > Wallpaper & style > Desktop widgets.
+- **Bar:** one frame around the screen that morphs into every bar: the whole edge, tabs, two ends, a notch, or an island and pills that let go of it like a drop. On any edge, with the frame as thick or thin as you like, each side by itself. The widgets can sit on pills, on nothing, or only the main ones on pills. On an empty workspace it can take another look by itself. Panels and the dock grow out of it as one shape. A music visualiser can play in it or out of it. Switch ready-made layouts (Frame, Tabs, Ends, Notch, Island, Pills, Neon Blades, Beads, Ticket, Cockpit) or drag widgets around in Settings > Bar.
+- **Wallpaper depth:** the wallpaper can slide a little between workspaces, and the clock can stand behind the person or character on it. The second needs "Clock behind the picture" from Akari Hello and a model (180 MB, downloaded once). Your pictures stay on your PC. In Settings > Wallpaper and Settings > Desktop widgets.
+- **Rain and snow:** on the wallpaper when it really rains or snows, or always. Only on an empty workspace, and off until you choose it in Settings > Wallpaper.
+- **Large lyrics:** the line being sung fills the wallpaper, as a second style beside the small ones. In Settings > Desktop widgets.
 - **Desktop widgets:** clock, weather, music, system, calendar, to-do, notes, visualiser, lyrics and a picture. Right click the wallpaper to move and resize them.
 - **Lock screen:** its own, with your picture, music and one shape for each letter you type. Lock with Super + Shift + L, the power menu, or by being away. Hyprlock is the fallback, and can be chosen instead.
 - **Authentication prompts:** polkit requests are drawn by the shell, with the same shapes, colours and blurred backdrop as the lock screen.
 - **In use:** the bar shows when an app uses your microphone or camera, and when your browser downloads something. Point at the icon for which app, or how much and how fast.
 - **Notifications per app:** show them, keep them out of the popups, always show them even in a game, or block them. In Settings > Notifications, or on an unfolded notification.
-- **Hot corners:** rest the pointer in a corner of the screen to open the overview, the launcher, a screenshot and so on. Off until you choose something in Settings > Panels > Hot corners.
+- **Hot corners:** rest the pointer in a corner of the screen to open the overview, the launcher, a screenshot and so on. Off until you choose something in Settings > Pointing & corners.
 - **Rules per app:** let an app open floating, maximised, on a certain workspace or screen, see-through, or hidden from screen sharing. In Settings > Windows > Rules per app.
 - **Websites as apps:** give a name and an address, and the site opens in a window of its own, without tabs or an address bar. It gets its own icon, and works in the launcher, the dock, shortcuts and the rules per app. In Settings > Apps > Websites as apps. It takes Chrome, Chromium, Brave, Edge, Vivaldi or Helium.
-- **Several outputs at once:** play through speakers and a headset together, each with its own volume and one for all. In the sound panel, or in Settings > Audio.
-- **Dictation:** hold a shortcut and talk, or press it to start and again to stop, and the text is typed into the window you are in. The bar shows that it listens. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) does it on your PC, in the language you speak, and nothing goes online apart from downloading the model once (574 MB). It wants a graphics card. Get "Dictation" in Akari Hello, then the model and a shortcut in Settings > Audio > Dictation.
+- **Several outputs at once:** play through speakers and a headset together, each with its own volume and one for all. In the sound panel, or in Settings > Sound.
+- **Dictation:** hold a shortcut and talk, or press it to start and again to stop, and the text is typed into the window you are in. The bar shows that it listens. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) does it on your PC, in the language you speak, and nothing goes online apart from downloading the model once (574 MB). It wants a graphics card. Get "Dictation" in Akari Hello, then the model and a shortcut in Settings > Sound > Dictation.
 - **File shelf:** drag files onto the bar and drag them out later.
 - **Notifications:** grouped by app, with a history. One with a verification code has a button that copies just the code.
 - **A wallpaper for each screen:** choose all screens or one at the top of the wallpaper switcher. Colours, lock and login screen follow the main screen.
@@ -112,24 +112,24 @@ To update, run `git pull`. The shell reloads by itself. Run `./install.sh` again
 - **Saved looks:** save a look, share the file, load someone else's. Personal things stay out of it.
 - **Also new:** an equaliser (EasyEffects), notes on calendar days, translating from the search (`@it good morning`), finding out what song is playing, and a webcam mirror.
 - **AI chat:** a tab of the dashboard, with a button in the quick toggles. Switch between Claude Code, OpenCode and Ollama or any OpenAI-style server. Type `/` for commands: models, effort, earlier chats, a part of your screen, themes and bars, and more. Ctrl+V adds a copied picture. The first two can also change the desktop with the `akari` command and make themes, bars and looks. Everything else is refused, or you continue in a terminal and approve it there. Settings > AI limits them to talking.
-- **Updates:** a bar widget with how many updates are waiting, from Arch, the AUR and Akari itself. Click it to install them, right-click it for the list and a new check. Settings > Updates can hide it while there are none. `akari update` updates only Akari, and never touches changes of your own.
+- **Updates:** a bar widget with how many updates are waiting, from Arch, the AUR and Akari itself. Click it to install them, right-click it for the list and a new check. Settings > Bar > Updates icon can hide it while there are none. `akari update` updates only Akari, and never touches changes of your own.
 - **AI usage:** a bar widget with how much of your Claude Code and OpenCode plans is used. Point at it for every limit and when it starts over.
 - **AI:** ask Claude Code or OpenCode for a theme, a bar, a whole look or any other change, from Settings > AI or a terminal. See [Skills](#skills-for-claude-code-and-opencode).
-- **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, and picking one pastes it into the window you were in, Shift + Enter only copies (Ctrl + S keeps one as a favourite, Ctrl + Delete forgets it, Tab filters), `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Panels > App launcher and Settings > Panels > Bar > App launcher.
+- **Launcher:** Super + Space. It grows out of the bar with your apps, most used first or sorted by name, with groups for games, code and so on. Type to find apps, open windows, shell actions and settings, or to do sums, or search the web with the engine you pick. The chosen result shows up close with the app's own shortcuts. `>` runs a command, `;` is clipboard history with pictures, and picking one pastes it into the window you were in, Shift + Enter only copies (Ctrl + S keeps one as a favourite, Ctrl + Delete forgets it, Tab filters), `:` is emoji, `@` translates. Change its hero image (your wallpaper or a picture of your own), grid, names, order, groups, search sources, tools, hidden apps and bar icon in Settings > Launcher and Settings > Bar > Launcher button.
 - **Overview:** Super + Tab. The workspaces you're using and one empty one. Click to go there, drag a window to move it, middle click to close it.
-- **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Super + D and Super + M by default. While a shortcut uses a space, that app always opens in it. Setups from before this have to pick "Discord space" or "Spotify space" themselves, in Settings > Input > Keybinds.
+- **Spaces for Discord and Spotify:** a shortcut slides the app in over your windows, and out again. It starts the app if it isn't running. Super + D and Super + M by default. While a shortcut uses a space, that app always opens in it. Setups from before this have to pick "Discord space" or "Spotify space" themselves, in Settings > Shortcuts.
 - **Sidebar:** Super + X. Volume, quick toggles, notifications, calendar, to-do list and a focus timer. It can be a smaller panel instead.
-- **Settings:** network, Bluetooth, displays, sound, input, fonts, colours, wallpaper, desktop widgets, lock and login, dashboard, bar, dock, notifications, windows, power, default apps, date and time.
+- **Settings:** a card for every page, in five groups: the look, the bar and its panels, apps and windows, devices, and the system. The names pages had before still work with `akari settings`.
 - **Akari Hello:** a welcome window with your main shortcuts, optional packages and links to make the desktop yours, plus doctor, all keybinds and the project page. It opens once on a new install and any time with `akari hello`.
 - **Colours:** Material 3 dynamic schemes from your wallpaper, from one accent, or a ready-made theme. The palette styles are tonal spot, vibrant, expressive, fidelity, content, neutral, monochrome, rainbow and fruit salad. The wallpaper picks one, and dark or light, unless you choose them yourself. GTK apps, Thunar, Kitty, fish, btop, cava, VS Code, Hyprland and the lock screen follow, and the full palette is written to `~/.local/state/akari/colors.json`. Thunar also follows the Opacity setting. Reopen Thunar to see new colours and transparency.
-- **Spotify in your colours:** turn on "Spotify too" in Settings > Wallpaper & style > Colours. It needs [Spicetify](https://spicetify.app), already set up. Turning it off brings your earlier Spicetify theme back.
-- **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples, colourful widgets and bounce can be changed in Settings > Wallpaper & style.
+- **Spotify in your colours:** turn on "Spotify too" in Settings > Colours & style. It needs [Spicetify](https://spicetify.app), already set up. Turning it off brings your earlier Spicetify theme back.
+- **Look:** Material 3 Expressive, with ideas from [end-4](https://github.com/end-4/dots-hyprland), [Caelestia](https://github.com/caelestia-dots/shell), [end4-pC](https://github.com/pctrade/end4-pC), [Ambxst](https://github.com/Axenide/Ambxst), [iNiR](https://github.com/snowarch/iNiR) and [Tide Island](https://github.com/enhaoswen/Tide-island) (all code here is original): tonal colours, ripples, shaped icons and springy motion. Shapes, ripples and bounce can be changed in Settings > Colours & style > Shapes & motion, colourful widgets in Settings > Bar.
 - **Terminal:** a pill prompt for fish with folder, git branch and how long the last command took, and Kitty with a beam cursor that leaves a trail.
 - **Also:** a dock, notification popups, a volume display, wallpaper transitions, night light, idle and lock.
 
 ## Shortcuts
 
-All of these can be changed in Settings > Input > Keybinds.
+All of these can be changed in Settings > Shortcuts.
 
 | Keys | Action |
 |---|---|
@@ -175,7 +175,7 @@ Four skills teach both how this shell works. Turn them on in Settings > AI, or w
 | Skill | What it does | From a terminal |
 |---|---|---|
 | `akari-theme` | Makes a colour theme and checks that it is readable | `akari ai theme foggy pine forest` |
-| `akari-bar` | Draws a new bar from a description: split, slanted, notched, melting, glowing. It shows up in Settings > Panels > Bar > Generated bars | `akari ai bar neon blades` |
+| `akari-bar` | Draws a new bar from a description: split, slanted, notched, melting, glowing. It shows up in Settings > Bar > More bars | `akari ai bar neon blades` |
 | `akari-look` | Bar, shapes, fonts, motion and colours together, saved as a look | `akari ai look calm and square` |
 | `akari` | Changes, explains and fixes anything else | `akari ai ask hide the dock` |
 
@@ -185,7 +185,7 @@ Inside a session, type `/akari-theme` in Claude Code or `@akari-theme` in OpenCo
 
 ![The login screen](screenshots/login.png)
 
-The installer makes SDDM the login manager, with a theme that looks like the lock screen and follows your colours, wallpaper and picture. With more than one screen it is on the largest. Change it in Settings > Lock and login, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours, the wallpaper and your picture (`~/.face`) to `/var/lib/akari`.
+The installer makes SDDM the login manager, with a theme that looks like the lock screen and follows your colours, wallpaper and picture. With more than one screen it is on the largest. Change it in Settings > Lock & login, where you can also preview it. SDDM can't read your home folder, so the shell copies the colours, the wallpaper and your picture (`~/.face`) to `/var/lib/akari`.
 
 To go back to another one, for example greetd: `sudo systemctl enable --force greetd`.
 

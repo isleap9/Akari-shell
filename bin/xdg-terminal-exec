@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Opens terminal apps (like the Cachy-Update tray's) in the terminal from Settings > Default apps.
+# Opens terminal apps (like the Cachy-Update tray's) in the terminal from Settings > Apps.
 # Desktop launchers look for a command with this name first, and don't know Kitty by themselves.
 settings="${XDG_CONFIG_HOME:-$HOME/.config}/akari/settings.json"
 read -ra term <<< "$(sed -n 's/^ *"terminal": *"\([^"]*\)".*/\1/p' "$settings" 2>/dev/null | head -n1)"

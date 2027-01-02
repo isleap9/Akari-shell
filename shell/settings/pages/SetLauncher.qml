@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.core
 import qs.settings.pieces
-// Settings > App launcher: apps the launcher leaves out of its apps and results.
+// Settings > Launcher: apps the launcher leaves out of its apps and results.
 ColumnLayout {
   id: root
   spacing: 2

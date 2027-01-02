@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.settings.pieces
 import qs.ui
-// Settings > Fonts: how the three families look.
+// Settings > Colours & style > Fonts & icons: how the three families look.
 SetBox {
   first: true; last: true; label: "Preview of your fonts"
   implicitHeight: col.implicitHeight + 40

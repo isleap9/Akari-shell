@@ -61,7 +61,7 @@ Singleton {
     if (busy || Sys.locked || rec.running || write.running) return
     if (!ready) {
       look()
-      Sys.sh("notify-send -a Dictation " + (programs ? "'Dictation needs its model' 'Download it in Settings, Audio, Dictation'" : "'Dictation is not installed' \"Get 'Dictation' in Akari Hello\""))
+      Sys.sh("notify-send -a Dictation " + (programs ? "'Dictation needs its model' 'Download it in Settings, Sound, Dictation'" : "'Dictation is not installed' \"Get 'Dictation' in Akari Hello\""))
       return
     }
     Hyprland.refreshToplevels()

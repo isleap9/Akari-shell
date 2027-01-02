@@ -1,6 +1,6 @@
 ---
 name: akari-bar
-description: Invent a new bar (panel, taskbar, status bar) for the Akari desktop shell (Quickshell on Hyprland) from a description - its own silhouette, pieces, corners, colours, outline, size, edge and widgets - and add it to Settings > Panels > Bar > Generated bars. Use when the user describes a bar they want, asks for a new or different Akari bar, or wants to change one that was generated. For colours of the whole shell use akari-theme, for the whole desktop akari-look.
+description: Invent a new bar (panel, taskbar, status bar) for the Akari desktop shell (Quickshell on Hyprland) from a description - its own silhouette, pieces, corners, colours, outline, size, edge and widgets - and add it to Settings > Bar > More bars. Use when the user describes a bar they want, asks for a new or different Akari bar, or wants to change one that was generated. For colours of the whole shell use akari-theme, for the whole desktop akari-look.
 ---
 
 # Make an Akari bar
@@ -9,7 +9,7 @@ The user describes a bar, and you draw it. There is always a thin frame around t
 
 So a new bar needs a form. A file with only other sizes and widgets is the built-in bar again, and not what was asked for, unless the user really only wants that.
 
-A bar is one JSON file, `~/.config/akari/bars/<id>.json`. The id has lowercase letters, numbers and `-`. It shows up in Settings > Panels > Bar > Generated bars. Never edit the shell's own code (`Schema.js`, `Bar.qml`) for this.
+A bar is one JSON file, `~/.config/akari/bars/<id>.json`. The id has lowercase letters, numbers and `-`. It shows up in Settings > Bar > More bars. Never edit the shell's own code (`Schema.js`, `Bar.qml`) for this.
 
 ```json
 {
@@ -81,7 +81,7 @@ Mix these and go further. Most of them come with the shell already (`akari prese
 5. `akari bar check <id>`, and fix what it reports. If it says "Not ready", the shell is reloading: wait a few seconds.
 6. `akari bar <id>` puts it on. Run it again after every edit.
 7. If you can view images and `grim` is there, say that you're taking a picture of the screen, take one with `grim <temporary file>`, look closely at the bar, and delete it. Check that every widget sits on a piece, that ends aren't cramped, and that it looks like the description. Improve it at least once. Without images, ask the user how it looks.
-8. Tell the user the name, that it is in Settings > Panels > Bar > Generated bars, and how to go back: `akari preset <name>` or `akari bar <id>`, whichever they had.
+8. Tell the user the name, that it is in Settings > Bar > More bars, and how to go back: `akari preset <name>` or `akari bar <id>`, whichever they had.
 
 ## Watch out for
 

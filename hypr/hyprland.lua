@@ -8,7 +8,7 @@ require("modules.layout")
 -- Written by the settings app, in akari/: screens, pointer, input, look, animations, rules and your shortcuts.
 require("akari")
 
--- The rest of your binds are in Settings > Keybinds.
+-- The rest of your binds are in Settings > Shortcuts.
 require("modules.workspaces")
 require("modules.mouse")
 require("modules.media")

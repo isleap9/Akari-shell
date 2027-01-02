@@ -5,7 +5,7 @@ import Quickshell.Services.UPower
 import qs.core
 import qs.services
 import qs.ui
-// The status icons of the frame bar. Which ones show is up to Settings > Bar, on the Status widget.
+// The status icons of the frame bar. Which ones show is up to Settings > Bar > Status icons.
 Along {
   id: root
   required property var bar

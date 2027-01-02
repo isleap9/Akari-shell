@@ -5,10 +5,9 @@ import qs.core
 import qs.services
 import qs.settings.pieces
 import qs.ui
-// The top of Wallpaper & style: your wallpaper in the shape of your screen, and the way to change it.
+// The top of Settings > Wallpaper: your wallpaper in the shape of your screen.
 ColumnLayout {
   id: root
-  signal go(string id)
   readonly property real ratio: Screen.height ? Screen.width / Screen.height : 16 / 9
   spacing: 16
   ClippingRectangle {
@@ -23,10 +22,5 @@ ColumnLayout {
       fillMode: ({ crop: Image.PreserveAspectCrop, fit: Image.PreserveAspectFit, pad: Image.PreserveAspectFit, tile: Image.Tile })[Cfg.o.wall.fit]
       opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { Ease { slow: true } }
     }
-  }
-  RowLayout {
-    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 2; spacing: 8
-    SetWide { icon: "wallpaper"; text: "Wallpapers"; onClicked: root.go("wallpapers") }
-    SetWide { icon: "palette"; text: "Colours"; onClicked: root.go("colours") }
   }
 }

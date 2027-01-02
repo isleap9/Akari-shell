@@ -1,7 +1,7 @@
 import QtQuick
 import qs.core
 import qs.settings.pieces
-// Settings > Mouse and pointer: the pointer theme. The menu only reads the files of the rows in view, so hundreds of themes are fine.
+// Settings > Mouse & keyboard: the pointer theme. The menu only reads the files of the rows in view, so hundreds of themes are fine.
 SetRow {
   id: root
   readonly property var all: Sys.cursors

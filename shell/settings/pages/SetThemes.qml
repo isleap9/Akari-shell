@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.settings.pieces
 import qs.ui
-// Settings > Colours: the theme picker. Every card is drawn in its own colours.
+// Settings > Colours & style: the theme picker. Every card is drawn in its own colours.
 GridLayout {
   id: root
   Component.onCompleted: Themes.scan()

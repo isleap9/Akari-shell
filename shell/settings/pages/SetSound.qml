@@ -4,7 +4,7 @@ import Quickshell
 import qs.core
 import qs.services
 import qs.settings.pieces
-// Settings > Audio: volume, microphone and which devices to use.
+// Settings > Sound: volume, microphone and which devices to use.
 ColumnLayout {
   id: root
   spacing: 2

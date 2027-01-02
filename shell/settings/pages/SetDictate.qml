@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.services
 import qs.settings.pieces
-// Settings > Audio > Dictation: what it still needs, trying it out, and its shortcut.
+// Settings > Sound > Dictation: what it still needs, trying it out, and its shortcut.
 ColumnLayout {
   id: root
   spacing: 2
