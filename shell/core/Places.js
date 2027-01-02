@@ -56,6 +56,7 @@ var PAGES = [
     { from: "dashboard", g: "Performance widgets" }, { from: "dashboard", g: "Behaviour" } ] },
   { id: "bar", up: "panels", icon: "toolbar", n: "Bar", s: "Look, edge, widgets", body: [
     { hero: "barLook", finds: [["Bar look", "Frame, Tabs, Ends, Notch, Island or Pills"], ["Position", "Which side of the screen the bar is on"]] },
+    { from: "bar", g: "Widget style" },
     { n: "Widget settings", links: ["barTray", "barStatus", "barClock", "barSpaces", "barLauncher", "barTitle", "barIsland", "barUpdates", "barPower", "barCommand"] },
     { n: "The bar itself", links: ["barShape", "barOpening", "barWave", "barMade"] },
     { from: "bar", g: "Bar", n: "When and where it shows" },
@@ -69,14 +70,14 @@ var PAGES = [
     { hero: "bars", finds: [["Generated bar", "Made with Claude Code or OpenCode"]] },
     { hero: "barDrawn", n: "Ready-made", finds: [["Ready-made bar", "Neon Blades, Beads, Ticket or Cockpit"]] } ] },
   // Settings of one widget: listed on the Bar page, and a click on it in the widget board opens them too (WIDGETS).
-  { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Icon, background, colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
+  { id: "barLauncher", up: "bar", icon: "grid_view", n: "App launcher", s: "Icon, colour", body: [{ from: "bar", g: "App launcher", n: "" }] },
   { id: "barSpaces", up: "bar", icon: "workspaces", n: "Workspaces", s: "How they look, how many", body: [{ from: "bar", g: "Workspaces", n: "" }] },
   { id: "barTitle", up: "bar", icon: "web_asset", n: "Window title", s: "How long it gets", body: [{ from: "bar", g: "Window title", n: "" }] },
-  { id: "barTray", up: "bar", icon: "widgets", n: "System tray", s: "Background, colours, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },
-  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Which ones show, background", body: [{ from: "bar", g: "Status icons", n: "" }] },
-  { id: "barUpdates", up: "bar", icon: "deployed_code_update", n: "Updates icon", s: "Background, colour", body: [{ from: "bar", g: "Updates icon", n: "" }] },
-  { id: "barPower", up: "bar", icon: "power_settings_new", n: "Power button", s: "Background, colour", body: [{ from: "bar", g: "Power button", n: "" }] },
-  { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Time, date, background, colour", body: [{ from: "bar", g: "Clock", n: "" }] },
+  { id: "barTray", up: "bar", icon: "widgets", n: "System tray", s: "Colours, compact, hover menus", body: [{ from: "bar", g: "System tray", n: "" }] },
+  { id: "barStatus", up: "bar", icon: "signal_cellular_alt", n: "Status icons", s: "Which ones show", body: [{ from: "bar", g: "Status icons", n: "" }] },
+  { id: "barUpdates", up: "bar", icon: "deployed_code_update", n: "Updates icon", s: "Colour", body: [{ from: "bar", g: "Updates icon", n: "" }] },
+  { id: "barPower", up: "bar", icon: "power_settings_new", n: "Power button", s: "Colour", body: [{ from: "bar", g: "Power button", n: "" }] },
+  { id: "barClock", up: "bar", icon: "schedule", n: "Clock", s: "Time, date, colour", body: [{ from: "bar", g: "Clock", n: "" }] },
   { id: "barIsland", up: "bar", icon: "blur_on", n: "Live island", s: "Song, focus timer, changes", body: [{ from: "bar", g: "Live island widget", n: "" }] },
   { id: "barCommand", up: "bar", icon: "terminal", n: "Command", s: "Shows what a command prints", body: [{ from: "bar", g: "Your own widget", n: "" }] },
   { id: "dock", up: "panels", icon: "dock_to_bottom", n: "Dock", s: "Pinned apps, edge, size", body: [

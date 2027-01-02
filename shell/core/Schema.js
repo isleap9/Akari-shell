@@ -166,6 +166,8 @@ var PAGES = [
       pk("bar.screens", "Show on", "all", SCREENS),
       pk("bar.rest", "On an empty workspace", "same", [["same", "Stay the same"], ["frame", "Frame"], ["tabs", "Tabs"], ["ends", "Ends"], ["notch", "Notch"], ["island", "Island"], ["pills", "Pills"]], "The look it takes until you open a window"),
       sw("bar.hide", "Hide automatically", false, "Point at its edge to bring it back") ] },
+    { n: "Widget style", rows: [
+      pk("bar.pills", "Behind the widgets", "mixed", [["tonal", "Tonal"], ["quiet", "Quiet"], ["mixed", "Mixed"], ["own", "Each by itself"]], "Tonal puts a pill behind all of them, Quiet behind none, Mixed only behind the main ones") ] },
     { n: "Size and shape", rows: [
       rg("bar.size", "Thickness", 60, 32, 96, " px"),
       rg("bar.radius", "Roundness", 25, 0, 48, " px"),
@@ -175,7 +177,7 @@ var PAGES = [
       rg("bar.rimBottom", "Bottom", 10, 0, 60, " px", "", { when: "bar.rims" }),
       rg("bar.rimLeft", "Left", 10, 0, 60, " px", "", { when: "bar.rims" }),
       rg("bar.rimRight", "Right", 10, 0, 60, " px", "", { when: "bar.rims" }),
-      rg("bar.air", "Space between widgets", 4, 0, 24, " px"),
+      rg("bar.air", "Space between widgets", 8, 0, 24, " px"),
       sw("bar.shadow", "Shadow", true, "Off in game mode") ] },
     // What only some of the looks use. Settings > Bar links to these as "Options for ...".
     { n: "Only for this look", rows: [
@@ -215,27 +217,27 @@ var PAGES = [
     { n: "Clock", rows: [
       pk("bar.clock", "Time", "HH:mm", [["HH:mm", "24-hour"], ["HH:mm:ss", "24-hour with seconds"], ["h:mm AP", "12-hour"]]),
       pk("bar.date", "Date", "", [["", "Hidden"], ["ddd, dd/MM", "Wed, 30/12"], ["ddd d", "Wed 30"], ["ddd d MMM", "Wed 30 Dec"], ["dd/MM", "30/12"]]),
-      sw("bar.clockBg", "Background", false, "Draw a pill behind the clock"),
+      sw("bar.clockBg", "Background", false, "Draw a pill behind the clock", { when: "bar.pills=own" }),
       sw("bar.clockRecolour", "Use the accent colour", false) ] },
     { n: "Updates icon", rows: [
-      sw("bar.updatesBg", "Background", true, "Draw a pill behind the icon. Waiting updates always have one"),
+      sw("bar.updatesBg", "Background", true, "Draw a pill behind the icon. Waiting updates always have one", { when: "bar.pills=own" }),
       pk("bar.updatesColor", "Colour", "fg", INKS, "From your theme") ] },
     { n: "Power button", rows: [
-      sw("bar.powerBg", "Background", false, "Draw a pill behind the icon"),
-      pk("bar.powerColor", "Colour", "bad", INKS, "From your theme") ] },
+      sw("bar.powerBg", "Background", false, "Draw a pill behind the icon", { when: "bar.pills=own" }),
+      pk("bar.powerColor", "Colour", "dim", INKS, "It turns red when you point at it") ] },
     { n: "Window title", rows: [
       rg("bar.titleMax", "Longest title", 260, 80, 800, " px") ] },
     { n: "App launcher", rows: [
-      sw("launcher.background", "Background", false, "Draw a pill behind the icon"),
+      sw("launcher.background", "Background", false, "Draw a pill behind the icon", { when: "bar.pills=own" }),
       sw("launcher.recolour", "Recolour icons", false, "Tint it with the theme accent"),
       tx("launcher.icon", "Icon", "", "A name from fonts.google.com/icons. Empty shows the Arch logo") ] },
     { n: "System tray", rows: [
-      sw("tray.background", "Background", false, "Draw a pill behind the icons"),
+      sw("tray.background", "Background", false, "Draw a pill behind the icons", { when: "bar.pills=own" }),
       sw("tray.recolour", "Recolour icons", false, "Tint them with the theme accent"),
       sw("tray.compact", "Compact", false, "Show one arrow until you click the tray"),
       sw("tray.popouts", "Menus on hover", true, "Needs opening by pointing") ] },
     { n: "Status icons", rows: [
-      sw("status.background", "Background", true, "Draw a pill behind the icons"),
+      sw("status.background", "Background", true, "Draw a pill behind the icons", { when: "bar.pills=own" }),
       sw("status.inUse", "Microphone and camera in use", true, "Only while an app uses one. Click it to see which"),
       sw("status.down", "Downloads", true, "Only while your browser downloads a file"),
       sw("status.locks", "Caps lock", true, "Only while it is on"),

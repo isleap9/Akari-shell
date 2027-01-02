@@ -562,7 +562,16 @@ PanelWindow {
         id: grid
         vertical: win.vertical
         spacing: win.c.air
-        Repeater { model: mods.names; Mod { required property string modelData; name: modelData; bar: win } }
+        Repeater {
+          id: many
+          model: mods.names
+          Mod {
+            required property string modelData
+            required property int index
+            name: modelData; bar: win
+            before: { for (let i = index - 1; i >= 0 && many.count; i--) { const m = many.itemAt(i); if (m?.shown) return m } return null }
+          }
+        }
       }
     }
     // Files dragged over the bar land on the shelf.
